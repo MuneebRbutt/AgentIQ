@@ -1,3 +1,5 @@
+import { useQuery } from '@tanstack/react-query'
+
 import { api, unwrap, type Schemas } from './client'
 
 export type HealthResponse = Schemas['HealthResponse']
@@ -15,4 +17,14 @@ function isHealthResponse(value: unknown): value is HealthResponse {
   if (typeof value !== 'object' || value === null) return false
   const candidate = value as Record<string, unknown>
   return typeof candidate.status === 'string' && typeof candidate.checks === 'object' && candidate.checks !== null
+}
+
+/** The API and its backing services, re-checked every 30 seconds (NFR04-01). */
+export function useHealth() {
+  return useQuery({
+    queryKey: ['health'],
+    queryFn: ({ signal }) => fetchHealth(signal),
+    refetchInterval: 30_000,
+    retry: false,
+  })
 }

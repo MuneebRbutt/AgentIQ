@@ -2,8 +2,10 @@ import { useQueryClient } from '@tanstack/react-query'
 
 import { ApiError, api, unwrap, type Schemas } from '../../api/client'
 import { ProfileForm } from '../../components/editor/ProfileForm'
+import { PageHeader } from '../../components/ui'
 import { useProfile } from './useProfile'
 
+/** The profile editor for a saved profile (FR-08-01/04/05/06). */
 export function SettingsPage() {
   const profile = useProfile()
   const queryClient = useQueryClient()
@@ -27,5 +29,11 @@ export function SettingsPage() {
     }
   }
 
-  return <ProfileForm initial={profile.config} saveLabel="Save changes" onSave={save} />
+  return (
+    <>
+      <PageHeader title="Settings" description="Everything the assistant knows about this business and how it behaves. Each save makes a new version." />
+      {/* A new version remounts the form, so it starts from what was saved. */}
+      <ProfileForm key={profile.version} initial={profile.config} saveLabel="Save changes" onSave={save} />
+    </>
+  )
 }

@@ -1,11 +1,13 @@
 // The business-profile form (FR-08-01/04/06). Every setting of the profile schema has a
 // place here, grouped as the operator thinks about them; nothing is domain-specific
 // (FR-08-07): a hotel, restaurant or clinic is just different values.
+import { X } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 
 import { countUnder, type ErrorMap } from '../../lib/errors'
 import { getIn, type Path } from '../../lib/paths'
-import { Badge, Button, Card } from '../ui'
+import { Badge, Button, Card, Notice, cx } from '../ui'
 import {
   ArrayEditor,
   CheckboxField,
@@ -48,29 +50,13 @@ export function ProfileEditor({ draft, errors, onChange }: Props) {
   const whole = errors.get('') ?? []
   return (
     <EditorContext.Provider value={{ draft, errors, setValue: onChange }}>
-      <nav aria-label="Profile sections" className="mb-4 flex flex-wrap gap-2">
-        {SECTIONS.map((section) => {
-          const count = section.paths.reduce((sum, path) => sum + countUnder(errors, path), 0)
-          return (
-            <a
-              key={section.id}
-              href={`#${section.id}`}
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 px-3 py-1 text-sm hover:bg-white dark:border-slate-700 dark:hover:bg-slate-900"
-            >
-              {section.title}
-              {count > 0 && <Badge tone="bad">{count}</Badge>}
-            </a>
-          )
-        })}
-      </nav>
-      {whole.length > 0 && (
-        <div role="alert" className="mb-4 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-900 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-200">
-          {whole.join(' ')}
-        </div>
-      )}
+      <div className="grid gap-6 lg:grid-cols-[12.5rem_minmax(0,1fr)] lg:gap-8">
+        <SectionNav errors={errors} />
+        <div className="min-w-0 space-y-5">
+      {whole.length > 0 && <Notice title="The profile as a whole has a problem">{whole.join(' ')}</Notice>}
       <div className="space-y-4">
         <Section id="basics" title="Business">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <TextField path={['name']} label="Business name" />
             <SelectField
               path={['domain']}
@@ -137,7 +123,7 @@ export function ProfileEditor({ draft, errors, onChange }: Props) {
         </Section>
 
         <Section id="policies" title="Policies and FAQs" hint="The assistant answers from these and from uploaded documents.">
-          <h3 className="mb-2 text-sm font-semibold">Policies</h3>
+          <h3 className="mb-2 text-[13px] font-semibold text-ink">Policies</h3>
           <ArrayEditor
             path={['policies']}
             addLabel="Add a policy"
@@ -151,7 +137,7 @@ export function ProfileEditor({ draft, errors, onChange }: Props) {
               </>
             )}
           </ArrayEditor>
-          <h3 className="mt-5 mb-2 text-sm font-semibold">Frequently asked questions</h3>
+          <h3 className="mt-6 mb-2 text-[13px] font-semibold text-ink">Frequently asked questions</h3>
           <ArrayEditor
             path={['faqs']}
             addLabel="Add a question"
@@ -168,7 +154,7 @@ export function ProfileEditor({ draft, errors, onChange }: Props) {
         </Section>
 
         <Section id="escalation" title="Escalation" hint="When to hand a conversation to your team, and who to tell.">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <NumberField path={['escalation', 'negative_sentiment_threshold']} label="Upset threshold (0–1)" step={0.05} hint="Hand over when the customer sounds this upset." />
             <NumberField path={['escalation', 'negative_turns_in_a_row']} label="Unhappy messages in a row" />
             <NumberField path={['escalation', 'max_clarification_attempts']} label="Clarifying questions before handing over" />
@@ -180,7 +166,7 @@ export function ProfileEditor({ draft, errors, onChange }: Props) {
         </Section>
 
         <Section id="follow-up" title="Follow-ups" hint="Messages sent automatically after bookings and conversations.">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <CheckboxField path={['follow_up', 'confirmation']} label="Send booking confirmations" />
             <CheckboxField path={['follow_up', 'feedback']} label="Ask for feedback after conversations" />
             <ListField path={['follow_up', 'reminder_hours_before']} label="Reminders (hours before)" numbers hint="Up to three, e.g. 24, 2." />
@@ -193,7 +179,7 @@ export function ProfileEditor({ draft, errors, onChange }: Props) {
                 { value: 'email', label: 'Email' },
               ]}
             />
-            <p className="text-xs text-slate-500 sm:col-span-2 dark:text-slate-400">
+            <p className="rounded-lg bg-surface-2 px-3 py-2 text-xs leading-5 text-ink-2 sm:col-span-2">
               Messages may use {'{business}'}, {'{name}'}, {'{reference}'}, {'{service}'}, {'{when}'}, {'{party_size}'} and{' '}
               {'{business_phone}'}. The feedback message may use only {'{business}'}, {'{name}'} and {'{business_phone}'}.
             </p>
@@ -205,12 +191,14 @@ export function ProfileEditor({ draft, errors, onChange }: Props) {
         </Section>
 
         <Section id="assistant" title="Assistant">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <TextField path={['assistant', 'greeting']} label="Greeting" multiline className="sm:col-span-2" />
             <TextField path={['assistant', 'tone']} label="Tone" />
             <TextField path={['assistant', 'extra_instructions']} label="Extra instructions" optional multiline className="sm:col-span-2" />
           </div>
         </Section>
+      </div>
+        </div>
       </div>
     </EditorContext.Provider>
   )
@@ -218,12 +206,62 @@ export function ProfileEditor({ draft, errors, onChange }: Props) {
 
 function Section({ id, title, hint, children }: { id: string; title: string; hint?: string; children: ReactNode }) {
   return (
-    <div id={id} className="scroll-mt-4">
-      <Card title={title}>
-        {hint && <p className="-mt-2 mb-3 text-sm text-slate-500 dark:text-slate-400">{hint}</p>}
-        {children}
+    <div id={id} data-section className="scroll-mt-24">
+      <Card title={title} description={hint}>
+        <div className="pt-1">{children}</div>
       </Card>
     </div>
+  )
+}
+
+/** The section list beside the form, with a count of problems in each and the section in
+ *  view highlighted. */
+function SectionNav({ errors }: { errors: ErrorMap }) {
+  const [active, setActive] = useState<string>(SECTIONS[0].id)
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
+        if (visible[0]) setActive(visible[0].target.id)
+      },
+      { rootMargin: '-20% 0px -65% 0px' },
+    )
+    document.querySelectorAll('[data-section]').forEach((node) => observer.observe(node))
+    return () => observer.disconnect()
+  }, [])
+
+  return (
+    <nav aria-label="Profile sections" className="lg:sticky lg:top-36 lg:self-start">
+      <ul className="flex gap-1 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
+        {SECTIONS.map((section) => {
+          const count = section.paths.reduce((sum, path) => sum + countUnder(errors, path), 0)
+          const current = active === section.id
+          return (
+            <li key={section.id}>
+              <a
+                href={`#${section.id}`}
+                onClick={() => setActive(section.id)}
+                aria-current={current ? 'location' : undefined}
+                className={cx(
+                  'flex h-8 items-center gap-2 rounded-lg px-2.5 text-[13px] whitespace-nowrap transition-colors',
+                  current ? 'bg-surface font-medium text-ink shadow-card ring-1 ring-line' : 'text-ink-2 hover:bg-surface-2 hover:text-ink',
+                )}
+              >
+                {section.title}
+                {count > 0 ? (
+                  <Badge tone="bad" className="ml-auto h-5 px-1.5">
+                    {count}
+                    <span className="sr-only"> problems</span>
+                  </Badge>
+                ) : null}
+              </a>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
   )
 }
 
@@ -232,29 +270,29 @@ function OpeningHours() {
   const message = errors.get('opening_hours')
   return (
     <div className="space-y-2">
-      {message && <p className="text-sm font-medium text-rose-600 dark:text-rose-400">{message.join(' ')}</p>}
+      {message && <p className="text-[13px] font-medium text-bad">{message.join(' ')}</p>}
       {WEEKDAYS.map((day) => {
         const path: Path = ['opening_hours', day]
         const intervals = getIn(draft, path)
         const list = Array.isArray(intervals) ? intervals : []
         const dayErrors = errors.get(`opening_hours.${day}`)
         return (
-          <div key={day} className="flex flex-wrap items-end gap-3 border-b border-slate-100 pb-2 dark:border-slate-800">
-            <span className="w-24 pb-1.5 text-sm font-medium capitalize">{day}</span>
-            {list.length === 0 && <span className="pb-1.5 text-sm text-slate-500">Closed</span>}
+          <div key={day} className="flex flex-wrap items-end gap-3 border-b border-line pb-3 last:border-0">
+            <span className="w-24 pb-2 text-[13px] font-medium text-ink capitalize">{day}</span>
+            {list.length === 0 && <span className="pb-2 text-[13px] text-ink-3">Closed</span>}
             {list.map((_, index) => (
               <div key={index} className="flex items-end gap-1">
                 <TimeField path={[...path, index, 'opens']} label="Opens" className="w-28" />
                 <TimeField path={[...path, index, 'closes']} label="Closes" className="w-28" />
                 <Button variant="ghost" aria-label={`Remove ${day} hours ${index + 1}`} onClick={() => setValue(path, list.filter((__, i) => i !== index))}>
-                  ✕
+                  <X aria-hidden className="size-4" />
                 </Button>
               </div>
             ))}
             <Button variant="ghost" onClick={() => setValue(path, [...list, { opens: '09:00', closes: '17:00' }])}>
               Add hours
             </Button>
-            {dayErrors && <p className="w-full text-xs font-medium text-rose-600 dark:text-rose-400">{dayErrors.join(' ')}</p>}
+            {dayErrors && <p className="w-full text-xs font-medium text-bad">{dayErrors.join(' ')}</p>}
           </div>
         )
       })}
@@ -268,7 +306,7 @@ function BookingRules() {
   const rules: Path = ['booking_rules']
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <SelectField
           path={[...rules, 'mode']}
           label="Bookings are"
@@ -298,7 +336,7 @@ function BookingRules() {
         <ListField path={[...rules, 'required_details']} label="Details to collect" hint="Any of: name, phone, email." />
       </div>
       <div>
-        <h3 className="mb-2 text-sm font-semibold">Extra questions</h3>
+        <h3 className="mb-2 text-[13px] font-semibold text-ink">Extra questions</h3>
         <ArrayEditor
           path={[...rules, 'custom_fields']}
           addLabel="Add a question"

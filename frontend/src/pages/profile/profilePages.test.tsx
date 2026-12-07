@@ -62,9 +62,16 @@ describe('conversation logs (TC-08 step 3)', () => {
 
     expect(await screen.findByText('Table for 4 on Wednesday at 7pm')).toBeInTheDocument()
     expect(screen.getByText('Booked! Your reference is K7M2Q9.')).toBeInTheDocument()
-    expect(screen.getByText(/Booked K7M2Q9 for 4/)).toBeInTheDocument()
-    expect(screen.getByText(/in total/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '← All conversations' })).toHaveAttribute('href', '/profiles/p1/conversations')
+    expect(screen.getByText(/905 ms in total/)).toBeInTheDocument()
+
+    // The turn trace opens into the waterfall: each stage with its time, and what the agent did.
+    await user.click(screen.getByRole('button', { name: /Show trace/ }))
+    const stages = screen.getByRole('list', { name: 'Stages of this reply' })
+    expect(within(stages).getByText('Understanding')).toBeInTheDocument()
+    expect(within(stages).getByText('410 ms')).toBeInTheDocument()
+    expect(within(stages).getByText('Booking agent')).toBeInTheDocument()
+    expect(within(stages).getByText(/Booked K7M2Q9 for 4/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'All conversations' })).toHaveAttribute('href', '/profiles/p1/conversations')
   })
 })
 
@@ -94,6 +101,7 @@ describe('test console (FR-08-02)', () => {
 
     expect(await screen.findByText('I am sorry. I have asked our manager to call you back.')).toBeInTheDocument()
     expect(screen.getByText(/Handed over to your team/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open escalations' })).toHaveAttribute('href', '/profiles/p1/escalations')
     expect(screen.queryByLabelText('Message')).not.toBeInTheDocument()
     expect(calls.find((call) => call.path === '/api/v1/profiles/p1/sessions')?.body).toEqual({ customer_phone: '+92 300 1234567' })
     expect(calls.find((call) => call.path.endsWith('/messages'))?.body).toEqual({ text: 'This is the worst service, I want a manager' })
@@ -166,7 +174,10 @@ describe('overview (FR-08-03)', () => {
     expect(screen.getByText('21 customer messages')).toBeInTheDocument()
     expect(screen.getByText(/1 conversation\(s\) need a look/)).toBeInTheDocument()
 
-    await user.selectOptions(screen.getByRole('combobox'), '7')
+    expect(screen.getByRole('img', { name: /Customer sentiment: Positive 9, Neutral 10, Negative 2/ })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('radio', { name: '7 days' }))
+    expect(screen.getByRole('radio', { name: '7 days' })).toHaveAttribute('aria-checked', 'true')
     await screen.findByText('25% of conversations')
     const periods = calls.filter((call) => call.path.endsWith('/analytics')).map((call) => new URLSearchParams(call.query).get('days'))
     expect(periods).toEqual(['30', '7'])

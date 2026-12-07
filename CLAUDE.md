@@ -166,7 +166,7 @@ Dashboard (React) ⇄ FastAPI REST (JWT) · Eval harness ⇄ same orchestrator e
 **Operator dashboard (M9, in force; ADR-0008):**
 - `frontend/`: React Router screens in `src/pages` (`profile/` = the tabs of one profile), server data through TanStack Query, every call through the typed `api` client (`src/api/client.ts`) generated from `docs/api/openapi.json`. After changing an API schema: `python -m app.cli export-openapi`, then `npm run gen:api`, and commit both (CI fails on drift).
 - The profile editor never copies schema rules: it validates the draft with `POST /profiles/validate` and shows each error under its field (`lib/errors.ts` turns pydantic errors into plain words, NFR02-02). Add a profile setting by adding its field to `components/editor/ProfileEditor.tsx`.
-- Shared look lives in `components/ui.tsx` (Tailwind); status colours in `lib/status.ts`. Files that export components export only components (oxlint `only-export-components`); hooks and helpers go in their own modules.
+- Shared look lives in `components/ui/` (design system, ADR-0013) on semantic tokens defined in `src/index.css` (`bg-surface`, `text-ink-2`, `bg-brand`...; never raw palette colours); status colours and labels in `lib/status.ts`. Dark mode is the `dark` class on `<html>` (`lib/theme.ts`). Files that export components export only components (oxlint `only-export-components`); hooks and helpers go in their own modules.
 - Page tests render the whole app with `renderApp` against `fakeApi` (`src/test/`); don't mock modules.
 - `GET /profiles/{id}/analytics?days=` (`app/analytics/service.py`) computes the overview from existing tables.
 

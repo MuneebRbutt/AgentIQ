@@ -1,8 +1,51 @@
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+const dateOnly = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
+const timeOnly = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' })
+const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
+const number = new Intl.NumberFormat()
 
 export function formatDateTime(value: string | null | undefined): string {
   if (!value) return '—'
   return dateTime.format(new Date(value))
+}
+
+export function formatDate(value: string | null | undefined): string {
+  if (!value) return '—'
+  return dateOnly.format(new Date(value))
+}
+
+export function formatTime(value: string | null | undefined): string {
+  if (!value) return '—'
+  return timeOnly.format(new Date(value))
+}
+
+const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ['year', 365 * 24 * 3600],
+  ['month', 30 * 24 * 3600],
+  ['week', 7 * 24 * 3600],
+  ['day', 24 * 3600],
+  ['hour', 3600],
+  ['minute', 60],
+]
+
+/** "5 minutes ago", "in 2 days"; under a minute is "just now". */
+export function formatRelative(value: string | null | undefined, now: number = Date.now()): string {
+  if (!value) return '—'
+  const seconds = (new Date(value).getTime() - now) / 1000
+  for (const [unit, size] of UNITS) {
+    if (Math.abs(seconds) >= size) return relative.format(Math.round(seconds / size), unit)
+  }
+  return 'just now'
+}
+
+export function formatNumber(value: number | null | undefined): string {
+  if (value === null || value === undefined) return '—'
+  return number.format(value)
+}
+
+export function formatPercent(part: number, whole: number): string {
+  if (!whole) return '—'
+  return `${Math.round((part / whole) * 100)}%`
 }
 
 export function formatMs(value: number | null | undefined): string {
@@ -20,4 +63,14 @@ export function formatBytes(value: number): string {
 export function humanize(value: string): string {
   const words = value.replaceAll('_', ' ')
   return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+/** "Sara Khan" → "SK". */
+export function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0]?.toUpperCase() ?? '')
+    .join('')
 }

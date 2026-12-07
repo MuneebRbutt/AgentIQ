@@ -1,21 +1,179 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
 
-/* The dashboard follows the operator's light or dark system setting. */
-@theme {
-  --font-sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: ui-monospace, Consolas, monospace;
+/* Dark mode follows the `dark` class on <html>, set by the theme toggle (light, dark or
+   the system setting; lib/theme.ts). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens ("Switchboard"): calm neutral surfaces, one brand colour (signal teal)
+   used sparingly, and status colours kept for state only. Components use the semantic
+   names below (bg-surface, text-ink-2, border-line, bg-brand...), never raw palette
+   colours, so light and dark are designed once each. */
+:root {
+  --canvas: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f1f3f6;
+  --surface-3: #e8ebf0;
+  --line: #e3e6eb;
+  --line-strong: #cdd2da;
+  --ink: #161b26;
+  --ink-2: #4a5263;
+  --ink-3: #6b7385;
+  --brand: #0f7b6c;
+  --brand-hover: #0b6a5d;
+  --brand-soft: #e3f3f0;
+  --brand-ink: #0b5a4f;
+  --on-brand: #ffffff;
+  --good: #1a7f45;
+  --good-soft: #e4f4ea;
+  --warn: #9a5b00;
+  --warn-soft: #fbf0db;
+  --bad: #bf3329;
+  --bad-soft: #fbe7e5;
+  --info: #2a5fc2;
+  --info-soft: #e6eefb;
+  /* Categorical series (dataviz reference palette, validated in fixed order). */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --shadow-pop: 0 1px 2px rgb(22 27 38 / 0.06), 0 8px 24px -6px rgb(22 27 38 / 0.16);
+  --shadow-card: 0 1px 2px rgb(22 27 38 / 0.04);
+  color-scheme: light;
+}
+
+.dark {
+  --canvas: #0d1015;
+  --surface: #141820;
+  --surface-2: #1a1f29;
+  --surface-3: #222833;
+  --line: #252c38;
+  --line-strong: #343c4b;
+  --ink: #e8ecf2;
+  --ink-2: #aab2c0;
+  --ink-3: #8790a0;
+  --brand: #3cc4ae;
+  --brand-hover: #5ad3bf;
+  --brand-soft: rgb(60 196 174 / 0.12);
+  --brand-ink: #7fe0cf;
+  --on-brand: #06231e;
+  --good: #4cc38a;
+  --good-soft: rgb(76 195 138 / 0.13);
+  --warn: #e5a93b;
+  --warn-soft: rgb(229 169 59 / 0.13);
+  --bad: #f0716a;
+  --bad-soft: rgb(240 113 106 / 0.13);
+  --info: #7aa5f5;
+  --info-soft: rgb(122 165 245 / 0.13);
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --shadow-pop: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -8px rgb(0 0 0 / 0.6);
+  --shadow-card: 0 0 0 transparent;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'Inter Variable', 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-ink: var(--brand-ink);
+  --color-on-brand: var(--on-brand);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+  --color-series-4: var(--series-4);
+
+  --shadow-pop: var(--shadow-pop);
+  --shadow-card: var(--shadow-card);
+
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-pop-in: pop-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  --animate-slide-in: slide-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+  --animate-grow-x: grow-x 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes shimmer {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
 }
 
 @layer base {
   html {
-    color-scheme: light dark;
+    font-feature-settings: 'cv11', 'ss01';
   }
 
   body {
-    @apply bg-slate-50 text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-200;
+    @apply bg-canvas text-ink antialiased;
+    font-size: 0.875rem;
   }
 
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-indigo-500;
+    @apply outline-2 outline-offset-2 outline-brand;
+  }
+
+  ::selection {
+    @apply bg-brand-soft text-ink;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
   }
 }

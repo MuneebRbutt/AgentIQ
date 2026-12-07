@@ -1,0 +1,16 @@
+// The dashboard's design system: shared components so every screen looks and behaves the
+// same (NFR02). Tokens live in index.css.
+export { Badge, StatusPill } from './Badge'
+export { Button, ButtonLink, IconButton } from './Button'
+export { Card, Detail, PageHeader } from './Card'
+export { CopyField } from './CopyField'
+export { EmptyState, ErrorState, Loading, Notice, Skeleton } from './Feedback'
+export { Field, Input, Select, Textarea } from './Field'
+export { ConfirmDialog, Drawer, Modal } from './Modal'
+export { Popover } from './Popover'
+export { Segmented, type SegmentOption } from './Segmented'
+export { Pagination, Table } from './Table'
+export { ToastProvider } from './ToastProvider'
+export { Tooltip } from './Tooltip'
+export { CONTROL, LINK, TD, TH, cx } from './styles'
+export { useToast } from './toast-context'

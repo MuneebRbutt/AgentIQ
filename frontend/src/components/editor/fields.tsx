@@ -1,6 +1,7 @@
 // Inputs bound to one value of the profile draft by its path. Each shows the API's
 // validation messages for that path, so a missing or wrong field is highlighted where it
 // is (FR-08-05, UC-08 exception).
+import { Plus, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { getIn, pathKey, type Path } from '../../lib/paths'
@@ -114,16 +115,16 @@ export function SelectField({
 export function CheckboxField({ path, label, hint }: Common) {
   const { value, set } = useBinding(path)
   return (
-    <label className="flex items-start gap-2 text-sm">
+    <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-line bg-surface px-3 py-2.5 text-[13px] hover:border-line-strong">
       <input
         type="checkbox"
-        className="mt-0.5 size-4 rounded border-slate-300 accent-indigo-600"
+        className="mt-0.5 size-4 rounded border-line-strong accent-[var(--brand)]"
         checked={value === true}
         onChange={(e) => set(e.target.checked)}
       />
       <span>
-        <span className="font-medium text-slate-700 dark:text-slate-300">{label}</span>
-        {hint && <span className="block text-xs text-slate-500 dark:text-slate-400">{hint}</span>}
+        <span className="font-medium text-ink">{label}</span>
+        {hint && <span className="mt-0.5 block text-xs text-ink-3">{hint}</span>}
       </span>
     </label>
   )
@@ -181,23 +182,29 @@ export function ArrayEditor({
   const items = Array.isArray(value) ? value : []
   return (
     <div className="space-y-3">
-      {errors.length > 0 && <p className="text-sm font-medium text-rose-600 dark:text-rose-400">{errors.join(' ')}</p>}
+      {errors.length > 0 && <p className="text-[13px] font-medium text-bad">{errors.join(' ')}</p>}
       {items.map((item, index) => (
         <fieldset
           key={index}
-          className="rounded-md border border-slate-200 p-3 dark:border-slate-800"
+          className="rounded-xl border border-line bg-surface-2/40 p-4"
           aria-label={itemTitle(item, index)}
         >
           <div className="mb-2 flex items-center justify-between gap-2">
-            <legend className="text-sm font-semibold text-slate-800 dark:text-slate-200">{itemTitle(item, index)}</legend>
-            <Button variant="ghost" onClick={() => set(items.filter((_, i) => i !== index))}>
+            <legend className="text-[13px] font-semibold text-ink">{itemTitle(item, index)}</legend>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<Trash2 aria-hidden className="size-3.5" />}
+              aria-label={`Remove ${itemTitle(item, index)}`}
+              onClick={() => set(items.filter((_, i) => i !== index))}
+            >
               Remove
             </Button>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">{children([...path, index], index)}</div>
+          <div className="grid gap-4 sm:grid-cols-2">{children([...path, index], index)}</div>
         </fieldset>
       ))}
-      <Button variant="secondary" onClick={() => set([...items, newItem()])}>
+      <Button variant="secondary" size="sm" icon={<Plus aria-hidden className="size-4" />} onClick={() => set([...items, newItem()])}>
         {addLabel}
       </Button>
     </div>

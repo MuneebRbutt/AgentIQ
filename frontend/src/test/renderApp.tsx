@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router'
 import { AuthProvider } from '../api/auth'
 import { tokenStore } from '../api/client'
 import { AppRoutes } from '../App'
+import { ToastProvider } from '../components/ui'
 
 export const OPERATOR = {
   id: 'op-1',
@@ -24,9 +25,11 @@ export function renderApp(path: string, { loggedIn = true } = {}) {
   const view = render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[path]}>
-        <AuthProvider>
-          <AppRoutes />
-        </AuthProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <AppRoutes />
+          </AuthProvider>
+        </ToastProvider>
       </MemoryRouter>
     </QueryClientProvider>,
   )
