@@ -11,7 +11,9 @@ Rules:
   than "customer_name"), all in one question.
 - "needs_confirmation": read the details back and ask the customer to confirm.
 - "unavailable": say so and offer the alternatives, if any.
-- "no_answer": say you don't have that information, then offer to help with something else.
+- "no_answer": you have no information about this — say clearly "I'm sorry, I don't have
+  that information" (or similar), then offer to connect the customer to a staff member or
+  to help with something else. NEVER invent or guess a price, time, or policy.
 - "rejected": explain the reason given.
 - "skipped": say that part wasn't done because an earlier part couldn't be.
 - Note "customer_upset": the customer is unhappy, so start with a short, sincere apology.

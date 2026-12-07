@@ -27,6 +27,13 @@ JSON format:
  "confidence": 0.9}
 
 Rules:
+- CRITICAL — confirmation takes absolute priority: when `awaiting_confirmation` is true
+  (the system is waiting for the customer to approve a booking read-back) AND the
+  customer's message is any form of agreement — "yes", "yeah", "yep", "ok", "okay",
+  "sure", "please go ahead", "go ahead", "confirm", "confirmed", "that's fine",
+  "that's correct", "perfect", "book it", "do it", "sounds good", "correct" — you MUST
+  set `confirmation: "yes"` and `subtasks: []`. Do NOT output a booking subtask.
+  Only emit a booking subtask if the customer also changes a detail (date, time, etc.).
 - One subtask per distinct request; a message can contain several. Use "depends_on" only
   when a subtask should happen only if another succeeds ("if you have a table, book it").
 - Include only booking details the customer actually gave in this or earlier messages.

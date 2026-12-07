@@ -24,7 +24,35 @@ def plan(parsed: Parsed, memory: SessionMemory) -> tuple[list[Task], list[str]]:
 
     draft = memory.draft()
     confirmation = parsed.understanding.confirmation
-    if bookings:
+    if bookings and memory.awaiting_confirmation and draft is not None and confirmation != "no":
+        # FR-03-02: If the model emits a booking subtask while confirmation is pending, check
+        # whether it actually adds any new information.  If not (the customer just said
+        # something like "yes please"), treat the turn as an implicit confirmation so the
+        # booking is committed rather than re-asked.
+        merged_candidate = draft
+        for update in bookings:
+            if update.booking is not None:
+                merged_candidate = merge_booking(merged_candidate, update.booking)
+        if (
+            merged_candidate is not None
+            and merged_candidate.model_dump(exclude={"confirmed"})
+            == draft.model_dump(exclude={"confirmed"})
+        ):
+            # No new details added — this is a confirmation dressed as a subtask.
+            confirmed = draft.model_copy(update={"confirmed": True})
+            tasks.append(Task("confirm", "booking", booking=confirmed))
+            memory.awaiting_confirmation = False
+            known = {task.id for task in tasks}
+            return [_known_dependencies(task, known) for task in tasks], notes
+        # Genuinely new information: treat as a normal booking update.
+        for update in bookings:
+            if update.booking is not None:
+                draft = merge_booking(draft, update.booking)
+        depends = tuple(dict.fromkeys(d for t in bookings for d in t.depends_on))
+        if draft is not None:
+            memory.booking = draft.model_dump(mode="json", exclude={"confirmed"})
+            tasks.append(Task(bookings[-1].id, "booking", booking=draft, depends_on=depends))
+    elif bookings:
         # Several booking subtasks in one turn describe one booking; fold them together.
         for update in bookings:
             if update.booking is not None:

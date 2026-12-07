@@ -16,7 +16,7 @@ from decimal import Decimal
 from app.knowledge.embeddings import Embedder
 from app.knowledge.store import Passage
 from app.profiles.models import BusinessProfile
-from app.profiles.schema import BusinessProfileConfig, OpeningInterval, Weekday
+from app.profiles.schema import BookingMode, BusinessProfileConfig, OpeningInterval, Weekday
 
 PROFILE_SOURCE = "business profile"
 _CACHE_SIZE = 256
@@ -50,7 +50,32 @@ def profile_facts(config: BusinessProfileConfig) -> list[str]:
         facts.append(" ".join(parts))
     facts.extend(f"{policy.title} policy: {policy.text}" for policy in config.policies)
     facts.extend(f"{faq.question} {faq.answer}" for faq in config.faqs)
+    # FR-05-03: Booking-rules fields that customers often ask about directly (check-in /
+    # check-out times, slot mode) are surfaced as an explicit fact so the Knowledge agent
+    # can answer without an uploaded document.
+    booking_facts = _booking_rules_facts(config)
+    if booking_facts:
+        facts.append(booking_facts)
     return facts
+
+
+def _booking_rules_facts(config: BusinessProfileConfig) -> str:
+    """A human-readable sentence about booking times that customers often ask about.
+
+    For overnight hotels: 'Check-in is from HH:MM, check-out is by HH:MM.'
+    For time-slot businesses (restaurants, clinics): slot duration only if set.
+    Keeps the fact short and query-friendly so the embedding model scores it well.
+    """
+    rules = config.booking_rules
+    if rules.mode is BookingMode.OVERNIGHT:
+        parts: list[str] = []
+        if rules.check_in_time is not None:
+            parts.append(f"Check-in time is {_clock(rules.check_in_time)}")
+        if rules.check_out_time is not None:
+            parts.append(f"check-out is by {_clock(rules.check_out_time)}")
+        if parts:
+            return f"{config.name} booking times: {', '.join(parts)}."
+    return ""
 
 
 def _opening_hours(config: BusinessProfileConfig) -> str:

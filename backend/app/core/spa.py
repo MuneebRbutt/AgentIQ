@@ -19,13 +19,17 @@ INDEX = "index.html"
 
 class DashboardFiles(StaticFiles):
     async def get_response(self, path: str, scope: Scope) -> Response:
+        # Use Path() so the check works on both Windows (backslash) and Linux (slash).
+        parts = Path(path).parts
+        is_asset = parts[:1] == ("assets",)
+        is_api = parts[:1] == ("api",)
         try:
             response = await super().get_response(path, scope)
         except HTTPException as exc:
-            if exc.status_code != 404 or path.startswith("api/") or path == "api":
+            if exc.status_code != 404 or is_api or path == "api":
                 raise
             response = await super().get_response(INDEX, scope)
-        if path.startswith("assets/"):
+        if is_asset:
             # Vite puts a content hash in these names, so they never change.
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         else:

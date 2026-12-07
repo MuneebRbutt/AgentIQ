@@ -209,7 +209,7 @@ mypy==2.4.0
     # via agentiq-backend (pyproject.toml)
 mypy-extensions==1.1.0
     # via mypy
-numpy==2.5.4
+numpy==2.4.6
     # via
     #   agentiq-backend (pyproject.toml)
     #   chromadb

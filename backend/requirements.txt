@@ -196,7 +196,7 @@ multidict==7.1.0
     # via
     #   aiohttp
     #   yarl
-numpy==2.5.4
+numpy==2.4.6
     # via
     #   agentiq-backend (pyproject.toml)
     #   chromadb
