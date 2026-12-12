@@ -79,14 +79,15 @@ export function Donut({ data, label, centerLabel, empty = 'Nothing yet.' }: { da
   const radius = 42
   const circumference = 2 * Math.PI * radius
   const gap = data.filter((item) => item.value > 0).length > 1 ? 2.5 : 0
-  let offset = 0
+  // Where each segment starts along the ring, worked out before rendering.
+  const starts = data.reduce<number[]>((acc, _item, index) => [...acc, index === 0 ? 0 : acc[index - 1] + (data[index - 1].value / sum) * circumference], [])
   const focus = data.find((item) => item.key === active)
 
   return (
     <div className="flex flex-wrap items-center gap-6">
       <svg viewBox="0 0 100 100" className="size-36 shrink-0 -rotate-90" role="img" aria-label={`${label}: ${data.map((item) => `${item.label} ${item.value}`).join(', ')}`}>
         <circle cx="50" cy="50" r={radius} fill="none" stroke="var(--surface-2)" strokeWidth="11" />
-        {data.map((item) => {
+        {data.map((item, index) => {
           if (item.value === 0) return null
           const length = (item.value / sum) * circumference
           const dash = `${Math.max(length - gap, 0.5)} ${circumference}`
@@ -100,7 +101,7 @@ export function Donut({ data, label, centerLabel, empty = 'Nothing yet.' }: { da
               stroke={item.color}
               strokeWidth={active === item.key ? 13 : 11}
               strokeDasharray={dash}
-              strokeDashoffset={-offset}
+              strokeDashoffset={-starts[index]}
               strokeLinecap="butt"
               className={cx('transition-[stroke-width,opacity] duration-150', active && active !== item.key && 'opacity-35')}
               onPointerEnter={() => setActive(item.key)}
@@ -109,7 +110,6 @@ export function Donut({ data, label, centerLabel, empty = 'Nothing yet.' }: { da
               <title>{`${item.label}: ${item.value}`}</title>
             </circle>
           )
-          offset += length
           return circle
         })}
         <g className="rotate-90" style={{ transformOrigin: '50px 50px' }}>

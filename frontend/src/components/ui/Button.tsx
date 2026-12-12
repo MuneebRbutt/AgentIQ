@@ -78,7 +78,7 @@ export function IconButton({
       size={size}
       aria-label={label}
       title={label}
-      className={cx(size === 'sm' ? 'w-8 px-0' : 'w-9 px-0', className)}
+      className={cx(size === 'sm' ? 'w-8 px-0! [&>svg]:shrink-0' : 'w-9 px-0! [&>svg]:shrink-0', className)}
       {...props}
     >
       {children}

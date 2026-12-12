@@ -17,7 +17,8 @@ export function useProfileQuery(id: string | null) {
   })
 }
 
-export function useAnalyticsQuery(profileId: string, days: number, enabled = true) {
+/** `live` re-asks every minute, for the overview that stays open on a screen. */
+export function useAnalyticsQuery(profileId: string, days: number, enabled = true, live = false) {
   return useQuery({
     queryKey: ['analytics', profileId, days],
     queryFn: () =>
@@ -27,5 +28,6 @@ export function useAnalyticsQuery(profileId: string, days: number, enabled = tru
         }),
       ),
     enabled,
+    refetchInterval: live ? 60_000 : false,
   })
 }

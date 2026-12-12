@@ -172,7 +172,7 @@ describe('overview (FR-08-03)', () => {
 
     expect(await screen.findByText('25% of conversations')).toBeInTheDocument()
     expect(screen.getByText('21 customer messages')).toBeInTheDocument()
-    expect(screen.getByText(/1 conversation\(s\) need a look/)).toBeInTheDocument()
+    expect(screen.getByText(/1 conversation needs a look/)).toBeInTheDocument()
 
     expect(screen.getByRole('img', { name: /Customer sentiment: Positive 9, Neutral 10, Negative 2/ })).toBeInTheDocument()
 

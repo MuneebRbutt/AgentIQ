@@ -7,11 +7,26 @@ import { OPERATOR, renderApp } from '../test/renderApp'
 const PROFILES = [{ id: 'p1', name: 'Spice Garden', domain: 'restaurant', version: 1, updated_at: '2026-10-19T09:00:00Z' }]
 
 describe('logging in (FR-01, TC-01 on the dashboard)', () => {
-  it('sends a logged-out visitor to the login page and shows the API refusal as it is', async () => {
+  it('shows the landing page at / to a logged-out visitor, with a way to log in', async () => {
+    fakeApi({})
+    renderApp('/', { loggedIn: false })
+
+    expect(await screen.findByRole('heading', { level: 1, name: /One call. Four agents/ })).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: /Log in|Open the dashboard/ })[0]).toHaveAttribute('href', '/login')
+  })
+
+  it('sends a logged-out visitor on a dashboard page to the login page', async () => {
+    fakeApi({})
+    renderApp('/profiles/p1', { loggedIn: false })
+
+    expect(await screen.findByRole('button', { name: 'Log in' })).toBeInTheDocument()
+  })
+
+  it('shows the API refusal as it is', async () => {
     fakeApi({
       'POST /api/v1/auth/login': () => reply(401, { title: 'Unauthorized', status: 401, detail: 'Invalid email or password.' }),
     })
-    const { user } = renderApp('/', { loggedIn: false })
+    const { user } = renderApp('/login', { loggedIn: false })
 
     await user.type(await screen.findByLabelText('Email'), 'sara@grand.test')
     await user.type(screen.getByLabelText('Password'), 'wrong-password')
@@ -27,7 +42,7 @@ describe('logging in (FR-01, TC-01 on the dashboard)', () => {
       'GET /api/v1/profiles': () => PROFILES,
       'GET /api/v1/health': () => ({ status: 'ok', version: '0.1.0', checks: { database: 'ok', redis: 'ok' } }),
     })
-    const { user } = renderApp('/', { loggedIn: false })
+    const { user } = renderApp('/login', { loggedIn: false })
 
     await user.type(await screen.findByLabelText('Email'), 'sara@grand.test')
     await user.type(screen.getByLabelText('Password'), 'correct-password')

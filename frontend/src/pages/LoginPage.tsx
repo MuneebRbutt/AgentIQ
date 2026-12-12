@@ -1,7 +1,7 @@
 import { Eye, EyeOff, LogIn } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Navigate, useLocation } from 'react-router'
+import { Link, Navigate, useLocation } from 'react-router'
 
 import { useAuth } from '../api/auth-context'
 import { Logo } from '../components/shell/Logo'
@@ -58,7 +58,9 @@ export function LoginPage() {
   return (
     <main className="grid min-h-screen lg:grid-cols-[minmax(26rem,1fr)_1.15fr]">
       <div className="flex flex-col px-6 py-8 sm:px-12">
-        <Logo />
+        <Link to="/" aria-label="AgentIQ home" className="self-start rounded-lg">
+          <Logo />
+        </Link>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-12">
           <h1 className="text-2xl font-semibold tracking-[-0.02em] text-ink">Log in to your dashboard</h1>
           <p className="mt-2 text-sm text-ink-2">Manage your assistant, read conversations and follow up with customers.</p>

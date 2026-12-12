@@ -1,15 +1,23 @@
-import { ChevronRight, Menu } from 'lucide-react'
-import { Suspense, useEffect, useState } from 'react'
+import { ChevronRight, Menu, Search } from 'lucide-react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Link, Navigate, Outlet, useLocation, useMatch } from 'react-router'
 
 import { useAuth } from '../../api/auth-context'
 import { useProfileQuery } from '../../api/profiles'
+import { useShortcuts } from '../../lib/useShortcuts'
 import { IconButton, Loading, cx } from '../ui'
+import { CommandPalette } from './CommandPalette'
 import { HealthIndicator } from './HealthIndicator'
 import { LogoMark } from './Logo'
 import { OperatorMenu } from './OperatorMenu'
+import { ShortcutsDialog } from './ShortcutsDialog'
 import { Sidebar } from './Sidebar'
 import { ThemeToggle } from './ThemeToggle'
+
+// Visitors who open `/` get the public landing page instead of the login screen.
+const LandingPage = lazy(async () => ({ default: (await import('../../pages/LandingPage')).LandingPage }))
+
+const noop = () => {}
 
 const SECTIONS: Record<string, string> = {
   settings: 'Settings',
@@ -24,11 +32,19 @@ const SECTIONS: Record<string, string> = {
 
 /** Every page after login: the sidebar, the top bar, then the page. */
 export function AppShell() {
-  const { operator, checking } = useAuth()
+  const { operator, checking, notice } = useAuth()
   const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
   const match = useMatch('/profiles/:profileId/*')
   const profileId = match && match.params.profileId !== 'new' ? (match.params.profileId ?? null) : null
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const openPalette = useCallback(() => setPaletteOpen(true), [])
+  const openShortcuts = useCallback(() => {
+    setPaletteOpen(false)
+    setShortcutsOpen(true)
+  }, [])
+  useShortcuts({ profileId: operator ? profileId : null, openPalette: operator ? openPalette : noop, openShortcuts: operator ? openShortcuts : noop })
 
   // Close the mobile menu on Escape.
   useEffect(() => {
@@ -48,7 +64,17 @@ export function AppShell() {
       </div>
     )
   }
-  if (!operator) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  if (!operator) {
+    // A session that just ended goes to the login page with its notice, wherever it was.
+    if (location.pathname === '/' && !notice) {
+      return (
+        <Suspense fallback={<Loading label="Loading…" className="p-6" />}>
+          <LandingPage />
+        </Suspense>
+      )
+    }
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  }
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[17rem_1fr]">
@@ -72,6 +98,16 @@ export function AppShell() {
           </IconButton>
           <Breadcrumbs profileId={profileId} section={match?.params['*']?.split('/')[0] ?? ''} />
           <div className="ml-auto flex items-center gap-1">
+            <button
+              type="button"
+              onClick={openPalette}
+              aria-label="Search and jump (Ctrl+K)"
+              className="mr-1 flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-[13px] text-ink-3 shadow-card transition-colors hover:border-line-strong hover:text-ink-2 md:w-56"
+            >
+              <Search aria-hidden className="size-4" />
+              <span className="hidden md:inline">Jump to…</span>
+              <kbd className="ml-auto hidden rounded border border-line bg-surface-2 px-1.5 font-mono text-[10px] md:inline">Ctrl K</kbd>
+            </button>
             <HealthIndicator />
             <ThemeToggle />
             <span aria-hidden className="mx-1 h-5 w-px bg-line" />
@@ -80,9 +116,13 @@ export function AppShell() {
         </header>
         <main id="main" className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <Suspense fallback={<Loading label="Loading the page…" />}>
-            <Outlet />
+            <div key={location.pathname} className="animate-page-in">
+              <Outlet />
+            </div>
           </Suspense>
         </main>
+        <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} profileId={profileId} onShowShortcuts={openShortcuts} />
+        <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       </div>
     </div>
   )

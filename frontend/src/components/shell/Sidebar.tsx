@@ -123,7 +123,13 @@ export function Sidebar({ profileId, onNavigate }: { profileId: string | null; o
           </div>
         ))}
       </nav>
-      <p className="border-t border-line px-5 py-3 text-xs text-ink-3">Operator dashboard</p>
+      <p className="flex items-center gap-1.5 border-t border-line px-5 py-3 text-xs text-ink-3">
+        Operator dashboard
+        <span className="ml-auto flex items-center gap-1">
+          Shortcuts
+          <kbd className="rounded border border-line bg-surface px-1 font-mono text-[10px] text-ink-2">?</kbd>
+        </span>
+      </p>
     </div>
   )
 }

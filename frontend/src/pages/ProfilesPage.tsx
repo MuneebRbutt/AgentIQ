@@ -1,17 +1,22 @@
 import { ArrowUpRight, Building2, Plus, Search } from 'lucide-react'
+import { useQueries } from '@tanstack/react-query'
 import { useDeferredValue, useState } from 'react'
 import { Link } from 'react-router'
 
+import { useAuth } from '../api/auth-context'
+import { api, unwrap } from '../api/client'
 import { useAnalyticsQuery, useProfilesQuery, type ProfileSummary } from '../api/profiles'
 import { DomainIcon } from '../components/DomainIcon'
 import { ButtonLink, EmptyState, ErrorState, Input, PageHeader, Skeleton, StatusPill } from '../components/ui'
 import { formatNumber, formatRelative, humanize } from '../lib/format'
+import { useCountUp } from '../lib/useCountUp'
 
 /** Every business line the operator runs, each with how it did this week. */
 export function ProfilesPage() {
   const profiles = useProfilesQuery()
   const [search, setSearch] = useState('')
   const query = useDeferredValue(search.trim().toLowerCase())
+  const { operator } = useAuth()
   const shown = (profiles.data ?? []).filter((profile) => !query || `${profile.name} ${profile.domain}`.toLowerCase().includes(query))
 
   return (
@@ -19,7 +24,7 @@ export function ProfilesPage() {
       <PageHeader
         level={1}
         title="Business profiles"
-        description="Each profile is one business line your assistant answers for: its services, rules and knowledge."
+        description={`${operator ? `Welcome back, ${operator.full_name.split(' ')[0]}. ` : ''}Each profile is one business line your assistant answers for: its services, rules and knowledge.`}
         actions={
           <ButtonLink to="/profiles/new" icon={<Plus aria-hidden className="size-4" />}>
             New profile
@@ -52,6 +57,7 @@ export function ProfilesPage() {
       )}
       {profiles.data && profiles.data.length > 0 && (
         <>
+          <WeekSummary profiles={profiles.data} />
           {profiles.data.length > 6 && (
             <div className="relative mb-4 max-w-xs">
               <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3" />
@@ -59,8 +65,8 @@ export function ProfilesPage() {
             </div>
           )}
           <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {shown.map((profile) => (
-              <li key={profile.id}>
+            {shown.map((profile, index) => (
+              <li key={profile.id} className="animate-rise" style={{ animationDelay: `${index * 50}ms` }}>
                 <ProfileCard profile={profile} />
               </li>
             ))}
@@ -88,7 +94,7 @@ function ProfileCard({ profile }: { profile: ProfileSummary }) {
   return (
     <Link
       to={`/profiles/${profile.id}`}
-      className="group flex h-full flex-col rounded-xl border border-line bg-surface p-5 shadow-card transition-[border-color,box-shadow] hover:border-line-strong hover:shadow-pop"
+      className="group flex h-full flex-col rounded-xl border border-line bg-surface p-5 shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-pop"
     >
       <div className="flex items-start gap-3">
         <DomainIcon domain={profile.domain} />
@@ -127,5 +133,44 @@ function Stat({ label, value, loading }: { label: string; value: number | undefi
       <dt className="text-xs text-ink-3">{label}</dt>
       <dd className="mt-0.5 text-lg font-semibold text-ink tabular-nums">{loading ? <Skeleton className="mt-1 h-5 w-8" /> : formatNumber(value ?? null)}</dd>
     </div>
+  )
+}
+
+/** The last seven days across every profile, from the same requests the cards make. */
+function WeekSummary({ profiles }: { profiles: ProfileSummary[] }) {
+  const weeks = useQueries({
+    queries: profiles.map((profile) => ({
+      queryKey: ['analytics', profile.id, 7],
+      queryFn: () => unwrap(api.GET('/api/v1/profiles/{profile_id}/analytics', { params: { path: { profile_id: profile.id }, query: { days: 7 } } })),
+    })),
+  })
+  const ready = weeks.filter((week) => week.data)
+  const sum = (pick: (data: NonNullable<(typeof weeks)[number]['data']>) => number | undefined) => ready.reduce((acc, week) => acc + (pick(week.data!) ?? 0), 0)
+  const waiting = ready.filter((week) => (week.data!.escalations.open ?? 0) > 0)
+  if (ready.length === 0) return null
+  return (
+    <section aria-label="This week across your profiles" className="mb-6 flex animate-rise flex-wrap items-center gap-x-10 gap-y-4 rounded-xl border border-line bg-surface px-5 py-4 shadow-card">
+      <p className="text-[13px] font-medium text-ink-2">Last 7 days, all profiles</p>
+      <Figure label="conversations" value={sum((data) => data.conversations.total)} />
+      <Figure label="bookings" value={sum((data) => data.bookings.confirmed)} />
+      <Figure label="customer messages" value={sum((data) => data.customer_messages)} />
+      <span className="ml-auto">
+        {waiting.length > 0 ? (
+          <StatusPill status="handed_off" label={`${formatNumber(sum((data) => data.escalations.open))} waiting for a call-back in ${waiting.length} profile${waiting.length === 1 ? '' : 's'}`} />
+        ) : (
+          <StatusPill status="ok" label="Nobody waiting for a call-back" />
+        )}
+      </span>
+    </section>
+  )
+}
+
+function Figure({ label, value }: { label: string; value: number }) {
+  const shown = useCountUp(value)
+  return (
+    <p className="flex items-baseline gap-1.5">
+      <span className="text-xl font-semibold tracking-[-0.02em] text-ink tabular-nums">{formatNumber(Math.round(shown))}</span>
+      <span className="text-[13px] text-ink-3">{label}</span>
+    </p>
   )
 }

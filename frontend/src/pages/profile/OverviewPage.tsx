@@ -1,13 +1,15 @@
-import { CalendarCheck, Clock3, MessagesSquare, Siren } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowUpRight, BookOpen, CalendarCheck, Clock3, MessagesSquare, RefreshCw, Settings2, Siren } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import type { Schemas } from '../../api/client'
 import { useAnalyticsQuery } from '../../api/profiles'
 import { BarList, Donut, LatencyRuler, StackedBar, agentColor, statusColor, type Datum } from '../../components/charts'
-import { Card, ErrorState, Notice, PageHeader, Segmented, Skeleton, StatusPill } from '../../components/ui'
-import { formatDate, formatMs, formatNumber, formatPercent } from '../../lib/format'
+import { useAuth } from '../../api/auth-context'
+import { Card, ErrorState, IconButton, Notice, PageHeader, Segmented, Skeleton, StatusPill, cx } from '../../components/ui'
+import { formatDate, formatMs, formatNumber, formatPercent, formatRelative } from '../../lib/format'
+import { useCountUp } from '../../lib/useCountUp'
 import { labelFor } from '../../lib/status'
 import { agentName } from '../../lib/trace'
 import { useProfile } from './useProfile'
@@ -26,15 +28,28 @@ type Analytics = Schemas['Analytics']
 export function OverviewPage() {
   const profile = useProfile()
   const [days, setDays] = useState(30)
-  const analytics = useAnalyticsQuery(profile.id, days)
+  const analytics = useAnalyticsQuery(profile.id, days, true, true)
+  const { operator } = useAuth()
+  const firstName = operator?.full_name.split(' ')[0]
 
   return (
     <>
       <PageHeader
         title="Overview"
-        description={analytics.data ? `Since ${formatDate(analytics.data.since)}.` : 'How your assistant is doing.'}
-        actions={<Segmented label="Period" value={days} options={PERIODS} onChange={setDays} />}
+        description={
+          <>
+            {greeting()}
+            {firstName ? `, ${firstName}` : ''}. {analytics.data ? `Figures since ${formatDate(analytics.data.since)}.` : 'Here is how your assistant is doing.'}
+          </>
+        }
+        actions={
+          <>
+            <Freshness updatedAt={analytics.dataUpdatedAt} fetching={analytics.isFetching} onRefresh={() => void analytics.refetch()} />
+            <Segmented label="Period" value={days} options={PERIODS} onChange={setDays} />
+          </>
+        }
       />
+      <QuickActions profileId={profile.id} />
       {analytics.isError && <ErrorState error={analytics.error} onRetry={() => void analytics.refetch()} />}
       {analytics.isPending && <OverviewSkeleton />}
       {analytics.data && <Figures data={analytics.data} profileId={profile.id} />}
@@ -81,23 +96,28 @@ function Figures({ data, profileId }: { data: Analytics; profileId: string }) {
               </Link>{' '}
             </>
           )}
-          {needsReview > 0 && `${needsReview} conversation(s) need a look: the sentiment check was unsure.`}
+          {needsReview > 0 && `${needsReview} ${needsReview === 1 ? 'conversation needs' : 'conversations need'} a look: the sentiment check was unsure.`}
         </Notice>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi icon={<MessagesSquare />} label="Conversations" value={formatNumber(conversations)} note={`${formatNumber(data.customer_messages)} customer messages`} />
+        <Kpi to={`/profiles/${profileId}/conversations`} index={0} icon={<MessagesSquare />} label="Conversations" value={conversations} note={`${formatNumber(data.customer_messages)} customer messages`} />
         <Kpi
+          to={`/profiles/${profileId}/escalations`}
+          index={1}
           icon={<Siren />}
           label="Handed to your team"
-          value={formatNumber(handedOff)}
+          value={handedOff}
           note={conversations ? `${formatPercent(handedOff, conversations)} of conversations` : 'None yet'}
         />
-        <Kpi icon={<CalendarCheck />} label="Bookings" value={formatNumber(data.bookings.confirmed ?? 0)} note={`${formatNumber(data.bookings.cancelled ?? 0)} cancelled`} />
+        <Kpi to={`/profiles/${profileId}/bookings`} index={2} icon={<CalendarCheck />} label="Bookings" value={data.bookings.confirmed ?? 0} note={`${formatNumber(data.bookings.cancelled ?? 0)} cancelled`} />
         <Kpi
+          to={`/profiles/${profileId}/conversations`}
+          index={3}
           icon={<Clock3 />}
           label="Reply time"
-          value={formatMs(data.latency.p50_ms)}
+          value={data.latency.p50_ms ?? null}
+          format={formatMs}
           note={`median; 95% within ${formatMs(data.latency.p95_ms)}`}
         />
       </div>
@@ -144,16 +164,93 @@ function Figures({ data, profileId }: { data: Analytics; profileId: string }) {
   )
 }
 
-function Kpi({ icon, label, value, note }: { icon: ReactNode; label: string; value: string; note: string }) {
+function Kpi({
+  to,
+  index,
+  icon,
+  label,
+  value,
+  note,
+  format = formatNumber,
+}: {
+  to: string
+  index: number
+  icon: ReactNode
+  label: string
+  value: number | null
+  note: string
+  format?: (value: number | null) => string
+}) {
+  const shown = useCountUp(value ?? 0)
   return (
-    <div className="rounded-xl border border-line bg-surface p-5 shadow-card">
+    <Link
+      to={to}
+      style={{ animationDelay: `${index * 60}ms` }}
+      className="group block animate-rise rounded-xl border border-line bg-surface p-5 shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-pop"
+    >
       <div className="flex items-center gap-2 text-[13px] text-ink-2">
-        <span className="grid size-7 place-items-center rounded-lg bg-surface-2 text-ink-3 [&>svg]:size-4">{icon}</span>
+        <span className="grid size-7 place-items-center rounded-lg bg-surface-2 text-ink-3 transition-colors group-hover:bg-brand-soft group-hover:text-brand [&>svg]:size-4">{icon}</span>
         {label}
+        <ArrowUpRight aria-hidden className="ml-auto size-4 text-ink-3 opacity-0 transition-opacity group-hover:opacity-100" />
       </div>
-      <p className="mt-3 text-[28px] leading-none font-semibold tracking-[-0.02em] text-ink tabular-nums">{value}</p>
+      <p className="mt-3 text-[28px] leading-none font-semibold tracking-[-0.02em] text-ink tabular-nums">
+        {value === null ? format(null) : format(Math.round(shown))}
+      </p>
       <p className="mt-2 text-xs text-ink-3">{note}</p>
-    </div>
+    </Link>
+  )
+}
+
+function greeting(hour = new Date().getHours()): string {
+  if (hour < 5) return 'Working late'
+  if (hour < 12) return 'Good morning'
+  if (hour < 17) return 'Good afternoon'
+  return 'Good evening'
+}
+
+/** When the figures were fetched, ticking on its own; the overview re-asks every minute. */
+function Freshness({ updatedAt, fetching, onRefresh }: { updatedAt: number; fetching: boolean; onRefresh: () => void }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 15_000)
+    return () => window.clearInterval(timer)
+  }, [])
+  if (!updatedAt) return null
+  const seconds = Math.max(0, Math.round((now - updatedAt) / 1000))
+  return (
+    <span className="flex items-center gap-1 text-xs text-ink-3">
+      <span aria-hidden className={cx('size-1.5 rounded-full bg-good', fetching && 'animate-shimmer')} />
+      <span aria-live="polite">{fetching ? 'Updating…' : seconds < 30 ? 'Live · just updated' : `Live · updated ${formatRelative(new Date(updatedAt).toISOString(), now)}`}</span>
+      <IconButton label="Refresh the figures" size="sm" onClick={onRefresh} disabled={fetching}>
+        <RefreshCw aria-hidden className={cx('size-3.5', fetching && 'animate-spin')} />
+      </IconButton>
+    </span>
+  )
+}
+
+const ACTIONS = [
+  { segment: 'conversations', label: 'Read conversations', hint: 'With what each agent did', icon: <MessagesSquare aria-hidden /> },
+  { segment: 'knowledge', label: 'Add knowledge', hint: 'Upload a menu, policy or price list', icon: <BookOpen aria-hidden /> },
+  { segment: 'settings', label: 'Edit services and hours', hint: 'What the assistant offers and when', icon: <Settings2 aria-hidden /> },
+]
+
+function QuickActions({ profileId }: { profileId: string }) {
+  return (
+    <nav aria-label="Quick actions" className="mb-5 hidden gap-2 sm:grid sm:grid-cols-3">
+      {ACTIONS.map((action) => (
+        <Link
+          key={action.segment}
+          to={`/profiles/${profileId}/${action.segment}`}
+          className="group flex items-center gap-3 rounded-xl border border-line bg-surface px-3.5 py-3 shadow-card transition-[border-color,background-color] hover:border-brand hover:bg-brand-soft/50"
+        >
+          <span className="text-ink-3 transition-colors group-hover:text-brand [&>svg]:size-4">{action.icon}</span>
+          <span className="min-w-0">
+            <span className="block text-[13px] font-medium text-ink">{action.label}</span>
+            <span className="block truncate text-xs text-ink-3">{action.hint}</span>
+          </span>
+        </Link>
+      ))}
+    </nav>
   )
 }
 

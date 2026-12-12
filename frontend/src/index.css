@@ -116,6 +116,8 @@
   --animate-slide-in: slide-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-shimmer: shimmer 1.4s ease-in-out infinite;
   --animate-grow-x: grow-x 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-page-in: page-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-rise: rise 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes fade-in {
@@ -143,6 +145,18 @@
     opacity: 1;
   }
 }
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
 @keyframes grow-x {
   from {
     transform: scaleX(0);
@@ -161,6 +175,16 @@
 
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-brand;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
   }
 
   ::selection {
