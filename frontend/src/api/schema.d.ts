@@ -411,8 +411,7 @@ export interface paths {
         /** List Profiles */
         get: operations["list_profiles_api_v1_profiles_get"];
         put?: never;
-        /** Create Profile */
-        post: operations["create_profile_api_v1_profiles_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -445,7 +444,7 @@ export interface paths {
         };
         /**
          * Get Template
-         * @description A complete example profile to start from (the dashboard's "start from template").
+         * @description The example a business started from, to show the owner what is still unchanged.
          */
         get: operations["get_template_api_v1_profiles_templates__domain__get"];
         put?: never;
@@ -488,8 +487,7 @@ export interface paths {
         /** Update Profile */
         put: operations["update_profile_api_v1_profiles__profile_id__put"];
         post?: never;
-        /** Delete Profile */
-        delete: operations["delete_profile_api_v1_profiles__profile_id__delete"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1943,12 +1941,13 @@ export interface components {
                 [key: string]: number;
             };
         };
-        /** NewBusiness */
+        /**
+         * NewBusiness
+         * @description An account: one business, and the login of its owner (ADR-0019).
+         */
         NewBusiness: {
-            /** Name */
-            name: string;
             owner: components["schemas"]["NewOperator"];
-            profile?: components["schemas"]["BusinessProfileConfig-Input"] | null;
+            profile: components["schemas"]["BusinessProfileConfig-Input"];
         };
         /** NewOperator */
         NewOperator: {
@@ -3534,39 +3533,6 @@ export interface operations {
             };
         };
     };
-    create_profile_api_v1_profiles_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BusinessProfileConfig-Input"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProfileOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     list_templates_api_v1_profiles_templates_get: {
         parameters: {
             query?: never;
@@ -3724,42 +3690,6 @@ export interface operations {
             };
             /** @description Edited by someone else */
             409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_profile_api_v1_profiles__profile_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                profile_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description No such profile in your business */
-            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,4 +1,8 @@
-"""Business profiles of the caller's business (FR-08-04/05/06, FR-09-04; UC-08)."""
+"""The caller's business profile (FR-08-05/06, FR-09-04; UC-08).
+
+An account has one, made by an administrator together with the account, so there is nothing
+to create or delete here (ADR-0019).
+"""
 
 import uuid
 from typing import Annotated, Any
@@ -9,8 +13,6 @@ from pydantic import ValidationError
 from app.auth.dependencies import CurrentAuth
 from app.core.clock import Clock, get_clock
 from app.db.session import DbSession
-from app.knowledge.dependencies import get_vector_store
-from app.knowledge.store import ChromaVectorStore
 from app.profiles.api_schemas import (
     ProfileOut,
     ProfileSummary,
@@ -60,7 +62,7 @@ async def list_templates(_: CurrentAuth) -> list[TemplateSummary]:
 
 @router.get("/templates/{domain}", response_model=BusinessProfileConfig)
 async def get_template(domain: Domain, _: CurrentAuth) -> BusinessProfileConfig:
-    """A complete example profile to start from (the dashboard's "start from template")."""
+    """The example a business started from, to show the owner what is still unchanged."""
     return load_example(domain)
 
 
@@ -81,13 +83,6 @@ async def list_profiles(auth: CurrentAuth, service: Service) -> list[BusinessPro
     return await service.list_all(auth.tenant_id)
 
 
-@router.post("", response_model=ProfileOut, status_code=status.HTTP_201_CREATED)
-async def create_profile(
-    config: BusinessProfileConfig, auth: CurrentAuth, service: Service
-) -> BusinessProfile:
-    return await service.create(auth.tenant_id, config, saved_by=auth.operator_id)
-
-
 @router.get("/{profile_id}", response_model=ProfileOut, responses=_NOT_FOUND)
 async def get_profile(
     profile_id: uuid.UUID, auth: CurrentAuth, service: Service
@@ -104,18 +99,6 @@ async def update_profile(
     profile_id: uuid.UUID, body: ProfileUpdate, auth: CurrentAuth, service: Service
 ) -> BusinessProfile:
     return await service.update(auth, profile_id, body.config, expected_version=body.version)
-
-
-@router.delete("/{profile_id}", status_code=status.HTTP_204_NO_CONTENT, responses=_NOT_FOUND)
-async def delete_profile(
-    profile_id: uuid.UUID,
-    auth: CurrentAuth,
-    service: Service,
-    store: Annotated[ChromaVectorStore, Depends(get_vector_store)],
-) -> None:
-    await service.delete(auth.tenant_id, profile_id)
-    # Its documents went with it (cascade); remove their passages from the index too.
-    await store.delete_profile(auth.tenant_id, profile_id)
 
 
 @router.get("/{profile_id}/versions", response_model=list[ProfileVersionOut], responses=_NOT_FOUND)

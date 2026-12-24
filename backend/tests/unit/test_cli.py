@@ -4,35 +4,20 @@ from pathlib import Path
 import pytest
 
 from app import cli
-from app.profiles.schema import Domain
 
 
-def test_create_operator_needs_exactly_one_business_option() -> None:
+def test_create_operator_needs_an_existing_business() -> None:
+    """Businesses are added in the admin console, never here (ADR-0019)."""
     parser = cli.build_parser()
-
-    with pytest.raises(SystemExit):
-        parser.parse_args(["create-operator", "--email", "a@example.com", "--name", "A"])
-    with pytest.raises(SystemExit):
-        parser.parse_args(
-            [
-                "create-operator",
-                "--business", "Grand Hotel",
-                "--tenant-id", str(uuid.uuid4()),
-                "--email", "a@example.com",
-                "--name", "A",
-            ]
-        )  # fmt: skip
-
-
-def test_create_operator_parses_tenant_id() -> None:
+    person = ["--email", "a@example.com", "--name", "A"]
     tenant_id = uuid.uuid4()
 
-    args = cli.build_parser().parse_args(
-        ["create-operator", "--tenant-id", str(tenant_id), "--email", "a@x.com", "--name", "A"]
-    )
-
+    with pytest.raises(SystemExit):
+        parser.parse_args(["create-operator", *person])
+    with pytest.raises(SystemExit):
+        parser.parse_args(["create-operator", "--business", "Grand Hotel", *person])
+    args = parser.parse_args(["create-operator", "--tenant-id", str(tenant_id), *person])
     assert args.tenant_id == tenant_id
-    assert args.business is None
 
 
 def test_invalid_email_fails_before_asking_for_a_password(
@@ -43,7 +28,9 @@ def test_invalid_email_fails_before_asking_for_a_password(
 
     monkeypatch.setattr("getpass.getpass", no_prompt)
 
-    code = cli.main(["create-operator", "--business", "B", "--email", "nope", "--name", "A"])
+    code = cli.main(
+        ["create-operator", "--tenant-id", str(uuid.uuid4()), "--email", "nope", "--name", "A"]
+    )
 
     assert code == 1
     assert "Invalid email" in capsys.readouterr().err
@@ -59,17 +46,6 @@ def test_password_prompt_retries_until_valid_and_confirmed(
     errors = capsys.readouterr().err
     assert "at least 8" in errors
     assert "don't match" in errors
-
-
-def test_seed_profiles_defaults_to_every_domain_and_accepts_one() -> None:
-    tenant_id = str(uuid.uuid4())
-    parser = cli.build_parser()
-
-    assert parser.parse_args(["seed-profiles", "--tenant-id", tenant_id]).domain is None
-    one = parser.parse_args(["seed-profiles", "--tenant-id", tenant_id, "--domain", "clinic"])
-    assert one.domain == [Domain.CLINIC]
-    with pytest.raises(SystemExit):
-        parser.parse_args(["seed-profiles", "--tenant-id", tenant_id, "--domain", "spa"])
 
 
 def test_the_committed_openapi_schema_is_current() -> None:

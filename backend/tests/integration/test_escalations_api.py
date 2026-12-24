@@ -18,7 +18,6 @@ from app.conversations.models import SentimentRecord
 from app.escalations.models import Escalation
 from app.profiles.examples import load_example
 from app.profiles.schema import Domain
-from app.profiles.service import ProfileService
 from app.providers.notifications import Delivery, Notice, NotificationError
 from tests.fakes import FakeLLM
 from tests.integration.conftest import FakeClock, OperatorFactory
@@ -186,10 +185,8 @@ async def test_without_a_contact_nobody_is_notified(
     quiet = config.model_copy(
         update={"escalation": config.escalation.model_copy(update={"notify_phone": None})}
     )
-    console.profile = await ProfileService(db, factory.clock).create(
-        console.profile.tenant_id, quiet
-    )
-    console.base = f"/api/v1/profiles/{console.profile.id}/sessions"
+    console.profile.config = quiet.model_dump(mode="json")
+    await db.commit()
     session = await console.start()
     await console.say(session["id"], FURIOUS)
     [escalation] = await _escalations(console)

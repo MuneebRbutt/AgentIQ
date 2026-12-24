@@ -2,14 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { readiness, servicesOf, suggestPassword } from './platform'
 
-const business = (profiles: number, unreachable_profiles: number) => ({ profiles, unreachable_profiles })
-
 describe('readiness', () => {
-  it('needs an assistant, and a way to reach each one', () => {
-    expect(readiness(business(0, 0))).toBe('noAssistant')
-    expect(readiness(business(1, 1))).toBe('noNumber')
-    expect(readiness(business(3, 1))).toBe('noNumber')
-    expect(readiness(business(3, 0))).toBe('ready')
+  it('needs a way for customers to reach the business', () => {
+    expect(readiness({ unreachable_profiles: 1 })).toBe('noNumber')
+    expect(readiness({ unreachable_profiles: 0 })).toBe('ready')
   })
 })
 

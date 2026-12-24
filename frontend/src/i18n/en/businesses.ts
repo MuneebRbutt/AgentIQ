@@ -1,41 +1,18 @@
 import type { Plural } from './plural'
 
 export const businesses = {
-  title: 'Your businesses',
-  detail: 'Each one has its own number, services and conversations.',
-  add: 'Add a business',
   missing: 'This business was not found',
-  none: 'Set up your first business',
-  noneDetail: 'Start from an example clinic, hotel or restaurant and change what is different.',
+  openYours: 'Open your business',
+  notReady: 'Your business is not ready yet',
+  notReadyDetail: 'The AgentIQ team sets it up for you. Please ask them about it.',
   kind: { clinic: 'Clinic', hotel: 'Hotel', restaurant: 'Restaurant' },
-  conversations: 'conversations this week',
-  bookings: 'bookings',
-  needYou: 'need you',
-  waiting: { one: '{count} customer waiting', other: '{count} customers waiting' } satisfies Plural,
-  nobody: 'Nobody waiting',
-  // Add a business
-  addDetail: 'Start from an example, then change what is different.',
-  whatKind: 'What kind of business is it?',
-  whatName: 'What is it called?',
-  name: 'Business name',
-  nameMissing: 'Enter the name of your business.',
-  create: 'Create business',
-  creating: 'Creating…',
-  created: '{name} is ready to set up',
-  startWith: 'What you start with',
-  startDetail: 'It changes with the kind you pick. You can edit all of it.',
+  // What an example brings
   services: { one: '{count} service: {names}', other: '{count} services: {names}' } satisfies Plural,
   resources: 'Bookings for {names}',
   hours: { one: 'Open {count} day a week', other: 'Open {count} days a week' } satisfies Plural,
   nights: 'Check-in {arrive}, check-out {leave}',
   reminders: 'Reminders {hours} hours before',
   and: '{first} and {last}',
-  example: 'An example call',
-  exampleOf: {
-    clinic: { ask: 'Can I see a doctor tomorrow?', reply: 'Yes, there is a time at 10:00. Shall I book it?' },
-    hotel: { ask: 'A double room for two nights from Friday?', reply: 'Yes, a standard room is free. Shall I reserve it?' },
-    restaurant: { ask: 'A table for six at eight tonight?', reply: 'Yes, we have a table for six at 20:00. Shall I book it?' },
-  },
 }
 
 // The first days of a business: what is left to do before customers can call.

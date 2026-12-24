@@ -58,7 +58,7 @@ export function AdminBusinessesPage() {
               </EmptyState>
             </Card>
           ) : (
-            <Table label={t(`${words}.title`)} head={[t(`${words}.business`), t(`${words}.assistants`), t(`${words}.numbers`), t(`${words}.addresses`), t(`${words}.staff`), t(`${words}.setup`), t(`${words}.action`)]}>
+            <Table label={t(`${words}.title`)} head={[t(`${words}.business`), t(`${words}.numbers`), t(`${words}.addresses`), t(`${words}.staff`), t(`${words}.setup`), t(`${words}.action`)]}>
               {rows.map((business) => {
                 const state = readiness(business)
                 return (
@@ -66,7 +66,6 @@ export function AdminBusinessesPage() {
                     <th scope="row" className={cx(TD, 'min-w-44 text-start font-bold')}>
                       {business.name}
                     </th>
-                    <td className={TD}>{formatNumber(business.profiles)}</td>
                     <td className={TD}>{formatNumber(business.phone_numbers)}</td>
                     <td className={TD}>{formatNumber(business.email_addresses)}</td>
                     <td className={TD}>{formatNumber(business.operators)}</td>

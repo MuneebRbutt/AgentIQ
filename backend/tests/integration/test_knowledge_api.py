@@ -194,16 +194,6 @@ async def test_get_list_and_delete(hotel: Operator, live_app: FastAPI) -> None:
     assert (await hotel.ask("Is parking free?"))["status"] == "completed"
 
 
-async def test_deleting_the_profile_removes_its_passages(
-    hotel: Operator, live_app: FastAPI
-) -> None:
-    await hotel.upload()
-    response = await hotel.client.delete(hotel.base, headers=hotel.headers)
-    assert response.status_code == 204
-    store: ChromaVectorStore = live_app.state.vector_store
-    assert await store.count(hotel.profile.tenant_id) == 0
-
-
 async def test_unsupported_and_empty_files_are_rejected(hotel: Operator) -> None:
     response = await hotel.upload(b"\x89PNG\r\n", "menu.png", "image/png")
     assert response.status_code == 422

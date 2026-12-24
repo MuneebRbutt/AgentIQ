@@ -1,10 +1,9 @@
 """Runs the scenario set against each system and scores it (UC-10, TC-10 steps 1-2).
 
-Every run happens in a new tenant made for the evaluation, so it never touches a real
-business's data. Each (system, scenario, repetition) gets its own copy of the example
-profile, so bookings from one run can't fill the capacity another run needs. The tenant is
-deleted afterwards unless `keep_data` is set (handy to read the conversations on the
-dashboard's logs).
+Each (system, scenario, repetition) gets a new account with its own copy of the example
+business, so it never touches a real business's data and bookings from one run can't fill
+the capacity another run needs. The accounts are deleted afterwards unless `keep_data` is
+set (handy to read the conversations in the database).
 """
 
 import json
@@ -92,14 +91,13 @@ async def run_evaluation(
             for d, s in chosen
         ],
     )
-    tenant_id = await _create_tenant(shared, run.started_at)
-    profiles: list[uuid.UUID] = []
+    tenants: list[uuid.UUID] = []
     try:
         for repetition in range(1, options.repeat + 1):
             for domain_set, scenario in chosen:
                 for system in systems:
-                    env = await prepare(shared, tenant_id, domain_set, scenario, eval_dir)
-                    profiles.append(env.profile.id)
+                    env = await prepare(shared, domain_set, scenario, eval_dir)
+                    tenants.append(env.tenant_id)
                     transcript = await _run_one(system, scenario, env)
                     bookings = await evidence(env)
                     judgments, guards = judge(scenario, transcript, bookings)
@@ -120,7 +118,7 @@ async def run_evaluation(
                     say(f"run {repetition} {scenario.id} {system.name}: {met}/{len(judgments)}")
     finally:
         if not options.keep_data:
-            await cleanup(shared, tenant_id, profiles)
+            await cleanup(shared, tenants)
     run.finished_at = datetime.now(UTC)
     return run
 
@@ -134,22 +132,17 @@ async def _run_one(system: EvaluatedSystem, scenario: Scenario, env: ScenarioEnv
         return Transcript(error=f"{type(exc).__name__}: {exc}"[:300])
 
 
-async def _create_tenant(shared: Shared, started: datetime) -> uuid.UUID:
-    async with shared.session_factory() as db:
-        tenant = Tenant(name=f"AgentIQ evaluation {started:%Y-%m-%d %H:%M:%S}")
-        db.add(tenant)
-        await db.commit()
-        return tenant.id
-
-
 async def prepare(
-    shared: Shared, tenant_id: uuid.UUID, domain_set: DomainSet, scenario: Scenario, eval_dir: Path
+    shared: Shared, domain_set: DomainSet, scenario: Scenario, eval_dir: Path
 ) -> ScenarioEnv:
-    """A fresh profile with the domain's documents and the scenario's setup booking."""
+    """A fresh business with the domain's documents and the scenario's setup booking."""
     config = load_example(domain_set.domain)
     clock = ScenarioClock(scenario_start(scenario, config))
     async with shared.session_factory() as db:
-        profile = await ProfileService(db, SystemClock()).create(tenant_id, config)
+        tenant = Tenant(name=f"AgentIQ evaluation {scenario.id}")
+        db.add(tenant)
+        await db.flush()
+        profile = await ProfileService(db, SystemClock()).create(tenant.id, config)
         knowledge = KnowledgeService(db, clock, shared.settings, shared.store, shared.embedder)
         for filename in domain_set.documents:
             data = document_path(eval_dir, domain_set.domain, filename).read_bytes()
@@ -176,7 +169,7 @@ async def prepare(
             reference = booking.reference
     return ScenarioEnv(
         shared=shared,
-        tenant_id=tenant_id,
+        tenant_id=profile.tenant_id,
         profile=profile,
         config=config,
         clock=clock,
@@ -207,15 +200,15 @@ async def evidence(env: ScenarioEnv) -> list[BookingEvidence]:
     return found
 
 
-async def cleanup(shared: Shared, tenant_id: uuid.UUID, profiles: list[uuid.UUID]) -> None:
+async def cleanup(shared: Shared, tenants: list[uuid.UUID]) -> None:
     async with shared.session_factory() as db:
         # Bookings restrict deleting their customers, so they go first.
-        await db.execute(delete(Booking).where(Booking.tenant_id == tenant_id))
-        await db.execute(delete(Tenant).where(Tenant.id == tenant_id))
+        await db.execute(delete(Booking).where(Booking.tenant_id.in_(tenants)))
+        await db.execute(delete(Tenant).where(Tenant.id.in_(tenants)))
         await db.commit()
-    for profile_id in profiles:
-        await shared.store.delete_profile(tenant_id, profile_id)
-    log.info("evaluation_data_removed", tenant_id=str(tenant_id), profiles=len(profiles))
+    for tenant_id in tenants:
+        await shared.store.delete_tenant(tenant_id)
+    log.info("evaluation_data_removed", businesses=len(tenants))
 
 
 def save_run(run: EvaluationRun, directory: Path) -> Path:

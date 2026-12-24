@@ -2676,30 +2676,18 @@
         "type": "object"
       },
       "NewBusiness": {
+        "description": "An account: one business, and the login of its owner (ADR-0019).",
         "properties": {
-          "name": {
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Name",
-            "type": "string"
-          },
           "owner": {
             "$ref": "#/components/schemas/NewOperator"
           },
           "profile": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/BusinessProfileConfig-Input"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "$ref": "#/components/schemas/BusinessProfileConfig-Input"
           }
         },
         "required": [
-          "name",
-          "owner"
+          "owner",
+          "profile"
         ],
         "title": "NewBusiness",
         "type": "object"
@@ -5502,50 +5490,6 @@
         "tags": [
           "profiles"
         ]
-      },
-      "post": {
-        "operationId": "create_profile_api_v1_profiles_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BusinessProfileConfig-Input"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProfileOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Create Profile",
-        "tags": [
-          "profiles"
-        ]
       }
     },
     "/api/v1/profiles/templates": {
@@ -5580,7 +5524,7 @@
     },
     "/api/v1/profiles/templates/{domain}": {
       "get": {
-        "description": "A complete example profile to start from (the dashboard's \"start from template\").",
+        "description": "The example a business started from, to show the owner what is still unchanged.",
         "operationId": "get_template_api_v1_profiles_templates__domain__get",
         "parameters": [
           {
@@ -5675,48 +5619,6 @@
       }
     },
     "/api/v1/profiles/{profile_id}": {
-      "delete": {
-        "operationId": "delete_profile_api_v1_profiles__profile_id__delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "profile_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Profile Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "404": {
-            "description": "No such profile in your business"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Delete Profile",
-        "tags": [
-          "profiles"
-        ]
-      },
       "get": {
         "operationId": "get_profile_api_v1_profiles__profile_id__get",
         "parameters": [

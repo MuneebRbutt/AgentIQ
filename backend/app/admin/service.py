@@ -187,15 +187,13 @@ class PlatformService:
         return tenant
 
     async def create_business(self, body: NewBusiness) -> BusinessDetail:
-        """Onboard a business: its tenant and its owner's operator account, together, and the
-        assistant it starts with."""
-        name = body.name.strip()
-        if not name:
-            raise ValidationError("Enter the business name.", extra={"field": "name"})
-        tenant = Tenant(name=name)
+        """Onboard a business: the account, its business profile and its owner's login, all or
+        nothing (ADR-0019)."""
+        tenant = Tenant(name=body.profile.name)
         self._db.add(tenant)
         await self._db.flush()
-        # create_operator commits; if it fails, the tenant is rolled back with it.
+        await ProfileService(self._db, self._clock).add(tenant.id, body.profile)
+        # create_operator commits; if it fails, everything above is rolled back with it.
         try:
             await self._auth().create_operator(
                 tenant=tenant,
@@ -206,8 +204,6 @@ class PlatformService:
         except Exception:
             await self._db.rollback()
             raise
-        if body.profile is not None:
-            await ProfileService(self._db, self._clock).create(tenant.id, body.profile)
         log.info("business_onboarded", tenant_id=str(tenant.id))
         return await self.business(tenant.id)
 

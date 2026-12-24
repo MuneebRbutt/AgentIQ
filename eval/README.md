@@ -55,7 +55,7 @@ script runs out and the reply waits for an answer, the caller gives their name, 
 email and extra details if asked for them, and says "Yes, please go ahead." to a
 read-back, at most three times. The IVR caller presses the keys a sensible caller would
 for the scenario's goals: menus first, then bookings, then the operator if anything is
-left. Every system gets a fresh copy of the example profile in a new evaluation business,
+left. Every system gets a fresh copy of the example profile in a new evaluation account of its own,
 which is deleted afterwards; follow-up and escalation messages are only logged, so no one
 is ever contacted.
 

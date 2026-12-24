@@ -9,6 +9,24 @@ const day = (query: string) => new URLSearchParams(query)
 
 beforeEach(() => stopTheClock())
 
+describe('after logging in (ADR-0019)', () => {
+  it('opens the one business of the login, with nothing to choose or add', async () => {
+    clinicApi()
+    renderApp('/app')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Good afternoon, Sara' })).toBeInTheDocument()
+    expect(await screen.findByText('Assistant is answering')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /business/i })).not.toBeInTheDocument()
+  })
+
+  it('says who to ask when the business is not set up yet', async () => {
+    clinicApi({ 'GET /api/v1/profiles': () => [] })
+    renderApp('/app')
+
+    expect(await screen.findByText('Your business is not ready yet')).toBeInTheDocument()
+  })
+})
+
 describe('home (FR-08-03)', () => {
   it('starts with who is waiting, then the figures of the period', async () => {
     const calls = clinicApi({ [`GET ${P}/escalations`]: () => [anEscalation()], [`GET ${P}/bookings`]: () => [aBooking()] })

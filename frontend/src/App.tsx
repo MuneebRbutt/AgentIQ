@@ -21,8 +21,7 @@ const LandingPage = page(() => import('./pages/public/LandingPage'), 'LandingPag
 const DemoRequestPage = page(() => import('./pages/public/DemoRequestPage'), 'DemoRequestPage')
 const AdminLoginPage = page(() => import('./pages/public/AdminLoginPage'), 'AdminLoginPage')
 
-const BusinessesPage = page(() => import('./pages/owner/BusinessesPage'), 'BusinessesPage')
-const NewBusinessPage = page(() => import('./pages/owner/NewBusinessPage'), 'NewBusinessPage')
+const OpenBusiness = page(() => import('./pages/owner/OpenBusiness'), 'OpenBusiness')
 const ProfileLayout = page(() => import('./pages/owner/ProfileLayout'), 'ProfileLayout')
 const HomePage = page(() => import('./pages/owner/HomePage'), 'HomePage')
 const ConversationsPage = page(() => import('./pages/owner/ConversationsPage'), 'ConversationsPage')
@@ -59,7 +58,7 @@ const MOVED = { settings: 'setup/business', knowledge: 'setup/documents', channe
 
 // Three separate surfaces (ADR-0015), each with its own entry point and login:
 //   /         the public pages, for visitors
-//   /app      the owner dashboard, for businesses (login at /login)
+//   /app      the owner dashboard, one business per login (login at /login; ADR-0019)
 //   /admin    the admin console, for the AgentIQ team (login at /admin/login)
 export function AppRoutes() {
   return (
@@ -70,8 +69,7 @@ export function AppRoutes() {
         <Route path="login" element={<LoginPage />} />
 
         <Route path="app" element={<AppShell />}>
-          <Route index element={<BusinessesPage />} />
-          <Route path="profiles/new" element={<NewBusinessPage />} />
+          <Route index element={<OpenBusiness />} />
           <Route path="profiles/:profileId" element={<ProfileLayout />}>
             <Route index element={<HomePage />} />
             <Route path="conversations" element={<ConversationsPage />} />

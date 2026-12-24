@@ -27,6 +27,7 @@ export function Network({ businesses, services }: { businesses: AdminBusiness[];
   })
   const allReady = sorted.slice(shown.length).every((business) => readiness(business) === 'ready')
   if (rest > 0) left.push({ key: 'rest', name: tn('admin.overview.more', rest), on: allReady, says: allReady ? t('admin.ready') : t('admin.businesses.needsSetup'), to: '/admin/businesses' })
+  if (businesses.length === 0) left.push({ key: 'none', name: t('admin.businesses.none'), on: false, says: t('admin.businesses.add'), to: '/admin/businesses/new' })
   const right: Node[] = services.map((service) => ({ key: service.name, name: service.name, on: service.on, says: service.on ? t('admin.overview.connected') : t('admin.overview.notSetUp') }))
   const rows = Math.max(left.length, right.length, 1)
   const height = rows * NODE + (rows - 1) * GAP

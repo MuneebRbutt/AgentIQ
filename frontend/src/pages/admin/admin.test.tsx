@@ -12,7 +12,7 @@ const sara: Schemas['StaffOut'] = { ...OPERATOR, locked_until: null }
 const assistant: Schemas['ProfileChannels'] = { id: 'p1', name: 'Spice Garden', domain: 'restaurant', phone_numbers: [], email_addresses: [] }
 const business: Schemas['BusinessDetail'] = { id: 'b1', name: 'Spice Garden', created_at: BEFORE, operators: [sara], profiles: [assistant] }
 const summary: Schemas['BusinessSummary'] = { id: 'b1', name: 'Spice Garden', created_at: BEFORE, operators: 1, profiles: 1, unreachable_profiles: 1, phone_numbers: 0, email_addresses: 0, open_escalations: 0 }
-const counts = { businesses: 2, operators: 3, profiles: 4, phone_numbers: 1, email_addresses: 0, conversations_last_7_days: 9, open_escalations: 1, failed_follow_ups: 0, new_demo_requests: 1 }
+const counts = { businesses: 2, operators: 3, profiles: 2, phone_numbers: 1, email_addresses: 0, conversations_last_7_days: 9, open_escalations: 1, failed_follow_ups: 0, new_demo_requests: 1 }
 const service = (key: string, configured: boolean) => ({ key, name: key, configured, detail: '' })
 const twilio = { incoming_webhook_url: 'https://agentiq.example.com/api/v1/voice/incoming', status_callback_url: 'https://agentiq.example.com/api/v1/voice/status', sms_webhook_url: 'https://agentiq.example.com/api/v1/sms/incoming', signatures_checked: true }
 const ask: Schemas['DemoRequestOut'] = { id: 'd1', name: 'Dr. Saad Mirza', business_name: 'Smile Dental', business_type: 'clinic', contact: '+92 300 8080808', message: 'Calls after hours', status: 'new', note: null, created_at: BEFORE, handled_at: null }
@@ -65,6 +65,14 @@ describe('the overview', () => {
     expect(screen.queryByText(/CareWell Group still/)).not.toBeInTheDocument()
     expect(screen.queryByText('Calls and texts are not set up')).not.toBeInTheDocument()
   })
+
+  it('starts an empty platform with adding a business', async () => {
+    adminApi({ 'GET /api/v1/admin/businesses': () => [] })
+    open('/admin')
+
+    expect(await screen.findByText('Add your first business')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Add business' })).toHaveAttribute('href', '/admin/businesses/new')
+  })
 })
 
 describe('businesses', () => {
@@ -78,7 +86,7 @@ describe('businesses', () => {
     expect(screen.getByRole('link', { name: 'Manage Spice Garden' })).toHaveAttribute('href', '/admin/businesses/b1')
   })
 
-  it('adds one with its owner and a first assistant, and shows the login once', async () => {
+  it('adds one with its owner, and shows the login once (FR-08-04, TC-08 step 1)', async () => {
     let taken = true
     const calls = adminApi({
       'POST /api/v1/admin/businesses': () => (taken ? reply(409, { title: 'Conflict', status: 409, detail: 'An account with this email exists.' }) : reply(201, { ...business, id: 'b9', name: 'Smile Dental' })),
@@ -109,7 +117,7 @@ describe('businesses', () => {
     expect(screen.getByRole('link', { name: 'Assign a phone number' })).toHaveAttribute('href', '/admin/businesses/b9/channels/p1')
     const body = calls.filter((call) => call.method === 'POST')[1].body as Schemas['NewBusiness']
     expect(body.owner).toEqual({ full_name: 'Saad Mirza', email: 'owner@smile.test', password: 'river-stone-42' })
-    expect(body.profile?.name).toBe('Smile Dental')
+    expect(body.profile.name).toBe('Smile Dental')
     expect(JSON.stringify(body.profile)).not.toContain('CareWell')
   })
 })

@@ -82,7 +82,7 @@ switches while future bookings refer to resources that no longer exist.
 
 `backend/app/profiles/examples/{hotel,restaurant,clinic}.yaml` are complete, valid,
 synthetic profiles. They serve as dashboard starter templates (`GET /profiles/templates/{domain}`)
-and demo data (`python -m app.cli seed-profiles`). A unit test validates all three.
+and demo data (`python -m app.cli setup-demo`). A unit test validates all three.
 
 ### 6. Out of scope here
 

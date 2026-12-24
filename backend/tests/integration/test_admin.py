@@ -1,5 +1,7 @@
 """The admin console API and its separation from the operator dashboard (ADR-0015)."""
 
+from typing import Any
+
 import httpx
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -58,6 +60,10 @@ async def test_tokens_only_work_on_their_own_api(
     assert (await live_client.get("/api/v1/admin/overview")).status_code == 401
 
 
+def _named(name: str) -> dict[str, Any]:
+    return {**load_example(Domain.HOTEL).model_dump(mode="json"), "name": name}
+
+
 async def test_admin_onboards_a_business_and_its_owner_logs_in(
     live_client: httpx.AsyncClient, factory: OperatorFactory
 ) -> None:
@@ -65,36 +71,52 @@ async def test_admin_onboards_a_business_and_its_owner_logs_in(
 
     created = await live_client.post(
         "/api/v1/admin/businesses",
-        json={"name": "  Grand Hotel  ", "owner": OWNER},
+        json={"owner": OWNER, "profile": _named("  Grand Hotel  ")},
         headers=admin,
     )
     assert created.status_code == 201, created.text
     business = created.json()
     assert business["name"] == "Grand Hotel"
     assert [o["email"] for o in business["operators"]] == [OWNER["email"]]
-    assert business["profiles"] == []
+    assert [(p["name"], p["domain"]) for p in business["profiles"]] == [("Grand Hotel", "hotel")]
 
+    # The owner's login opens that business and nothing else (ADR-0019).
     owner = await _operator_headers(live_client, OWNER["email"], OWNER["password"])
-    assert (await live_client.get("/api/v1/profiles", headers=owner)).json() == []
+    [mine] = (await live_client.get("/api/v1/profiles", headers=owner)).json()
+    assert mine["name"] == "Grand Hotel"
 
+    # When they rename it, the admin console shows the new name.
+    renamed = await live_client.put(
+        f"/api/v1/profiles/{mine['id']}",
+        json={"version": 1, "config": _named("Grand Hotel Lahore")},
+        headers=owner,
+    )
+    assert renamed.status_code == 200, renamed.text
     listed = (await live_client.get("/api/v1/admin/businesses", headers=admin)).json()
-    assert [(b["name"], b["operators"], b["profiles"]) for b in listed] == [("Grand Hotel", 1, 0)]
+    assert [(b["name"], b["operators"], b["profiles"]) for b in listed] == [
+        ("Grand Hotel Lahore", 1, 1)
+    ]
 
     # The same email can't own a second account; nothing half-made is left behind.
     again = await live_client.post(
-        "/api/v1/admin/businesses", json={"name": "Copy", "owner": OWNER}, headers=admin
+        "/api/v1/admin/businesses",
+        json={"owner": OWNER, "profile": _named("Copy")},
+        headers=admin,
     )
     assert again.status_code == 409
     weak = await live_client.post(
         "/api/v1/admin/businesses",
-        json={"name": "Weak", "owner": {**OWNER, "email": "x@weak.example.com", "password": "1"}},
+        json={
+            "owner": {**OWNER, "email": "x@weak.example.com", "password": "1"},
+            "profile": _named("Weak"),
+        },
         headers=admin,
     )
     assert weak.status_code == 422
     names = [
         b["name"] for b in (await live_client.get("/api/v1/admin/businesses", headers=admin)).json()
     ]
-    assert names == ["Grand Hotel"]
+    assert names == ["Grand Hotel Lahore"]
 
 
 async def test_admin_deactivates_and_unlocks_operators(
@@ -128,38 +150,30 @@ async def test_admin_deactivates_and_unlocks_operators(
     assert staff.json()["tenant_id"] == str(operator.tenant_id)
 
 
-async def test_a_business_can_start_with_an_assistant(
+async def test_a_business_starts_from_an_example_that_is_valid(
     live_client: httpx.AsyncClient, factory: OperatorFactory
 ) -> None:
     admin = await admin_headers(live_client, factory)
     template = await live_client.get("/api/v1/admin/templates/restaurant", headers=admin)
     assert template.status_code == 200
-    profile = {**template.json(), "name": "Corner Cafe"}
+
+    # A missing or broken profile is refused before anything is made.
+    for body in (
+        {"owner": OWNER},
+        {"owner": OWNER, "profile": {**template.json(), "services": []}},
+    ):
+        refused = await live_client.post("/api/v1/admin/businesses", json=body, headers=admin)
+        assert refused.status_code == 422
+    assert (await live_client.get("/api/v1/admin/businesses", headers=admin)).json() == []
 
     created = await live_client.post(
         "/api/v1/admin/businesses",
-        json={"name": "Corner Cafe", "owner": OWNER, "profile": profile},
+        json={"owner": OWNER, "profile": template.json()},
         headers=admin,
     )
     assert created.status_code == 201, created.text
-    assert [(p["name"], p["domain"]) for p in created.json()["profiles"]] == [
-        ("Corner Cafe", "restaurant")
-    ]
-    # It belongs to the new owner, and a broken one is refused before anything is made.
-    owner = await _operator_headers(live_client, OWNER["email"], OWNER["password"])
-    assert len((await live_client.get("/api/v1/profiles", headers=owner)).json()) == 1
-    refused = await live_client.post(
-        "/api/v1/admin/businesses",
-        json={
-            "name": "Broken",
-            "owner": {**OWNER, "email": "b@broken.example.com"},
-            "profile": {**profile, "services": []},
-        },
-        headers=admin,
-    )
-    assert refused.status_code == 422
-    assert len((await live_client.get("/api/v1/admin/businesses", headers=admin)).json()) == 1
     # Operators have their own way to the templates; this one is for administrators.
+    owner = await _operator_headers(live_client, OWNER["email"], OWNER["password"])
     assert (
         await live_client.get("/api/v1/admin/templates/hotel", headers=owner)
     ).status_code == 401

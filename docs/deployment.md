@@ -30,14 +30,16 @@ cp .env.example .env            # Windows PowerShell: Copy-Item .env.example .en
 docker compose --profile app up -d --build
 ```
 
-The first build takes 5 to 10 minutes. Then create the demo business (it asks for a password):
+The first build takes 5 to 10 minutes. Then create the demo businesses (it asks for one password for all three):
 
 ```bash
 docker compose exec app python -m app.cli setup-demo --email demo@agentiq.test
 ```
 
-Open http://localhost:8000, log in, and you should see the three demo businesses. Stop it all
-with `docker compose --profile app down`. This is exactly what Render will run.
+It prints three logins, one for each business: `demo+hotel@agentiq.test`,
+`demo+restaurant@agentiq.test` and `demo+clinic@agentiq.test`. Open http://localhost:8000 and log
+in with one of them; its business opens. Stop it all with `docker compose --profile app down`.
+This is exactly what Render will run.
 
 ## 2. Deploy on Render
 
@@ -51,8 +53,8 @@ with `docker compose --profile app down`. This is exactly what Render will run.
    | Variable | What to enter |
    |---|---|
    | `PUBLIC_BASE_URL` | Leave empty for now; you'll know it after step 4 |
-   | `DEMO_OPERATOR_EMAIL` | The login for the demo, e.g. `demo@yourteam.dev` |
-   | `DEMO_OPERATOR_PASSWORD` | At least 8 characters. Keep it somewhere safe |
+   | `DEMO_OPERATOR_EMAIL` | The start of the three demo logins. `demo@yourteam.dev` makes `demo+hotel@yourteam.dev`, `demo+restaurant@yourteam.dev` and `demo+clinic@yourteam.dev` |
+   | `DEMO_OPERATOR_PASSWORD` | The password of all three, at least 8 characters. Keep it somewhere safe |
    | `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | Your model provider's key, base URL and model (the provider's docs list them; OpenAI is `https://api.openai.com/v1` and `gpt-4o-mini`) |
    | `TWILIO_*`, `SMTP_*`, `IMAP_*` | Skip for now; steps 5 and 6 add them |
 
@@ -61,7 +63,7 @@ with `docker compose --profile app down`. This is exactly what Render will run.
    and a free database is deleted after 30 days. To try it for free anyway, change both `plan:`
    lines in `render.yaml` to `free` before step 2.
 4. **Apply.** Render builds the image (10 to 15 minutes the first time) and starts it. The
-   service's **Logs** tab should end with lines like `Created profile 'Spice Garden'` and
+   service's **Logs** tab should end with lines like `Spice Garden: log in as demo+restaurant@yourteam.dev (created)` and
    `Application startup complete`. Its address is at the top of the page, for example
    `https://agentiq-ab12.onrender.com`.
 5. **Set the public address.** In the service's **Environment** tab set `PUBLIC_BASE_URL` to that
@@ -70,9 +72,9 @@ with `docker compose --profile app down`. This is exactly what Render will run.
 ### Check it works
 
 - `https://<your address>/api/v1/health` shows `"status": "ok"` with database and Redis `ok`.
-- `https://<your address>` shows the landing page. Choose **Log in** and use the demo email and
-  password.
-- Open **Spice Garden > Assistant > Try it**, type *Do you serve halal food?* and send. A reply means
+- `https://<your address>` shows the landing page. Choose **Log in** and use the
+  restaurant's login (`demo+restaurant@…`). Spice Garden opens.
+- Open **Assistant > Try it**, type *Do you serve halal food?* and send. A reply means
   the assistant, database and search index all work.
 
 ## 3. Phone calls and text messages (optional)
@@ -85,8 +87,8 @@ with `docker compose --profile app down`. This is exactly what Render will run.
    confirmations and reminders go out by SMS.
 3. Create an administrator in the service's **Shell** tab:
    `python -m app.cli create-admin --email you@x.dev --name You`. Log in at
-   `https://<your address>/admin`, open the business, then **Phone and email** for the
-   assistant, and assign the number.
+   `https://<your address>/admin`, open the business, then **Phone and email**,
+   and assign the number. To add a business of your own, use **Businesses > Add business**.
 4. The same page lists three addresses. In the Twilio console open the number
    (**Phone Numbers > Manage > Active numbers**) and paste them:
    - *Voice configuration > A call comes in*: Webhook, the first URL, HTTP POST.
@@ -111,7 +113,7 @@ Customers email a Gmail mailbox; each business gets its own plus address of it.
    | `SMTP_FROM` | The Gmail address |
    | `IMAP_HOST` / `IMAP_USERNAME` / `IMAP_PASSWORD` | `imap.gmail.com` / the Gmail address / the app password |
 
-3. In the admin console, on each assistant's **Phone and email** page, assign a plus address,
+3. In the admin console, on each business's **Phone and email** page, assign a plus address,
    for example `agentiq.demo+clinic@gmail.com` for the clinic. The page suggests one. (Create an
    administrator first if you skipped step 3 of the last section.)
 4. Email that address from another account. The answer arrives within about a minute, in the
@@ -129,7 +131,7 @@ rebuilt from the stored documents, so nothing needs doing by hand.
 |---|---|
 | Deploy fails with `JWT_SECRET_KEY must be set` | The Blueprint generates it; if you created the service by hand, add `JWT_SECRET_KEY` with 32 or more random characters |
 | Health shows `database: unavailable` | The database is still being created, or `DATABASE_URL` isn't linked: check it in the Environment tab |
-| Login says the email or password is wrong | `DEMO_*` are only used when the demo is first created. Changing them later doesn't change the password. Create another operator from the service's **Shell** tab: `python -m app.cli create-operator --tenant-id <id> --email you@x.dev --name You` (`list-tenants` shows the id) |
+| Login says the email or password is wrong | The demo logins have the business in them: `demo+hotel@…`, not `demo@…`. `DEMO_*` are only used when the demo is first created, so changing them later doesn't change the password. Set a new one in the admin console, on the business's **Staff accounts** page |
 | A call says "application error" or nothing | `PUBLIC_BASE_URL` is empty or wrong (the logs show `twilio_signature_rejected`), the webhook URLs weren't saved in Twilio, or the service was asleep on the free plan |
 | Calls work but texts get no answer | The Messaging webhook isn't set, the number has no SMS capability, or the sender isn't verified on a trial account |
 | Emails get no answer | `IMAP_*` or `SMTP_*` missing (the admin console's Phone and email page says "Emails are not read yet"), the app password is wrong (logs: `email_mailbox_unavailable`), or the address isn't added to a profile (logs: `email_not_routed`) |

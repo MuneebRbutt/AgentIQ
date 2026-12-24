@@ -3,7 +3,7 @@
 set -eu
 
 python -m alembic upgrade head
-# Rebuilds a missing knowledge index; creates the demo business if DEMO_* are set.
+# Rebuilds a missing knowledge index; creates the example businesses if DEMO_* are set.
 python -m app.cli prepare
 # One process: the follow-up worker, the email poller and the embedded search index each
 # expect a single writer. Behind Render's proxy, trust its forwarded headers.

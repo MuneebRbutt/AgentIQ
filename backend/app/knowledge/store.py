@@ -82,6 +82,15 @@ class ChromaVectorStore:
     async def delete_profile(self, tenant_id: uuid.UUID, profile_id: uuid.UUID) -> None:
         await self._delete(tenant_id, {"profile_id": str(profile_id)})
 
+    async def delete_tenant(self, tenant_id: uuid.UUID) -> None:
+        """Everything of an account that is being removed, with its collection."""
+
+        def drop() -> None:
+            self._collection(tenant_id)  # deleting one that was never made is an error
+            self._client.delete_collection(self.collection_name(tenant_id))
+
+        await asyncio.to_thread(drop)
+
     async def search(
         self,
         tenant_id: uuid.UUID,

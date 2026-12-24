@@ -128,6 +128,8 @@ class TestChromaVectorStore:
         assert await store.count(tenant) == 2
         await store.delete_profile(tenant, profile)
         assert await store.count(tenant) == 1
+        await store.delete_tenant(tenant)
+        assert await store.count(tenant) == 0
 
     async def test_adding_nothing_is_a_no_op(self, store: ChromaVectorStore) -> None:
         tenant = uuid.uuid4()

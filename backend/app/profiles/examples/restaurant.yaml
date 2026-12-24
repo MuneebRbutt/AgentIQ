@@ -1,5 +1,5 @@
-# Example restaurant profile (synthetic data). Starter template for new restaurant
-# profiles and seed data for demos: python -m app.cli seed-profiles --tenant-id <id>
+# Example restaurant (synthetic data). New restaurants start from it, and
+# `python -m app.cli setup-demo` creates it as it is.
 name: Spice Garden
 domain: restaurant
 description: Family restaurant in Gulberg serving Pakistani and continental food.

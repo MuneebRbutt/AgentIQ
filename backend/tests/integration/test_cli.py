@@ -24,61 +24,33 @@ MakeProfile = Callable[[Tenant, Domain], Awaitable[BusinessProfile]]
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("live_app")]
 
 
-def _create_args(*owner: str, email: str = "a@clinic.test") -> argparse.Namespace:
+def _create_args(tenant_id: uuid.UUID, email: str = "a@clinic.test") -> argparse.Namespace:
     return cli.build_parser().parse_args(
-        ["create-operator", *owner, "--email", email, "--name", "Sara"]
+        ["create-operator", "--tenant-id", str(tenant_id), "--email", email, "--name", "Sara"]
     )
 
 
-async def test_create_operator_with_a_new_business_then_list_it(
-    integration_settings: Settings, capsys: pytest.CaptureFixture[str]
+async def test_create_operator_adds_a_login_to_a_business_then_list_it(
+    integration_settings: Settings, factory: OperatorFactory, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    args = _create_args("--business", " Grand Hotel ", email="Sara@Hotel.test")
+    tenant = await factory.tenant("Grand Hotel")
 
+    args = _create_args(tenant.id, email="Sara@Hotel.test")
     await cli.create_operator(integration_settings, args, DEFAULT_PASSWORD)
     await cli.list_tenants(integration_settings)
 
     out = capsys.readouterr().out
     assert "Created operator sara@hotel.test" in out
-    assert "Grand Hotel  (1 operators)" in out
-
-
-async def test_create_operator_in_an_existing_business(
-    integration_settings: Settings, factory: OperatorFactory, capsys: pytest.CaptureFixture[str]
-) -> None:
-    tenant = await factory.tenant("City Clinic")
-
-    await cli.create_operator(
-        integration_settings, _create_args("--tenant-id", str(tenant.id)), DEFAULT_PASSWORD
-    )
-
-    assert f"tenant id {tenant.id}" in capsys.readouterr().out
+    assert f"{tenant.id}  Grand Hotel  (1 operators)" in out
 
 
 async def test_create_operator_with_an_unknown_business_id_stops(
     integration_settings: Settings,
 ) -> None:
-    args = _create_args("--tenant-id", str(uuid.uuid4()))
+    args = _create_args(uuid.uuid4())
 
     with pytest.raises(SystemExit, match="No tenant"):
         await cli.create_operator(integration_settings, args, DEFAULT_PASSWORD)
-
-
-async def test_seed_profiles_adds_the_examples(
-    integration_settings: Settings, factory: OperatorFactory, capsys: pytest.CaptureFixture[str]
-) -> None:
-    tenant = await factory.tenant("Demo Business")
-
-    await cli.seed_profiles(integration_settings, tenant.id, [Domain.CLINIC, Domain.HOTEL])
-
-    out = capsys.readouterr().out
-    assert "Created clinic profile 'CareWell Family Clinic'" in out
-    assert "Created hotel profile 'Grand Lahore Hotel'" in out
-
-
-async def test_seed_profiles_needs_an_existing_business(integration_settings: Settings) -> None:
-    with pytest.raises(SystemExit, match="No tenant"):
-        await cli.seed_profiles(integration_settings, uuid.uuid4(), [Domain.CLINIC])
 
 
 async def test_reindex_knowledge_rebuilds_a_lost_index(

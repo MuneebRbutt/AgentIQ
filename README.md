@@ -51,20 +51,16 @@ cd backend
 python -m app.cli create-admin --email you@agentiq.test --name "Your Name"
 ```
 
-There is no public sign-up. Add a business and its owner's account in the admin console, or
-from the command line:
+There is no public sign-up. Start the app ("Run it" below), log in at `/admin` and choose
+**Businesses > Add business**. That makes the business and its owner's login. A login opens one
+business and no other; colleagues get their own logins to it on the business's **Staff accounts** page.
+
+To look around with data instead, create the example hotel, restaurant and clinic. Each is a
+business of its own with its own login (`demo+hotel@agentiq.test`, `demo+restaurant@…`,
+`demo+clinic@…`), all with the password you type:
 
 ```powershell
-python -m app.cli create-operator --business "Grand Hotel" --email owner@grand.test --name "Sara Khan"
-python -m app.cli list-tenants                 # businesses and their IDs
-# add a colleague to the same business:
-python -m app.cli create-operator --tenant-id <id from list-tenants> --email staff@grand.test --name "Ali Raza"
-```
-
-To get the three example business profiles (hotel, restaurant, clinic) for that business:
-
-```powershell
-python -m app.cli seed-profiles --tenant-id <id from list-tenants>
+python -m app.cli setup-demo --email demo@agentiq.test
 ```
 
 > Upgrading an older checkout? Delete and recreate `backend\.venv`, then run step 3. Your
@@ -91,7 +87,7 @@ npm run dev
 | Address | For | Log in with |
 |---|---|---|
 | `http://localhost:5173/` | Visitors: what AgentIQ does, and a form to ask for a demo | no login |
-| `http://localhost:5173/app` | Business owners and their staff | an operator account |
+| `http://localhost:5173/app` | A business's owner and staff. It opens their own business | the login the admin console made |
 | `http://localhost:5173/admin` | The team that runs AgentIQ | an administrator account |
 
 **For owners.** *Home* says what needs you now. *Conversations* shows what each customer
@@ -182,7 +178,7 @@ the API:
 1. In `.env` set `TWILIO_ACCOUNT_SID` and `TWILIO_AUTH_TOKEN` (Twilio console, Account Info).
 2. Run `ngrok http 8000` and put its `https://...` address in `PUBLIC_BASE_URL`, then
    restart the API.
-3. In the admin console open the business, then **Phone and email** for the assistant, and
+3. In the admin console open the business, then **Phone and email** and
    assign your Twilio number. Copy the three addresses it shows into the number's settings in
    the Twilio console: "A call comes in" (Webhook, HTTP POST), "Call status changes" and "A
    message comes in" (Webhook, HTTP POST).
@@ -206,7 +202,7 @@ Then assign a plus address of the mailbox (for example `you+clinic@gmail.com`) o
 ### Deployment and the usability study
 
 [docs/deployment.md](docs/deployment.md) deploys the whole app to Render from `render.yaml`
-(one Docker image serving the API and the dashboard, with the three demo profiles created on
+(one Docker image serving the API and the dashboard, with the three demo businesses created on
 first start). `docker compose --profile app up -d --build` runs the same image locally.
 [docs/study/](docs/study/protocol.md) has the usability study protocol, consent form and SUS
 questionnaire; `python -m app.cli sus-score` scores the answers (FR-10-07).

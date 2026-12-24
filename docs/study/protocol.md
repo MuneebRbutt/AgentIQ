@@ -30,8 +30,9 @@ Run it on the deployed demo (docs/deployment.md), so participants use the real s
 
 ## Before each session
 
-1. Nothing to reset: each participant names their profile with their code ("CareWell Clinic
-   P03"), so sessions don't mix.
+1. In the admin console, add a business for the participant: a clinic named "CareWell Clinic" and
+   their code ("CareWell Clinic P03"), with a login made for the session. A login opens only its
+   own business (ADR-0019), so sessions don't mix.
 2. Have the session sheet ready (`eval/study/tasks-template.csv`, one row per task) and a timer.
 3. Open the dashboard's login page on the participant's laptop. Give them the operator login on
    a card. Do not show them around.
@@ -51,8 +52,8 @@ when they say they're done or give up.
 
 | Task | Card | Done when |
 |---|---|---|
-| T1 Log in | "Log in with the email and password on this card." | Their businesses are listed |
-| T2 Set up a business | "You run CareWell Clinic. Add it as a clinic, named CareWell Clinic and your code, and make it close at 8 pm instead of 9 pm on Fridays." | Saved, Friday evening closing 20:00 |
+| T1 Log in | "Log in with the email and password on this card." | Home of their business is open |
+| T2 Set up a business | "You run CareWell Clinic. Set it up: a general consultation costs PKR 2,500, and on Fridays you close at 8 pm instead of 9 pm." | Both saved: price 2,500 and Friday evening closing 20:00 |
 | T3 Teach it a document | "Upload the patient guide (`eval/documents/clinic/patient_guide.md`, copied to the desktop) so the assistant can answer questions about it. Then check the answer to: how long does a fasting blood test need?" | It answers "10 hours" from the guide |
 | T4 Book as a customer | "In Try it, book a general consultation for next Tuesday at 10 am as Ali Raza, 0300 1234567. Then find the booking in Bookings." | Booking listed |
 | T5 Handle a complaint | "Complain in Try it as a customer would (type: *I've waited an hour, this is terrible*). Then find that customer among the ones who need you, and finish it." | Marked as done |

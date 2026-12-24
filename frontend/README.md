@@ -19,7 +19,7 @@ src/
 ├── api/          typed client (client.ts, generated schema.d.ts), both logins, query hooks
 ├── components/
 │   ├── ui/            buttons, fields, cards, dialogs, tables, messages (index.ts)
-│   ├── shell/         the frame of both dashboards: menu, business switcher, search
+│   ├── shell/         the frame of both dashboards: menu, search
 │   ├── conversation/  mood cards, "How this reply was made", a live call, the hand-off
 │   └── bookings/      day calendar, night grid, free times
 ├── i18n/en/      every word on screen, one file per area

@@ -3,12 +3,10 @@ import type { AdminBusiness, ServiceStatus } from '../api/admin'
 import { t } from '../i18n'
 import type { Tone } from './status'
 
-export type Readiness = 'ready' | 'noNumber' | 'noAssistant'
+export type Readiness = 'ready' | 'noNumber'
 
-/** Whether customers can reach a business: it needs an assistant, and a number or an
- *  address for each one. */
-export function readiness(business: Pick<AdminBusiness, 'profiles' | 'unreachable_profiles'>): Readiness {
-  if (business.profiles === 0) return 'noAssistant'
+/** Whether customers can reach a business: it needs a number or an address. */
+export function readiness(business: Pick<AdminBusiness, 'unreachable_profiles'>): Readiness {
   return business.unreachable_profiles > 0 ? 'noNumber' : 'ready'
 }
 

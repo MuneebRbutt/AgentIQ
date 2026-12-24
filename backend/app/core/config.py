@@ -181,10 +181,10 @@ class Settings(BaseSettings):
     # too, so one web service is the whole app. Relative paths are inside the repository.
     frontend_dist: str | None = None
     # When both are set, `python -m app.cli prepare` (run by the container before the API
-    # starts) creates this demo business once: the operator and the three example profiles.
+    # starts) creates the three example businesses once, each with a login of its own:
+    # demo@x.test becomes demo+hotel@x.test, demo+restaurant@x.test and demo+clinic@x.test.
     demo_operator_email: str | None = None
     demo_operator_password: SecretStr | None = None
-    demo_business_name: str = "AgentIQ Demo"
     # When both are set, `prepare` also creates this platform administrator once, so the
     # admin console (/admin) can be logged into on a fresh deployment (ADR-0015).
     demo_admin_email: str | None = None

@@ -1,5 +1,5 @@
-# Example hotel profile (synthetic data). Starter template for new hotel profiles and
-# seed data for demos: python -m app.cli seed-profiles --tenant-id <id>
+# Example hotel (synthetic data). New hotels start from it, and
+# `python -m app.cli setup-demo` creates it as it is.
 name: Grand Lahore Hotel
 domain: hotel
 description: A 60-room business hotel on Mall Road with a restaurant, gym and airport shuttle.

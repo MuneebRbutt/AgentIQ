@@ -9,8 +9,9 @@ import { Glass } from './WaveField'
 
 export function LoginPage() {
   const { operator, notice, login } = useAuth()
-  const from = (useLocation().state as { from?: string } | null)?.from
-  if (operator) return <Navigate to={from ?? '/app'} replace />
+  const { state } = useLocation()
+  // `/app` knows which business is theirs, so it decides whether the page asked for is, too.
+  if (operator) return <Navigate to="/app" replace state={state} />
 
   return (
     <Split

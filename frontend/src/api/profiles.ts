@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { api, unwrap, type Schemas } from './client'
+import { api, ApiError, unwrap, type Schemas } from './client'
 
 export type Profile = Schemas['ProfileOut']
 export type ProfileSummary = Schemas['ProfileSummary']
@@ -16,6 +16,12 @@ export function useProfileQuery(id: string | null) {
     queryFn: () => unwrap(api.GET('/api/v1/profiles/{profile_id}', { params: { path: { profile_id: id ?? '' } } })),
     enabled: id !== null,
   })
+}
+
+/** Another business's address looks exactly like a missing one (NFR03-02). One that never was
+ *  an ID is answered with 422. */
+export function isMissing(error: Error | null): boolean {
+  return error instanceof ApiError && [404, 422].includes(error.status)
 }
 
 /** The numbers and addresses customers reach this business on (read-only for owners). */

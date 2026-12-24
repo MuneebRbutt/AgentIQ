@@ -82,10 +82,11 @@ class NewOperator(BaseModel):
 
 
 class NewBusiness(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
+    """An account: one business, and the login of its owner (ADR-0019)."""
+
     owner: NewOperator
-    # A first assistant to start from, so a number can be assigned before the owner logs in.
-    profile: BusinessProfileConfig | None = None
+    # Usually one of the examples with another name. The account takes its name from here.
+    profile: BusinessProfileConfig
 
 
 class StaffOut(OperatorOut):

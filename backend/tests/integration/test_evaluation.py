@@ -149,16 +149,12 @@ async def test_tc10_every_system_runs_the_same_scenarios_and_is_scored(
     assert (tmp_path / "summary.csv").read_text(encoding="utf-8").count("\n") == 4
 
 
-async def test_keep_data_leaves_the_evaluation_business_for_inspection(
+async def test_keep_data_leaves_the_evaluation_businesses_for_inspection(
     live_app: FastAPI, integration_settings: Settings, db: AsyncSession
 ) -> None:
     await _evaluate(live_app, integration_settings, keep_data=True)
 
-    [tenant] = await db.scalars(select(Tenant))
-    assert tenant.name.startswith("AgentIQ evaluation")
-    profiles = await db.scalar(
-        select(func.count())
-        .select_from(BusinessProfile)
-        .where(BusinessProfile.tenant_id == tenant.id)
-    )
-    assert profiles == 9  # one fresh profile per system and scenario
+    names = list(await db.scalars(select(Tenant.name)))
+    assert len(names) == 9  # one fresh account per system and scenario
+    assert all(name.startswith("AgentIQ evaluation") for name in names)
+    assert await db.scalar(select(func.count()).select_from(BusinessProfile)) == 9

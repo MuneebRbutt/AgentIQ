@@ -4,9 +4,9 @@ The container runs `python -m app.cli prepare` before the API starts (backend/do
 
 - the knowledge search index is rebuilt from the documents' stored text when it is missing,
   as it is after every deploy on a host without a persistent disk;
-- with `DEMO_OPERATOR_EMAIL` and `DEMO_OPERATOR_PASSWORD` set, the demo business is created
-  once: an operator and the three example profiles (hotel, restaurant, clinic), so a fresh
-  deployment can be logged into straight away (M12: three live demo profiles);
+- with `DEMO_OPERATOR_EMAIL` and `DEMO_OPERATOR_PASSWORD` set, the three example businesses
+  (hotel, restaurant, clinic) are created once, each an account with its own login, so a fresh
+  deployment can be logged into straight away (M12: three live demos; ADR-0019);
 - with `DEMO_ADMIN_EMAIL` and `DEMO_ADMIN_PASSWORD` set, a platform administrator is created
   once, for the admin console (ADR-0015).
 
@@ -15,9 +15,9 @@ a cold start never waits for a download.
 """
 
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from app.admin.auth import AdminAuthService
 from app.admin.models import PlatformAdmin
@@ -29,7 +29,6 @@ from app.core.logging import get_logger
 from app.db.session import create_engine, create_session_factory
 from app.knowledge.embeddings import create_embedder
 from app.profiles.examples import load_example
-from app.profiles.models import BusinessProfile
 from app.profiles.schema import Domain
 from app.profiles.service import ProfileService
 from app.providers.sentiment import download_model
@@ -37,7 +36,7 @@ from app.tenancy.models import Tenant
 
 log = get_logger(__name__)
 
-DEMO_OPERATOR_NAME = "Demo Operator"
+DEMO_OPERATOR_NAME = "Demo Owner"
 
 
 def index_is_missing(settings: Settings) -> bool:
@@ -64,57 +63,44 @@ def prefetch_models(settings: Settings) -> list[str]:
     return fetched
 
 
-@dataclass
-class DemoSetup:
-    tenant_id: uuid.UUID
-    created_tenant: bool = False
-    created_operator: bool = False
-    created_profiles: list[str] = field(default_factory=list)
+@dataclass(frozen=True)
+class DemoBusiness:
+    name: str
+    email: str
+    created: bool
 
 
-async def setup_demo(settings: Settings, email: str, password: str, business: str) -> DemoSetup:
-    """Creates whatever is missing of the demo business; running it again changes nothing.
-    An existing operator keeps their password."""
+def demo_email(email: str, domain: Domain) -> str:
+    """demo@x.test → demo+hotel@x.test: a login for each example, all in one mailbox."""
+    mailbox, _, host = email.strip().lower().partition("@")
+    return f"{mailbox}+{domain.value}@{host}"
+
+
+async def setup_demo(settings: Settings, email: str, password: str) -> list[DemoBusiness]:
+    """Creates whichever example businesses are missing; running it again changes nothing.
+    A login that exists keeps its password."""
     engine = create_engine(settings)
     clock = SystemClock()
+    demo: list[DemoBusiness] = []
     try:
         async with create_session_factory(engine)() as db:
-            existing = await db.scalar(select(Operator).where(Operator.email == email.lower()))
-            if existing is not None:
-                tenant = await db.get(Tenant, existing.tenant_id)
-                assert tenant is not None  # noqa: S101  # operators belong to a tenant
-                setup = DemoSetup(tenant.id)
-            else:
-                tenant = await db.scalar(select(Tenant).where(Tenant.name == business))
-                setup = DemoSetup(tenant.id if tenant else uuid.uuid4())
-                if tenant is None:
-                    tenant = Tenant(id=setup.tenant_id, name=business)
+            for domain in Domain:
+                config = load_example(domain)
+                login = demo_email(email, domain)
+                exists = await db.scalar(select(Operator.id).where(Operator.email == login))
+                if exists is None:
+                    tenant = Tenant(id=uuid.uuid4(), name=config.name)
                     db.add(tenant)
                     await db.flush()
-                    setup.created_tenant = True
-                await AuthService(db, settings, clock).create_operator(
-                    tenant=tenant, email=email, full_name=DEMO_OPERATOR_NAME, password=password
-                )
-                setup.created_operator = True
-            profiles = await db.scalar(
-                select(func.count())
-                .select_from(BusinessProfile)
-                .where(BusinessProfile.tenant_id == tenant.id)
-            )
-            if not profiles:
-                service = ProfileService(db, clock)
-                for domain in Domain:
-                    profile = await service.create(tenant.id, load_example(domain))
-                    setup.created_profiles.append(profile.name)
+                    await ProfileService(db, clock).add(tenant.id, config)
+                    await AuthService(db, settings, clock).create_operator(
+                        tenant=tenant, email=login, full_name=DEMO_OPERATOR_NAME, password=password
+                    )
+                demo.append(DemoBusiness(config.name, login, created=exists is None))
     finally:
         await engine.dispose()
-    log.info(
-        "demo_ready",
-        tenant_id=str(setup.tenant_id),
-        created_operator=setup.created_operator,
-        created_profiles=len(setup.created_profiles),
-    )
-    return setup
+    log.info("demo_ready", created=sum(business.created for business in demo))
+    return demo
 
 
 async def ensure_admin(settings: Settings, email: str, password: str) -> bool:

@@ -74,6 +74,23 @@ describe('logging in (FR-01, TC-01 on the dashboard)', () => {
     expect(calls.find((call) => call.path === '/api/v1/profiles/p1')?.headers.get('authorization')).toBe('Bearer tok-1')
   })
 
+  it('opens their own business for the next owner on the same computer (NFR03-02)', async () => {
+    clinicApi({
+      'POST /api/v1/auth/logout': () => reply(204),
+      [LOGIN]: () => ({ access_token: 'tok-2', expires_at: '2026-12-25T10:00:00Z', operator: OPERATOR }),
+    })
+    // The one before had another business open, and logged out there.
+    const { user } = renderApp('/app/profiles/p2/bookings')
+    await user.click(await screen.findByRole('button', { name: 'Sign out' }))
+
+    await user.type(await screen.findByLabelText('Email'), 'sara@grand.test')
+    await user.type(screen.getByLabelText('Password'), 'correct-password')
+    await user.click(screen.getByRole('button', { name: 'Log in' }))
+
+    expect(await screen.findByText('CareWell Family Clinic')).toBeInTheDocument()
+    expect(screen.queryByText('This business was not found')).not.toBeInTheDocument()
+  })
+
   it('returns to the login with a notice when the session ends (FR-01-04)', async () => {
     clinicApi({ 'GET /api/v1/profiles/:profile/follow-ups': () => problem(401, 'Session expired') })
     renderApp(`${HOME}/follow-ups`)
@@ -137,6 +154,8 @@ describe('addresses that lead nowhere', () => {
     renderApp('/app/profiles/p2')
 
     expect(await screen.findByText('This business was not found')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open your business' })).toHaveAttribute('href', '/app')
+    expect(screen.queryByRole('link', { name: 'Bookings' })).not.toBeInTheDocument()
   })
 
   it.each([

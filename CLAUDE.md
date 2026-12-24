@@ -1,6 +1,6 @@
 # CLAUDE.md: AgentIQ
 
-> **Status: M0–M12 built (foundation, operator auth and tenancy, business profiles, Booking agent, Knowledge agent, orchestrator, conversation API, sentiment and escalation, follow-ups, operator dashboard, evaluation and baselines, voice pipeline, SMS/email channels, deployment and usability-study kit), then the public pages, owner dashboard and admin console were designed and built again (ADR-0018). Next, when the team says go: sign-up with a setup assistant, then Urdu, then Hindi. M12's exit criteria (live demo, guide reproduced by an outsider, SUS results) need the team to deploy and run the study.** Sections describe the conventions in force; items marked **(planned)** arrive with later milestones, and **(pending Q-n)** items depend on an open decision in `docs/AgentIQ_Project_Analysis.md` §0 (defaults recorded in `docs/adr/0001-stack-and-foundation.md`). Update this file whenever a decision is made or a convention changes.
+> **Status: M0–M12 built (foundation, operator auth and tenancy, business profiles, Booking agent, Knowledge agent, orchestrator, conversation API, sentiment and escalation, follow-ups, operator dashboard, evaluation and baselines, voice pipeline, SMS/email channels, deployment and usability-study kit), then the public pages, owner dashboard and admin console were designed and built again (ADR-0018), and one login now opens one business (ADR-0019). Next, when the team says go: sign-up with a setup assistant, then Urdu, then Hindi. M12's exit criteria (live demo, guide reproduced by an outsider, SUS results) need the team to deploy and run the study.** Sections describe the conventions in force; items marked **(planned)** arrive with later milestones, and **(pending Q-n)** items depend on an open decision in `docs/AgentIQ_Project_Analysis.md` §0 (defaults recorded in `docs/adr/0001-stack-and-foundation.md`). Update this file whenever a decision is made or a convention changes.
 
 ## 1. Project overview
 
@@ -120,11 +120,13 @@ Dashboard (React) ⇄ FastAPI REST (JWT) · Eval harness ⇄ same orchestrator e
 - Tokens are HS256 JWTs (`sub` operator, `sid` session) backed by an `operator_sessions` row; logout revokes the row, and deactivating an operator ends their sessions at once (FR-01-04).
 - Every login failure (unknown email, wrong password, inactive, locked) returns the same 401 "Invalid email or password." (FR-01-03). 5 wrong passwords lock the account for 15 minutes (configurable).
 - Three surfaces (ADR-0015): landing page `/`, operator dashboard `/app` (login `/login`), admin console `/admin` (login `/admin/login`). Administrators are a separate account type (`platform_admins`, admin-audience tokens) created with `python -m app.cli create-admin`; they onboard businesses, assign phone numbers and email addresses, and can unlock an operator or set a new password (which ends their sessions). Operators see their channels read-only. There is no public sign-up (analysis AS-4).
+- **One account (tenant) is one business** (ADR-0019). Only administrators add a business (`POST /admin/businesses`: profile and owner's login together); `ProfileService.add` refuses a second profile. `/app` opens the business at once: no list, no switcher, no "add" for owners. Renaming the profile renames the tenant.
 - Time comes from the injectable `Clock` (`app/core/clock.py`), never `datetime.now()` in services; tests override `get_clock`.
 
 **Business profiles (M2, in force; ADR-0002):**
 - A profile is one validated `BusinessProfileConfig` document (`app/profiles/schema.py`) stored as JSONB. Add settings there, never as domain branches in code.
 - Bookable capacity is generic: `resources` (quantity x capacity, optional `service_ids`) plus `booking_rules.mode` = `time_slot` or `overnight`. Agents read these; they never read `domain`.
+- Operators read and change their profile; they cannot create or delete one (ADR-0019).
 - Every save bumps `version` and writes a snapshot; `PUT /profiles/{id}` must send the version it edited, else 409.
 - `app/profiles/examples/*.yaml` are the starter templates and seed data; keep them valid (unit-tested).
 
@@ -183,7 +185,7 @@ Dashboard (React) ⇄ FastAPI REST (JWT) · Eval harness ⇄ same orchestrator e
 - `GET /profiles/{id}/analytics?days=` (`app/analytics/service.py`) computes the overview from existing tables.
 
 **Evaluation (M10, in force; ADR-0009):**
-- `python -m app.cli evaluate` runs every scenario on AgentIQ, the single-agent baseline and the IVR baseline, each in a fresh copy of the example profile in a throwaway tenant (deleted after, unless `--keep-data`), and writes `eval/reports/<timestamp>/`. Notifications are always `LogNotifier`.
+- `python -m app.cli evaluate` runs every scenario on AgentIQ, the single-agent baseline and the IVR baseline, each in a fresh copy of the example profile in a throwaway tenant of its own (deleted after, unless `--keep-data`), and writes `eval/reports/<timestamp>/`. Notifications are always `LogNotifier`.
 - Ground truth lives in the scenario (`expect`: answer, refusal, booking, cancelled, escalation); files are validated against the example profiles on load. Add a scenario by adding it to its domain's YAML, never by special-casing code.
 - Scoring (`scoring.py`) looks only at the transcript, hand-off and bookings, so every system is judged alike. Overrides go in an adjudications YAML (`evaluate-report --adjudications`), never into `results.json`.
 - The single agent shares AgentIQ's model, retrieval and Booking agent on purpose; keep it that way so the comparison isolates the architecture. Metric definitions and the human-baseline protocol: `eval/README.md`.
@@ -200,7 +202,7 @@ Dashboard (React) ⇄ FastAPI REST (JWT) · Eval harness ⇄ same orchestrator e
 - Both go through `InboundHandler` (`channels/inbound.py`): recorded once per provider id in `inbound_messages` (retries are never answered twice), rate-limited per sender (`INBOUND_MAX_MESSAGES_PER_HOUR`), continued in the sender's open conversation (`customer_phone` for SMS, `customer_email` for email) or a new one, then `Orchestrator.handle` with `channel="sms"|"email"`.
 - SMS: `/api/v1/sms/incoming`, signature-checked like the voice webhooks (`channels/twilio.py`), routed by the same `phone_numbers`, answered with `<Message>` TwiML; carrier keywords (STOP, HELP; not "yes", which confirms bookings) get no reply.
 - Email: `EmailPoller` reads one IMAP mailbox in the API process when `IMAP_*` and `SMTP_*` are set; `email_addresses` (often plus addresses) route messages to profiles. Only new text reaches the assistant (quotes and signatures cut); automatic mail and AgentIQ's own addresses are never answered; replies thread and carry `Auto-Submitted: auto-replied`.
-- Administrators assign numbers and addresses on an assistant's **Phone and email** page in the admin console.
+- Administrators assign numbers and addresses on a business's **Phone and email** page in the admin console.
 
 **Deployment (M12, in force; ADR-0012):**
 - One image, one process: the API serves the dashboard when `FRONTEND_DIST` is set (`core/spa.py`; `/api/...` never falls back to `index.html`). `backend/docker/start.sh` migrates, runs `app.cli prepare`, then uvicorn. Keep a single process while Chroma is embedded and the workers run in it.
@@ -239,7 +241,7 @@ Dashboard (React) ⇄ FastAPI REST (JWT) · Eval harness ⇄ same orchestrator e
 - DB schema changes **only** via Alembic migrations. Migrations must apply to an empty DB and upgrade the previous release; no editing merged migrations.
 - The OpenAPI schema is regenerated on build and the frontend client regenerated from it; CI fails if they drift.
 - Images are multi-stage, run as non-root, and contain no `.env` or test data.
-- Seed command loads the three example profiles and synthetic data so any dev can demo in minutes.
+- `setup-demo` creates the three example businesses, each with its own login, so any dev can demo in minutes.
 
 ## 6. Dependency guidelines
 
@@ -353,9 +355,9 @@ pytest -m "not integration"                # unit only
 pytest --cov                               # with coverage
 alembic revision --autogenerate -m "add bookings"
 alembic upgrade head                       # alembic downgrade -1 to roll back one step
-python -m app.cli create-operator --business "Grand Hotel" --email owner@grand.test --name "Sara Khan"
+python -m app.cli create-admin --email you@agentiq.test --name "Your Name"   # admin console login; add businesses there
 python -m app.cli list-tenants
-python -m app.cli seed-profiles --tenant-id <id>     # example hotel, restaurant and clinic profiles
+python -m app.cli create-operator --tenant-id <id> --email staff@grand.test --name "Ali Raza"   # one more person for a business
 python -m app.cli reindex-knowledge                  # rebuild the Chroma index (API stopped)
 python -m app.cli chat --profile-id <id>             # talk to a profile's assistant (needs LLM_API_KEY for bookings)
 python -m app.cli check-llm                          # check the configured model answers (plain and JSON)
@@ -366,7 +368,7 @@ python -m app.cli export-openapi                     # rewrite docs/api/openapi.
 python -m app.cli connect-number --profile-id <id> --number "+14155550123"   # route a Twilio number's calls and texts (or the admin console)
 python -m app.cli voice-latency [--days 7]           # per-stage response times of recent calls (FR-02-06)
 python -m app.cli check-voice ["text"]               # speak with the configured TTS and transcribe it back
-python -m app.cli setup-demo --email demo@agentiq.test   # demo business with the three example profiles
+python -m app.cli setup-demo --email demo@agentiq.test   # example businesses; logins demo+hotel@, demo+restaurant@, demo+clinic@
 python -m app.cli prefetch-models                    # download the embedding and sentiment models (image build)
 python -m app.cli prepare                            # container start: rebuild a missing index, create the demo from DEMO_*
 python -m app.cli sus-score ..\eval\study\sus-responses.csv [--tasks ..\eval\study\tasks.csv]   # FR-10-07

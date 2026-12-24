@@ -64,11 +64,8 @@ export const nav = {
   darkMode: 'Dark mode',
   lightMode: 'Light mode',
   waiting: '{count} waiting for you',
-  switchBusiness: 'Switch business',
   answering: 'Assistant is answering',
   notAnswering: 'Not taking calls yet',
-  yourBusinesses: 'Your businesses',
-  chooseBusiness: 'Choose a business',
 }
 
 export const mood = { happy: 'Happy', calm: 'Calm', upset: 'Upset' }

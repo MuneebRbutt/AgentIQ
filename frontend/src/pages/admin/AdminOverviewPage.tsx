@@ -24,7 +24,7 @@ export function AdminOverviewPage() {
         <div className="space-y-5">
           <Network businesses={businesses.data} services={servicesOf(overview.data.services)} />
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
-            <Stat label={t('admin.overview.businesses')} value={formatNumber(overview.data.counts.businesses)} note={tn('admin.overview.assistants', overview.data.counts.profiles)} />
+            <Stat label={t('admin.overview.businesses')} value={formatNumber(overview.data.counts.businesses)} note={reach(businesses.data)} />
             <Stat label={t('admin.overview.conversations')} value={formatNumber(overview.data.counts.conversations_last_7_days)} note={t('admin.overview.lastWeek')} />
             <Stat label={t('admin.overview.waiting')} value={formatNumber(overview.data.counts.open_escalations)} note={t('admin.overview.waitingNote')} />
             <Stat label={t('admin.overview.failed')} value={formatNumber(overview.data.counts.failed_follow_ups)} note={t('admin.overview.failedNote')} />
@@ -37,24 +37,39 @@ export function AdminOverviewPage() {
   )
 }
 
+/** How many businesses customers can't get through to, in a few words. */
+function reach(businesses: AdminBusiness[]): string {
+  if (businesses.length === 0) return t('admin.overview.noneYet')
+  const cut = businesses.filter((business) => readiness(business) !== 'ready').length
+  return cut > 0 ? tn('admin.overview.withoutNumber', cut) : t('admin.overview.allReachable')
+}
+
 function ToDo({ demos, businesses, services }: { demos: number; businesses: AdminBusiness[]; services: ServiceStatus[] }) {
   const waiting = businesses.filter((business) => readiness(business) !== 'ready')
   const missing = services.filter((service) => !service.configured)
   return (
     <Card title={t('admin.overview.todo')} flush>
-      {demos + waiting.length + missing.length === 0 && <p className="px-5 py-4 text-ink-2">{t('admin.overview.nothing')}</p>}
+      {businesses.length === 0 && (
+        <Row
+          title={t('admin.overview.first')}
+          detail={t('admin.overview.firstDetail')}
+          end={
+            <ButtonLink size="sm" to="/admin/businesses/new">
+              {t('admin.businesses.add')}
+            </ButtonLink>
+          }
+        />
+      )}
+      {businesses.length > 0 && demos + waiting.length + missing.length === 0 && <p className="px-5 py-4 text-ink-2">{t('admin.overview.nothing')}</p>}
       {demos > 0 && <Row title={tn('admin.overview.answerDemos', demos)} detail={t('admin.overview.answerDemosDetail')} end={<See to="/admin/demo-requests" about={t('admin.nav.demos')} />} />}
-      {waiting.map((business) => {
-        const none = readiness(business) === 'noAssistant'
-        return (
-          <Row
-            key={business.id}
-            title={t(none ? 'admin.overview.noAssistant' : 'admin.overview.assignNumber', { name: business.name })}
-            detail={t(none ? 'admin.overview.noAssistantDetail' : 'admin.overview.assignNumberDetail')}
-            end={<See to={inBusiness(business.id)} about={business.name} />}
-          />
-        )
-      })}
+      {waiting.map((business) => (
+        <Row
+          key={business.id}
+          title={t('admin.overview.assignNumber', { name: business.name })}
+          detail={t('admin.overview.assignNumberDetail')}
+          end={<See to={inBusiness(business.id)} about={business.name} />}
+        />
+      ))}
       {missing.map((service) => (
         <Row
           key={service.key}

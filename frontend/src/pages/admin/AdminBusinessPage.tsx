@@ -10,7 +10,7 @@ import { StaffBadge } from './StaffBadge'
 export function AdminBusinessPage() {
   const business = useBusiness()
   const unreachable = business.profiles.filter((profile) => profile.phone_numbers.length + profile.email_addresses.length === 0).length
-  const ready = readiness({ profiles: business.profiles.length, unreachable_profiles: unreachable }) === 'ready'
+  const ready = readiness({ unreachable_profiles: unreachable }) === 'ready'
   const owner = business.operators[0]
 
   return (
@@ -18,7 +18,7 @@ export function AdminBusinessPage() {
       <PageHeader back={<BackLink to="/admin/businesses">{t('admin.nav.businesses')}</BackLink>} title={business.name} description={ready ? t('admin.one.reachable') : t('admin.one.finish')} />
       <div className="space-y-5">
         <Card title={t('admin.one.setup')} flush>
-          <Row title={t('admin.one.created')} detail={t('admin.one.since', { date: formatDate(business.created_at) })} end={<Done />} />
+          <Row title={t('admin.one.created')} detail={[...business.profiles.map((profile) => t(`businesses.kind.${profile.domain as 'clinic'}`)), t('admin.one.since', { date: formatDate(business.created_at) })].join('. ')} end={<Done />} />
           <Row
             title={t('admin.one.owner')}
             detail={owner ? `${owner.full_name}, ${owner.email}` : t('admin.one.noOwner')}
@@ -31,7 +31,6 @@ export function AdminBusinessPage() {
               </>
             }
           />
-          {business.profiles.length === 0 && <Row title={t('admin.one.assistant')} detail={t('admin.one.assistantDetail')} end={<ToDo />} />}
         </Card>
         {business.profiles.map((profile) => (
           <Reach key={profile.id} businessId={business.id} profile={profile} />
@@ -65,13 +64,13 @@ export function AdminBusinessPage() {
   )
 }
 
-/** How customers get to one assistant: its numbers and its addresses. */
+/** How customers get to the business: its numbers and its addresses. */
 function Reach({ businessId, profile }: { businessId: string; profile: Assistant }) {
   const numbers = profile.phone_numbers.map((item) => item.number)
   const addresses = profile.email_addresses.map((item) => item.address)
   const to = inBusiness(businessId, 'channels', profile.id)
   return (
-    <Card title={profile.name} description={t(`businesses.kind.${profile.domain as 'clinic'}`)} flush>
+    <Card title={t('admin.channels.title')} flush>
       <Row
         title={t('admin.one.phone')}
         detail={numbers.join(', ') || t('admin.one.phoneNone')}

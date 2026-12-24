@@ -30,7 +30,8 @@ services:
       # The service's own address, e.g. https://agentiq.onrender.com (no trailing slash).
       - key: PUBLIC_BASE_URL
         sync: false
-      # The demo business, created on the first start (three example profiles).
+      # The three example businesses, created on the first start. demo@x.dev becomes the logins
+      # demo+hotel@x.dev, demo+restaurant@x.dev and demo+clinic@x.dev.
       - key: DEMO_OPERATOR_EMAIL
         sync: false
       - key: DEMO_OPERATOR_PASSWORD

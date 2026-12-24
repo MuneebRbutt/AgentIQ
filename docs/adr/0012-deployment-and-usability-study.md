@@ -32,8 +32,8 @@ uvicorn:
 - `prepare` rebuilds the knowledge index from the documents' stored text when the index folder
   is empty. Render's disk is wiped on every deploy unless a paid disk is attached, so this makes
   the index disposable: Postgres stays the only source of truth.
-- With `DEMO_OPERATOR_EMAIL` and `DEMO_OPERATOR_PASSWORD` set, it creates the demo business once:
-  an operator and the hotel, restaurant and clinic profiles. Later starts change nothing, and an
+- With `DEMO_OPERATOR_EMAIL` and `DEMO_OPERATOR_PASSWORD` set, it creates the demo once: the
+  hotel, the restaurant and the clinic, each an account with its own login (ADR-0019). Later starts change nothing, and an
   existing operator keeps their password.
 - The embedding and sentiment models are downloaded while the image is built
   (`prefetch-models`), so starts never wait for a download. `--build-arg

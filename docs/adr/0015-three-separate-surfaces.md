@@ -1,6 +1,6 @@
 # ADR-0015: Landing page, operator dashboard and admin console as three separate surfaces
 
-- **Status:** Accepted
+- **Status:** Accepted; adding a business is amended by ADR-0019 (one login, one business)
 - **Date:** 2026-12-20
 - **Requirements:** FR-01, FR-02, FR-08, NFR03; supersedes ADR-0014 §1 (where `/` lived)
 

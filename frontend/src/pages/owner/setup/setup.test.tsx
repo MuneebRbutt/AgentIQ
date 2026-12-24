@@ -14,33 +14,6 @@ const lastSave = (calls: Call[]) => calls.filter((call) => call.method === 'PUT'
 
 beforeEach(() => stopTheClock())
 
-describe('a new business (FR-08-04, TC-08 step 1)', () => {
-  it('starts from the example of its kind, without the example’s own details', async () => {
-    const calls = clinicApi({
-      'GET /api/v1/profiles/templates/:kind': () => CONFIG,
-      'POST /api/v1/profiles': ({ body }) => reply(201, { ...CLINIC, id: 'p1', name: (body as typeof CONFIG).name, config: body }),
-    })
-    const { user } = renderApp('/app/profiles/new')
-
-    expect(await screen.findByText(/3 services:/)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Create business' }))
-    expect(screen.getByLabelText('Business name')).toHaveAccessibleDescription('Enter the name of your business.')
-
-    await user.type(screen.getByLabelText('Business name'), 'Smile Dental')
-    await user.click(screen.getByRole('button', { name: 'Create business' }))
-
-    expect(await screen.findByText('Smile Dental is ready to set up')).toBeInTheDocument()
-    const body = calls.find((call) => call.method === 'POST' && call.path === '/api/v1/profiles')?.body as typeof CONFIG
-    expect(body.name).toBe('Smile Dental')
-    expect(body.services).toHaveLength(3)
-    // Nobody may be alerted, or answered from, the example clinic's own number and rules.
-    expect(body.contact?.phone ?? null).toBeNull()
-    expect(body.escalation?.notify_phone ?? null).toBeNull()
-    expect(body.policies ?? []).toHaveLength(0)
-    expect(JSON.stringify(body)).not.toContain('CareWell')
-  })
-})
-
 describe('changing the setup (FR-08-05)', () => {
   it('shows what callers will hear, and saves over the version it started from', async () => {
     const calls = clinicApi({ [`PUT ${P}`]: ({ body }) => saved(body) })

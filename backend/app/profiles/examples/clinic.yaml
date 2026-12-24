@@ -1,5 +1,5 @@
-# Example clinic profile (synthetic data, no real patients or doctors). Starter template
-# for new clinic profiles and seed data for demos: python -m app.cli seed-profiles --tenant-id <id>
+# Example clinic (synthetic data, no real patients or doctors). New clinics start from it, and
+# `python -m app.cli setup-demo` creates it as it is.
 name: CareWell Family Clinic
 domain: clinic
 description: Outpatient clinic with general practice and paediatrics.

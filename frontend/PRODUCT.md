@@ -19,7 +19,7 @@ Not one chatbot prompt. An orchestrator splits the request, specialist agents wo
 
 ## Capabilities and Constraints
 - Stack: React 19, strict TypeScript, Vite, Tailwind v4, TanStack Query, React Router, a typed `openapi-fetch` client generated from `docs/api/openapi.json`. Three.js on the landing page only. `lucide-react` icons, self-hosted fonts. No component or chart library.
-- One image serves the API and the built front end (ADR-0012). There is no public sign-up: the AgentIQ team adds businesses.
+- One image serves the API and the built front end (ADR-0012). There is no public sign-up: the AgentIQ team adds businesses, and a login opens one business (ADR-0019).
 - Three surfaces: `/` for visitors, `/app` for owners, `/admin` for the team (ADR-0015).
 - Words are plain: "Needs you", not "escalation"; "Documents", not "knowledge base". All words are in `src/i18n/en/`, ready for Urdu and Hindi; layouts mirror for right-to-left languages (ADR-0017).
 

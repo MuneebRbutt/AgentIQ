@@ -1,13 +1,11 @@
-"""Administrative commands. There is no public sign-up (analysis AS-4), so accounts are made here.
+"""Administrative commands. Businesses are added in the admin console, which needs an
+administrator made here first (no public sign-up, analysis AS-4; ADR-0019).
 
 Run from backend/ with the venv active:
 
     python -m app.cli create-admin --email team@agentiq.test --name "Sara Khan"   # admin console
-    python -m app.cli create-operator --business "Grand Hotel" --email sara@grand.test --name "Sara"
     python -m app.cli create-operator --tenant-id <uuid> --email staff@grand.test --name "Ali Raza"
     python -m app.cli list-tenants
-    python -m app.cli seed-profiles --tenant-id <uuid>              # hotel, restaurant, clinic
-    python -m app.cli seed-profiles --tenant-id <uuid> --domain clinic
     python -m app.cli reindex-knowledge [--tenant-id <uuid>]        # after changing embeddings
     python -m app.cli chat --profile-id <uuid> [--phone "+92 300 1234567"]   # talk to the assistant
     python -m app.cli check-llm                                     # test LLM_API_KEY / LLM_MODEL
@@ -20,7 +18,7 @@ Run from backend/ with the venv active:
     python -m app.cli connect-number --profile-id <uuid> --number "+14155550123"   # phone calls
     python -m app.cli voice-latency [--days 7]                      # per-stage call latency
     python -m app.cli check-voice ["Your table is confirmed."]      # test TTS / STT settings
-    python -m app.cli setup-demo --email demo@agentiq.test          # demo business, 3 profiles
+    python -m app.cli setup-demo --email demo@agentiq.test          # hotel, restaurant and clinic
     python -m app.cli prefetch-models                               # download models (Docker)
     python -m app.cli prepare                                       # before the API starts
     python -m app.cli sus-score eval/study/sus-responses.csv        # usability study (FR-10-07)
@@ -39,7 +37,6 @@ from collections.abc import Callable
 from pathlib import Path
 
 from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin.auth import AdminAuthService
 from app.agents.sentiment.agent import SentimentAgent
@@ -60,10 +57,8 @@ from app.knowledge.profile_facts import ProfileFactsIndex
 from app.knowledge.service import KnowledgeService
 from app.knowledge.store import ChromaVectorStore
 from app.orchestrator.service import Agents, NormalizedRequest, Orchestrator
-from app.profiles.examples import load_example
 from app.profiles.models import BusinessProfile
 from app.profiles.schema import BusinessProfileConfig, Domain
-from app.profiles.service import ProfileService
 from app.providers.llm import LLMClient, LLMError, create_llm
 from app.providers.notifications import (
     Notice,
@@ -91,23 +86,13 @@ def _prompt_password() -> str:
         return password
 
 
-async def _resolve_tenant(db: AsyncSession, args: argparse.Namespace) -> Tenant:
-    if args.tenant_id is not None:
-        tenant = await db.get(Tenant, args.tenant_id)
-        if tenant is None:
-            raise SystemExit(f"No tenant with id {args.tenant_id}.")
-        return tenant
-    tenant = Tenant(name=args.business.strip())
-    db.add(tenant)
-    await db.flush()
-    return tenant
-
-
 async def create_operator(settings: Settings, args: argparse.Namespace, password: str) -> None:
     engine = create_engine(settings)
     try:
         async with create_session_factory(engine)() as db:
-            tenant = await _resolve_tenant(db, args)
+            tenant = await db.get(Tenant, args.tenant_id)
+            if tenant is None:
+                raise SystemExit(f"No tenant with id {args.tenant_id}.")
             service = AuthService(db, settings, SystemClock())
             operator = await service.create_operator(
                 tenant=tenant, email=args.email, full_name=args.name, password=password
@@ -144,21 +129,6 @@ async def list_tenants(settings: Settings) -> None:
             )
             for tenant_id, name, operator_count in rows:
                 print(f"{tenant_id}  {name}  ({operator_count} operators)")
-    finally:
-        await engine.dispose()
-
-
-async def seed_profiles(settings: Settings, tenant_id: uuid.UUID, domains: list[Domain]) -> None:
-    """Add the example profiles to a business, for demos and local development."""
-    engine = create_engine(settings)
-    try:
-        async with create_session_factory(engine)() as db:
-            if await db.get(Tenant, tenant_id) is None:
-                raise SystemExit(f"No tenant with id {tenant_id}.")
-            service = ProfileService(db, SystemClock())
-            for domain in domains:
-                profile = await service.create(tenant_id, load_example(domain))
-                print(f"Created {domain.value} profile {profile.name!r} ({profile.id})")
     finally:
         await engine.dispose()
 
@@ -378,14 +348,10 @@ def export_openapi(output: Path) -> None:
     print(f"Wrote {output}. Then run `npm run gen:api` in frontend/.")
 
 
-async def demo(settings: Settings, email: str, password: str, business: str) -> None:
-    setup = await setup_demo(settings, email, password, business)
-    if setup.created_operator:
-        print(f"Created operator {email} for {business!r} (tenant id {setup.tenant_id}).")
-    else:
-        print(f"Operator {email} already exists (tenant id {setup.tenant_id}); password unchanged.")
-    for name in setup.created_profiles:
-        print(f"Created profile {name!r}")
+async def demo(settings: Settings, email: str, password: str) -> None:
+    for business in await setup_demo(settings, email, password):
+        state = "created" if business.created else "already exists; password unchanged"
+        print(f"{business.name}: log in as {business.email} ({state})")
 
 
 async def prepare(settings: Settings) -> None:
@@ -395,7 +361,7 @@ async def prepare(settings: Settings) -> None:
         await reindex_knowledge(settings, None)
     email, password = settings.demo_operator_email, settings.demo_operator_password
     if email and password:
-        await demo(settings, email, password.get_secret_value(), settings.demo_business_name)
+        await demo(settings, email, password.get_secret_value())
     admin_email, admin_password = settings.demo_admin_email, settings.demo_admin_password
     if admin_email and admin_password:
         created = await ensure_admin(settings, admin_email, admin_password.get_secret_value())
@@ -412,24 +378,12 @@ def build_parser() -> argparse.ArgumentParser:
     admin.add_argument("--email", required=True)
     admin.add_argument("--name", required=True, help="Administrator's full name")
 
-    create = commands.add_parser("create-operator", help="Create an operator account")
-    owner = create.add_mutually_exclusive_group(required=True)
-    owner.add_argument("--business", help="Create a new business (tenant) with this name")
-    owner.add_argument("--tenant-id", type=uuid.UUID, help="Add to an existing business")
+    create = commands.add_parser("create-operator", help="Add a login to an existing business")
+    create.add_argument("--tenant-id", type=uuid.UUID, required=True, help="See list-tenants")
     create.add_argument("--email", required=True)
     create.add_argument("--name", required=True, help="Operator's full name")
 
     commands.add_parser("list-tenants", help="List businesses and their operator counts")
-
-    seed = commands.add_parser("seed-profiles", help="Add the example business profiles")
-    seed.add_argument("--tenant-id", type=uuid.UUID, required=True)
-    seed.add_argument(
-        "--domain",
-        type=Domain,
-        choices=list(Domain),
-        action="append",
-        help="Only this domain (repeatable); default: all of them",
-    )
 
     reindex = commands.add_parser(
         "reindex-knowledge", help="Rebuild the knowledge search index from stored documents"
@@ -508,10 +462,11 @@ def build_parser() -> argparse.ArgumentParser:
     voice.add_argument("text", nargs="?", default=voice_commands.SAMPLE_REPLY)
 
     demo_parser = commands.add_parser(
-        "setup-demo", help="Create the demo business with the three example profiles"
+        "setup-demo", help="Create the example hotel, restaurant and clinic, each with a login"
     )
-    demo_parser.add_argument("--email", required=True, help="The demo operator's login")
-    demo_parser.add_argument("--business", default="AgentIQ Demo")
+    demo_parser.add_argument(
+        "--email", required=True, help="demo@x.test makes demo+hotel@x.test, ..."
+    )
 
     commands.add_parser("prefetch-models", help="Download the embedding and sentiment models")
     commands.add_parser(
@@ -551,8 +506,6 @@ def main(argv: list[str] | None = None) -> int:
             asyncio.run(create_operator(settings, args, _prompt_password()))
         elif args.command == "list-tenants":
             asyncio.run(list_tenants(settings))
-        elif args.command == "seed-profiles":
-            asyncio.run(seed_profiles(settings, args.tenant_id, args.domain or list(Domain)))
         elif args.command == "reindex-knowledge":
             asyncio.run(reindex_knowledge(settings, args.tenant_id))
         elif args.command == "chat":
@@ -609,7 +562,7 @@ def main(argv: list[str] | None = None) -> int:
             except ValueError as exc:
                 print(f"Error: {exc}", file=sys.stderr)
                 return 1
-            asyncio.run(demo(settings, email, _prompt_password(), args.business))
+            asyncio.run(demo(settings, email, _prompt_password()))
         elif args.command == "prefetch-models":
             print("Downloaded:", ", ".join(prefetch_models(settings)) or "nothing to download")
         elif args.command == "prepare":

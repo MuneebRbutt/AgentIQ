@@ -22,8 +22,8 @@ type Form = { kind: Kind; name: string; owner: string; email: string; password: 
 /** What a demo request already told us, handed over in the link. */
 export type NewBusinessStart = Partial<Omit<Form, 'password'>>
 
-/** Adds a business in three steps: what it is, who owns it, and a last look. It starts with
- *  an assistant made from the example, so a number can be assigned at once (ADR-0015). */
+/** Adds a business in three steps: what it is, who owns it, and a last look. It starts
+ *  from the example of its kind, and the owner's login opens only this one (ADR-0019). */
 export function AdminNewBusinessPage() {
   const start = (useLocation().state as NewBusinessStart | null) ?? {}
   const queryClient = useQueryClient()
@@ -37,7 +37,6 @@ export function AdminNewBusinessPage() {
       unwrap(
         adminApi.POST('/api/v1/admin/businesses', {
           body: {
-            name: form.name.trim(),
             owner: { full_name: form.owner.trim(), email: form.email.trim(), password: form.password },
             profile: fromTemplate(example, form.name.trim(), Intl.DateTimeFormat().resolvedOptions().timeZone || example.timezone),
           },
@@ -71,7 +70,7 @@ export function AdminNewBusinessPage() {
     else if (template.data) create.mutate(template.data)
   }
 
-  if (create.data) return <Created id={create.data.id} assistantId={create.data.profiles[0]?.id} form={form} />
+  if (create.data) return <Created id={create.data.id} profileId={create.data.profiles[0].id} form={form} />
   return (
     <div className="max-w-[760px]">
       <PageHeader back={<BackLink to="/admin/businesses">{t('admin.nav.businesses')}</BackLink>} title={t('admin.add.title')} description={t('admin.add.detail')} />
@@ -147,7 +146,7 @@ export function AdminNewBusinessPage() {
 }
 
 /** The owner's login, once: the server keeps only a hash of the password. */
-function Created({ id, assistantId, form }: { id: string; assistantId?: string; form: Form }) {
+function Created({ id, profileId, form }: { id: string; profileId: string; form: Form }) {
   return (
     <div className="max-w-[760px]">
       <PageHeader back={<BackLink to="/admin/businesses">{t('admin.nav.businesses')}</BackLink>} title={t('admin.add.created', { name: form.name.trim() })} description={t('admin.add.createdDetail', { owner: form.owner.trim() })} />
@@ -157,7 +156,7 @@ function Created({ id, assistantId, form }: { id: string; assistantId?: string; 
           <CopyField label={t('account.email')} value={form.email.trim()} />
           <CopyField label={t('account.password')} value={form.password} />
           <div className="flex flex-wrap gap-2 pt-2">
-            {assistantId && <ButtonLink to={inBusiness(id, 'channels', assistantId)}>{t('admin.add.assign')}</ButtonLink>}
+            <ButtonLink to={inBusiness(id, 'channels', profileId)}>{t('admin.add.assign')}</ButtonLink>
             <ButtonLink variant="secondary" to={inBusiness(id)}>
               {t('admin.add.openIt')}
             </ButtonLink>

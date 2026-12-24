@@ -1,8 +1,7 @@
 import { Suspense } from 'react'
 import { Outlet, useParams } from 'react-router'
 
-import { ApiError } from '../../api/client'
-import { useProfileQuery } from '../../api/profiles'
+import { isMissing, useProfileQuery } from '../../api/profiles'
 import { ErrorState, Loading } from '../../components/ui'
 import { t } from '../../i18n'
 import { MissingBusiness } from './MissingBusiness'
@@ -14,8 +13,7 @@ export function ProfileLayout() {
 
   if (profile.isPending) return <Loading />
   if (profile.isError) {
-    // Another business's address looks exactly like a missing one (NFR03-02).
-    if (profile.error instanceof ApiError && profile.error.status === 404) return <MissingBusiness />
+    if (isMissing(profile.error)) return <MissingBusiness />
     return <ErrorState error={profile.error} onRetry={() => void profile.refetch()} />
   }
   return (
