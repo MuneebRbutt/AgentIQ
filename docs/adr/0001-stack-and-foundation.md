@@ -6,7 +6,7 @@
 
 ## Context
 
-The proposal and FYP-I report disagree on parts of the stack, and several choices were left
+The proposal and the design report disagree on parts of the stack, and several choices were left
 open. Implementation was approved without answers to the open decisions, so the
 recommended defaults are adopted here so that work can proceed. The repository already had
 a minimal FastAPI + Postgres 18 + Vite/React scaffold developed on Windows/PowerShell.

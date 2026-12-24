@@ -84,6 +84,6 @@ category, per scenario, every failure, adjudications, method), `summary.csv` and
 - Without a key AgentIQ is scored in its no-model mode, which is useful as a floor but is
   not the result to report.
 - Rule-based scoring can mark a correctly worded answer wrong; adjudications exist for that
-  and must be listed in the FYP report.
+  and must be listed in the report.
 - The IVR is generous to itself in one way (its caller never presses a wrong key) and strict
   in another (no keypad entry for emails or free text); both are stated in the report.

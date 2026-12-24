@@ -1,12 +1,12 @@
 # ADR-0014: Landing page and dashboard interactions
 
-- **Status:** Accepted
+- **Status:** Replaced by ADR-0018
 - **Date:** 2026-12-13
 - **Requirements:** FR-08, NFR02-01/02; extends ADR-0013 (the Switchboard look is unchanged)
 
 ## Context
 
-For the demo and defence, evaluators need a front door that explains the multi-agent idea
+Visitors need a front door that explains the multi-agent idea
 before anyone logs in, and the dashboard should feel quicker to move around in. The
 backend and API contract stay as they are.
 

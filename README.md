@@ -1,11 +1,12 @@
 # AgentIQ
 
-Multi-agent AI calling agent for customer support in small and medium businesses (hotels,
-restaurants, clinics). Final Year Project, COMSATS University Islamabad, Lahore Campus.
+The AI front desk for clinics, hotels and restaurants. It answers calls, text messages and
+emails, takes bookings, answers questions from the business's own information, and brings in a
+person when a customer is upset.
 
-An orchestrator agent splits each customer request into subtasks and delegates them to
-specialist agents (Booking, Knowledge/RAG, Sentiment & Complaint, Follow-Up), configured per
-business through a profile on the operator dashboard.
+An orchestrator splits each request into parts and hands them to specialist agents: Booking,
+Knowledge, Sentiment and Follow-Up. Everything about a business comes from its profile, which
+the owner fills in on the dashboard. A new kind of business needs no new code.
 
 - **Developer guide and conventions:** [CLAUDE.md](CLAUDE.md)
 - **Specification:** [docs/spec](docs/spec) · **Analysis and open questions:** [docs/AgentIQ_Project_Analysis.md](docs/AgentIQ_Project_Analysis.md)
@@ -43,18 +44,17 @@ npm ci
 cd ..
 ```
 
-Create an administrator for the admin console at `/admin` (ADR-0015):
-
-```powershell
-python -m app.cli create-admin --email you@agentiq.test --name "Your Name"
-```
-
-Then create your first operator account (there is no public sign-up; you can also onboard
-a business from the admin console). This makes a new
-business and asks for a password:
+Create an administrator for the admin console (it asks for a password):
 
 ```powershell
 cd backend
+python -m app.cli create-admin --email you@agentiq.test --name "Your Name"
+```
+
+There is no public sign-up. Add a business and its owner's account in the admin console, or
+from the command line:
+
+```powershell
 python -m app.cli create-operator --business "Grand Hotel" --email owner@grand.test --name "Sara Khan"
 python -m app.cli list-tenants                 # businesses and their IDs
 # add a colleague to the same business:
@@ -86,18 +86,27 @@ cd frontend
 npm run dev
 ```
 
-### The dashboard
+### Three places to go
 
-Open `http://localhost:5173` and log in with the operator account you created. From there:
+| Address | For | Log in with |
+|---|---|---|
+| `http://localhost:5173/` | Visitors: what AgentIQ does, and a form to ask for a demo | no login |
+| `http://localhost:5173/app` | Business owners and their staff | an operator account |
+| `http://localhost:5173/admin` | The team that runs AgentIQ | an administrator account |
 
-- **New profile** starts from the hotel, restaurant or clinic example, or from a blank form.
-  Every field is checked as you type and again when you save; a missing or wrong field is
-  highlighted with what to fix, and nothing is saved until the profile is valid.
-- Open a profile for its tabs: **Overview** (conversations, hand-offs, bookings and reply
-  times for the last 7, 30 or 90 days), **Settings** (the same editor), **Knowledge**
-  (upload `.pdf`, `.docx`, `.txt` or `.md` files), **Test console** (chat with the assistant
-  as a customer would), **Conversations** (every message and what each agent did),
-  **Escalations** (call back and mark handled), **Bookings** and **Follow-ups**.
+**For owners.** *Home* says what needs you now. *Conversations* shows what each customer
+said, how they felt, and how every reply was made, agent by agent. *Bookings* is a calendar,
+one column per doctor, room type or table; you can add, move and cancel. *Follow-ups* lists the
+confirmations and reminders that went out. **Ctrl+K** searches everything.
+
+*Assistant* holds the setup in 12 short pages, each with a live preview: business details,
+services, opening hours, who can be booked, booking rules, common questions, documents
+(`.pdf`, `.docx`, `.txt` or `.md`), greeting and style, team alerts, follow-up messages, phone
+and email, and *Try it*, where you talk to the assistant as a customer would.
+
+**For administrators.** Add businesses, connect their phone numbers and email addresses, look
+after their people's accounts and answer demo requests. The overview shows which outside
+services (language model, phone, speech, email) are set up.
 
 The dashboard calls the API at `VITE_API_URL` (default `http://localhost:8000`); the API
 accepts the dashboard's address from `FRONTEND_ORIGIN`.
@@ -128,7 +137,7 @@ Bookings need a language model: set `LLM_API_KEY` (and `LLM_BASE_URL` / `LLM_MOD
 provider other than OpenAI) in `.env`. Without one, the assistant still answers questions
 from the profile and uploaded documents.
 
-The same conversation works over the API (the dashboard's test console uses it):
+The same conversation works over the API (the dashboard's *Try it* page uses it):
 
 1. `POST /api/v1/profiles/{id}/sessions` with `{}` (or `{"customer_phone": "+92 300 1234567"}`
    to act as a caller) starts a conversation and returns its `id` and the greeting.
@@ -142,9 +151,9 @@ The same conversation works over the API (the dashboard's test console uses it):
 Every customer message is also checked for sentiment. A very upset customer, a word from
 the profile's escalation keywords (such as "refund") or several unhappy messages in a row
 hand the conversation to a person: the customer hears the profile's hand-off message, and
-the case appears at `GET /api/v1/profiles/{id}/escalations`, where operators mark it
-`acknowledged` or `resolved` with `PATCH`. To see how the sentiment model reads messages
-(it downloads once, ~135 MB, the first time):
+the conversation waits under *Needs you* on the dashboard. Over the API it is at
+`GET /api/v1/profiles/{id}/escalations`, and `PATCH` marks it `acknowledged` or `resolved`.
+To see how the sentiment model reads messages (it downloads once, ~135 MB, the first time):
 
 ```powershell
 python -m app.cli check-sentiment "This is the third time my booking has been wrong, I'm furious."
@@ -173,10 +182,10 @@ the API:
 1. In `.env` set `TWILIO_ACCOUNT_SID` and `TWILIO_AUTH_TOKEN` (Twilio console, Account Info).
 2. Run `ngrok http 8000` and put its `https://...` address in `PUBLIC_BASE_URL`, then
    restart the API.
-3. On the dashboard, open a profile's **Calls, SMS & email** tab and add your Twilio number.
-   Copy the three URLs it shows into the number's settings in the Twilio console: "A call
-   comes in" (Webhook, HTTP POST), "Call status changes" and "A message comes in" (Webhook,
-   HTTP POST).
+3. In the admin console open the business, then **Phone and email** for the assistant, and
+   assign your Twilio number. Copy the three addresses it shows into the number's settings in
+   the Twilio console: "A call comes in" (Webhook, HTTP POST), "Call status changes" and "A
+   message comes in" (Webhook, HTTP POST).
 4. Call or text the number. A trial account only talks to numbers you verified in Twilio.
 
 By default Twilio's own speech recognition and voice are used, so nothing else is needed.
@@ -191,8 +200,8 @@ Customers can email a business too (FR-02-03). The API reads one mailbox over IM
 answers from SMTP, so it needs no public address. With a Gmail account: turn on 2-step
 verification, create an app password, set `IMAP_HOST=imap.gmail.com`,
 `SMTP_HOST=smtp.gmail.com` and both usernames and passwords in `.env`, and restart the API.
-Then add a plus address of the mailbox (for example `you+clinic@gmail.com`) on the profile's
-**Calls, SMS & email** tab and email it.
+Then assign a plus address of the mailbox (for example `you+clinic@gmail.com`) on the same
+**Phone and email** page of the admin console, and email it.
 
 ### Deployment and the usability study
 
@@ -216,8 +225,8 @@ and AgentIQ runs without a model). It works in a throwaway business that is dele
 afterwards and never sends a message. Metrics, options, adjudication and the human
 role-play protocol are in [eval/README.md](eval/README.md).
 
-The dashboard's profile list shows the API, PostgreSQL and Redis status. Directly:
-`http://localhost:8000/api/v1/health` (returns 503 and names the failing service if one is down).
+`http://localhost:8000/api/v1/health` says whether the API, PostgreSQL and Redis are up (it
+returns 503 and names the failing service if one is down).
 
 ## Check your work
 

@@ -1,7 +1,7 @@
 """The shared mailbox customers' emails arrive in, read over IMAP (ADR-0011).
 
-IMAP works with any provider (Gmail or Outlook with an app password, Zoho, a university
-account) and needs no public URL, so the email channel also works on a laptop. `imaplib`
+IMAP works with any provider (Gmail or Outlook with an app password, Zoho, your own
+mail server) and needs no public URL, so the email channel also works on a laptop. `imaplib`
 blocks, so the poller calls this from a worker thread (CLAUDE.md §4).
 """
 

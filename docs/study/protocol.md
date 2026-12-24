@@ -1,31 +1,30 @@
 # Usability study protocol (FR-10-07, NFR02)
 
-This study checks two claims from the report: a new operator can set up and run a business
+This study checks two claims: a new operator can set up and run a business
 profile **without developer help** (NFR02), and the system is **acceptable to use**, meaning a
-mean System Usability Scale score of at least **68** (analysis AS-15). It also gives customers'
+mean System Usability Scale score of at least **68**. It also gives customers'
 first impressions of the phone and text channels.
 
-Run it on the deployed demo (docs/deployment.md), so participants use the same system the
-report describes. Allow 45 minutes per participant.
+Run it on the deployed demo (docs/deployment.md), so participants use the real system. Allow 45 minutes per participant.
 
 ## Participants
 
 - **5 to 8 operators**: people who could plausibly run a small business's front desk
-  (shop or clinic staff, students from outside computing). Nobody from the team, and nobody who
+  (shop, hotel or clinic staff). Nobody from the team, and nobody who
   has seen the dashboard before. Five participants find most usability problems; eight give a
   usable confidence interval for SUS.
 - **Optional, 3 to 5 customers**: anyone with a phone, for tasks C1 and C2. They can be the
   same people, after their operator session.
 
-## Ethics and data (analysis M-9, R-14)
+## Ethics and data
 
-- Get the university's ethics approval before the first session, if your department requires it.
+- Get any approval your organisation requires before the first session.
 - Each participant reads and signs the [consent form](consent-form.md) first.
 - **Synthetic data only.** Participants act out the scenarios on the task cards; nobody gives
   real health information, real names or real card numbers. Remind clinic-task participants of
   this out loud.
 - Record the screen only with consent. Store recordings and notes under participant codes
-  (P01, P02, ...), never names, and delete them when the project is marked.
+  (P01, P02, ...), never names, and delete them when the results are written up.
 - Twilio keeps call recordings only when STT_PROVIDER=whisper. Delete them in the Twilio console
   after the study, or leave the default (Twilio's recogniser), which keeps no audio.
 
@@ -52,19 +51,19 @@ when they say they're done or give up.
 
 | Task | Card | Done when |
 |---|---|---|
-| T1 Log in | "Log in with the email and password on this card." | The profiles page shows |
-| T2 Set up a profile | "You run CareWell Clinic. Create its profile from the clinic template, named CareWell Clinic and your code, and make it close at 8 pm instead of 9 pm on Fridays." | Profile saved, Friday evening closing 20:00 |
-| T3 Teach it a document | "Upload the patient guide (`eval/documents/clinic/patient_guide.md`, copied to the desktop) so the assistant can answer questions about it. Then use the test console to ask: how long does a fasting blood test need?" | The console answers "10 hours" from the guide |
-| T4 Book as a customer | "In the test console, book a general consultation for next Tuesday at 10 am as Ali Raza, 0300 1234567. Then find the booking in Bookings." | Booking listed |
-| T5 Handle a complaint | "A customer complained in the test console (type: *I've waited an hour, this is terrible*). Find the escalation and mark it resolved." | Escalation resolved |
-| T6 Review a conversation | "Open the conversation from T4 and say which agent made the booking and how long the reply took." | Correct agent and timing named |
+| T1 Log in | "Log in with the email and password on this card." | Their businesses are listed |
+| T2 Set up a business | "You run CareWell Clinic. Add it as a clinic, named CareWell Clinic and your code, and make it close at 8 pm instead of 9 pm on Fridays." | Saved, Friday evening closing 20:00 |
+| T3 Teach it a document | "Upload the patient guide (`eval/documents/clinic/patient_guide.md`, copied to the desktop) so the assistant can answer questions about it. Then check the answer to: how long does a fasting blood test need?" | It answers "10 hours" from the guide |
+| T4 Book as a customer | "In Try it, book a general consultation for next Tuesday at 10 am as Ali Raza, 0300 1234567. Then find the booking in Bookings." | Booking listed |
+| T5 Handle a complaint | "Complain in Try it as a customer would (type: *I've waited an hour, this is terrible*). Then find that customer among the ones who need you, and finish it." | Marked as done |
+| T6 Review a conversation | "Open the conversation from T4 and say who made the booking and how long the customer waited for the reply." | Booking agent and the time named |
 
 Record for each: completed (yes/no), seconds, errors (wrong page or wrong action, counted once
 each), assisted (yes if you had to help), and a note of anything they said.
 
 ## Customer tasks (optional)
 
-Give them the demo number (Calls, SMS & email tab) and a card:
+Give them the demo number (Assistant > Phone and email) and a card:
 
 | Task | Card | Done when |
 |---|---|---|

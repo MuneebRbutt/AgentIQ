@@ -1,13 +1,13 @@
 # ADR-0013: Dashboard design system and redesign
 
-- **Status:** Accepted
+- **Status:** Replaced by ADR-0018 (semantic tokens, §1, and the unsaved-changes guard, §6, are still in force)
 - **Date:** 2026-12-07
 - **Requirements:** FR-08-01…07, FR-08-03, FR-10-02, NFR02-01/02; amends ADR-0008 (decisions 1 and "no charts")
 
 ## Context
 
 ADR-0008 built every operator screen on the M1–M8 APIs with a handful of shared
-components. For the final demo and defence the dashboard needs to read as a finished
+components. The dashboard needs to read as a finished
 product: one consistent look in light and dark, loading, empty and error states on every
 screen, confirmations before destructive actions, and a way to *show* the multi-agent
 pipeline rather than describe it. The backend and its API contract stay as they are.

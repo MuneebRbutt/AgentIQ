@@ -17,7 +17,7 @@ URLs, and the only way to onboard a business was the command line.
 
 | Surface | URL | Who | Login |
 |---|---|---|---|
-| Landing page | `/` | Visitors, evaluators | none |
+| Landing page | `/` | Visitors | none |
 | Operator dashboard | `/app/…` | Business owners and their staff | `/login`, `POST /api/v1/auth/login` |
 | Admin console | `/admin/…` | The AgentIQ team | `/admin/login`, `POST /api/v1/admin/auth/login` |
 

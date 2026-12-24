@@ -7,37 +7,35 @@
 web
 
 ## Users
-- **Operators** (business owners and their staff at clinics, hotels and restaurants) log in to the dashboard to set up a business profile, upload knowledge documents, try the assistant in a test console, and act on what the assistant could not finish: escalations waiting for a call-back, bookings, follow-ups. They are not technical and should never have to touch Twilio or LLM keys.
-- **FYP evaluators** at the demo and defence are the primary audience of the public landing page: they need to understand the multi-agent idea, see that it really works, and know who built it.
+- **Owners and their staff** at clinics, hotels and restaurants. They are busy, often on a phone, and not technical. They log in to see who needs a call back, look at the day's bookings, and set up what the assistant knows. They never see Twilio, webhooks, mailboxes or API keys.
+- **The AgentIQ team** uses the admin console to add businesses, connect their numbers and addresses, help people who are locked out, and answer demo requests.
+- **Visitors** are owners deciding whether AgentIQ is for them. They want to know what it does for their business, see it work, and ask for a demo.
 
 ## Product Purpose
-AgentIQ is a multi-agent AI calling agent for customer support in small and medium businesses. An orchestrator splits each customer request into subtasks and hands them to specialist agents (Booking, Knowledge/RAG, Sentiment & Complaint, Follow-Up). Customers reach it by phone call, SMS, email or the dashboard's text console. Success for the FYP: a live demo that works, a dashboard a new operator can use unaided, and an evaluation against single-agent and IVR baselines.
+AgentIQ is an AI front desk. It answers calls, text messages and emails, books, changes and cancels, answers questions from the business's own information, and brings in a person when a customer is upset. Success: a customer gets what they called for without waiting, and an owner can set up and run it without help.
 
 ## Positioning
-Not one chatbot prompt: an orchestrator that plans, runs specialist agents side by side and shows every step it took (the turn trace, with measured timings per agent), configured per business through a profile instead of code.
-
-## Operating Context
-Final Year Project, BS Software Engineering, COMSATS University Islamabad, Lahore Campus. Team: Abdul Haseeb, Daoud Haroon, Muneeb Ahmed. Shown live at the FYP demo/defence on a laptop and projector; evaluators may ask about any file. The API serves the built dashboard from one image (Render deployment).
+Not one chatbot prompt. An orchestrator splits the request, specialist agents work on the parts side by side, and the owner can see how every reply was made. Everything about a business is in its profile, so a new kind of business needs no new code.
 
 ## Capabilities and Constraints
-- Stack: React 19, strict TypeScript, Vite, Tailwind v4, TanStack Query, React Router, typed `openapi-fetch` client generated from `docs/api/openapi.json`. No component or chart library; `lucide-react` icons and self-hosted Inter.
-- The backend and API contract do not change for frontend work. Analytics returns period totals, not daily series; list endpoints return no totals; there is no public sign-up (operators are created with the CLI).
-- Routing: `/` shows the landing page to visitors and the business-profiles list to logged-in operators.
-- Terminology: business profile, operator, escalation, follow-up, test console, turn trace, specialist agents.
+- Stack: React 19, strict TypeScript, Vite, Tailwind v4, TanStack Query, React Router, a typed `openapi-fetch` client generated from `docs/api/openapi.json`. Three.js on the landing page only. `lucide-react` icons, self-hosted fonts. No component or chart library.
+- One image serves the API and the built front end (ADR-0012). There is no public sign-up: the AgentIQ team adds businesses.
+- Three surfaces: `/` for visitors, `/app` for owners, `/admin` for the team (ADR-0015).
+- Words are plain: "Needs you", not "escalation"; "Documents", not "knowledge base". All words are in `src/i18n/en/`, ready for Urdu and Hindi; layouts mirror for right-to-left languages (ADR-0017).
 
 ## Brand Commitments
-Name "AgentIQ". Existing dashboard identity "Switchboard" (ADR-0013): calm neutral surfaces, signal teal as the single brand colour, status colours only for state, Inter with tabular figures, designed light and dark themes. The dashboard keeps this identity; the work levels it up rather than replacing it.
+Name "AgentIQ". White pages, near-black text, one blue. Other colours only where they say something: states, the agents, how a customer sounded. Bricolage Grotesque for headings, Plus Jakarta Sans for text, JetBrains Mono for times and codes, Instrument Serif italic for a customer's own words. Light and dark are both designed (ADR-0018).
 
 ## Evidence on Hand
-- Architecture, ADRs and diagrams in the repo (`docs/adr`, `docs/diagrams`).
-- Example profiles: hotel, restaurant, clinic (`backend/app/profiles/examples`).
-- Evaluation harness compares AgentIQ with single-agent and IVR baselines; no final published numbers are recorded in the frontend. Do not invent metrics, testimonials, customers or pricing.
+- Example businesses: hotel, restaurant, clinic (`backend/app/profiles/examples`).
+- There are no published figures, testimonials, customers or prices. Do not invent them.
 
 ## Product Principles
-1. Show the agents working; the trace is the proof.
-2. Owners act, they do not configure plumbing.
-3. Every number on screen is real data from the API, written as text beside its mark.
-4. Nothing breaks the demo: loading, empty and error states everywhere.
+1. Say what needs doing first.
+2. Show how a reply was made; that is why an owner can trust it.
+3. Every number on screen is real data, with its meaning written beside it.
+4. Motion explains something or it is not there. The public pages may impress; the dashboards inform.
+5. No button that does nothing.
 
 ## Accessibility & Inclusion
-Keyboard reachable, visible focus, reduced-motion respected, status never by colour alone (existing ADR-0013 commitments).
+WCAG AA contrast in light and dark, everything reachable by keyboard with a visible focus, main controls at least 44 px high, reduced motion respected, state never shown by colour alone, short everyday words.

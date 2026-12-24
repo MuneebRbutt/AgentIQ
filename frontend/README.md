@@ -1,9 +1,9 @@
-# AgentIQ frontend
+# AgentIQ front end
 
-Operator dashboard (React 19 + TypeScript + Vite + Tailwind). Setup and how to use it are in
-the [root README](../README.md); conventions in [CLAUDE.md](../CLAUDE.md),
-[ADR-0008](../docs/adr/0008-operator-dashboard.md) and the design system in
-[ADR-0013](../docs/adr/0013-dashboard-design-system.md).
+The public pages, the owner dashboard and the admin console (React 19, TypeScript, Vite,
+Tailwind). Setup and how to use it are in the [root README](../README.md); conventions in
+[CLAUDE.md](../CLAUDE.md); the design in [ADR-0018](../docs/adr/0018-new-dashboard-design.md)
+and [PRODUCT.md](PRODUCT.md).
 
 ```powershell
 npm ci
@@ -14,16 +14,19 @@ npm run gen:api    # after the API changes: regenerate src/api/schema.d.ts
 
 ```
 src/
-├── api/          typed client (client.ts, generated schema.d.ts), login state (auth*.ts*),
-│                 query hooks for profiles and health
+├── App.tsx       every address and the page behind it; each page is its own chunk
+├── index.css     design tokens (light and dark), fonts, motion, right-to-left exceptions
+├── api/          typed client (client.ts, generated schema.d.ts), both logins, query hooks
 ├── components/
-│   ├── ui/       design system: buttons, fields, cards, dialogs, toasts, tables... (index.ts)
-│   ├── shell/    app frame: sidebar, top bar, system status, theme and operator menus
-│   ├── charts/   hand-built SVG charts for the overview
-│   ├── trace/    the turn trace (which agents ran, what they did, how long each step took)
-│   └── editor/   the profile form
-├── lib/          plain helpers: paths, validation messages, formatting, status colours,
-│                 theme, the trace model, the unsaved-changes guard
-├── pages/        one file per screen; profile/ holds the pages of one profile
-└── test/         Vitest setup, a fake API (fakeApi.ts) and renderApp for page tests
+│   ├── ui/            buttons, fields, cards, dialogs, tables, messages (index.ts)
+│   ├── shell/         the frame of both dashboards: menu, business switcher, search
+│   ├── conversation/  mood cards, "How this reply was made", a live call, the hand-off
+│   └── bookings/      day calendar, night grid, free times
+├── i18n/en/      every word on screen, one file per area
+├── lib/          plain helpers without React pages: dates, hours, setup pages, moods, errors
+├── pages/
+│   ├── public/        landing page (3D scene in scene3d.ts), demo request, both logins
+│   ├── owner/         the daily pages; setup/ has the 12 pages of the assistant
+│   └── admin/         the admin console
+└── test/         a fake API, an example clinic and renderApp for page tests
 ```

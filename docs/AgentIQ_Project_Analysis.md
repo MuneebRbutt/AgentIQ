@@ -201,7 +201,7 @@ Key property: **every agent reads domain behaviour from the business profile**, 
 | C-10 | Session mechanism | n/a | SD-8 auth diagram: "Session Manager → Session ID"; §5.4: stateless JWT; FR-01-04 requires secure termination | JWT with server-side revocation (or short-lived access + refresh) |
 | C-11 | Redis | In tools table | Missing from Report tools table, but used in §5.4 and TC-09 | Keep Redis |
 | C-12 | Hosting | Render (table), Render/Railway (figure), CI/CD pipeline | No hosting stated | Docker Compose locally; Render as default target |
-| C-13 | Team assignment | Muneeb: RAG; Abdul: voice | Abdul: RAG + auth + dashboard; Muneeb: booking, sentiment, follow-up, voice. TC-02 author "Syeda/Team" is not a team member | Report wins; fix TC-02 author |
+| C-13 | Team assignment | Modules split one way | Modules split another way; the author named for TC-02 is not in the team | Report wins; fix the TC-02 author |
 | C-14 | Timeline | Agent dev May–Sep 2026, voice Aug–Oct 2026, orchestrator Sep–Nov 2026 | Implementation in "FYP-II months 1–6"; Report says "no working system exists yet" (Oct 2026) | Proposal schedule has slipped; see R-10 |
 | C-15 | Objective list | 7 objectives incl. "≥3 verticals + deployment guide" | O1–O7 drops the guide from objectives but keeps it as FR-10-08 | Keep FR-10-08 |
 | C-16 | Domain switching | "Switching domains requires configuration changes only with **minimal** agentic logic or backend modifications" (Phase 5) | "**without** core-agent code changes" (O2, NFR05-02) | Report's stricter rule, but see D-3 |
@@ -288,7 +288,7 @@ Key property: **every agent reads domain behaviour from the business profile**, 
 | AS-15 | Indicative NFR targets until profiling: text reply p95 ≤ 5 s, voice end-of-speech-to-first-audio p95 ≤ 3 s (stretch), retrieval ≤ 300 ms, SUS ≥ 68, task completion ≥ 70 %. |
 
 ### 2.7 Document hygiene (non-technical, for the submission)
-- Proposal plagiarism certificate names Daoud Haroon as leader but quotes registration **FA23-BSE-006** (Abdul Haseeb's). Report certificate has "[XX]%" and "[Father's Name]" unfilled.
+- The proposal's plagiarism certificate gives the leader's name with another member's registration number. Report certificate has "[XX]%" and "[Father's Name]" unfilled.
 - Proposal citation numbers don't match references (e.g. Sentence-Transformers cited as [9], which is Guo et al.; AutoGen cited for single-agent reliability claims). Proposal Gantt labels two rows "Phase 5" and the evaluation row as Phase 5 vs Phase 6 in the text.
 - Report: lists of tables/figures not generated; most Chapter 3 figures are placeholders; Twilio/Whisper/OpenAI TTS references exist but no LLM reference.
 

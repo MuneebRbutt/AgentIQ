@@ -13,7 +13,7 @@ The design behind it is in [ADR-0012](adr/0012-deployment-and-usability-study.md
 |---|---|---|
 | [GitHub](https://github.com) | Render deploys from a repository | Free |
 | [Render](https://render.com) | Runs the app, Postgres and Redis | About US$14 a month on the plans in `render.yaml` (see step 2) |
-| A language-model API key (OpenAI, Groq, xAI...) | Natural replies. Without one the assistant still books and quotes documents, but less naturally | Pay per use; a demo costs cents |
+| A language-model API key (OpenAI, Groq, xAI...) | Natural replies and bookings. Without one the assistant only quotes saved answers and documents | Pay per use; a demo costs cents |
 | [Twilio](https://www.twilio.com) (optional) | Phone calls and text messages | Trial credit, then about US$1.15 a month per US number plus usage |
 | A Gmail account (optional) | Customers' emails and email notices | Free |
 
@@ -36,7 +36,7 @@ The first build takes 5 to 10 minutes. Then create the demo business (it asks fo
 docker compose exec app python -m app.cli setup-demo --email demo@agentiq.test
 ```
 
-Open http://localhost:8000, log in, and you should see the three demo profiles. Stop it all
+Open http://localhost:8000, log in, and you should see the three demo businesses. Stop it all
 with `docker compose --profile app down`. This is exactly what Render will run.
 
 ## 2. Deploy on Render
@@ -70,8 +70,9 @@ with `docker compose --profile app down`. This is exactly what Render will run.
 ### Check it works
 
 - `https://<your address>/api/v1/health` shows `"status": "ok"` with database and Redis `ok`.
-- `https://<your address>` shows the login page. Log in with the demo email and password.
-- Open **Spice Garden > Test console**, type *Do you serve halal food?* and send. A reply means
+- `https://<your address>` shows the landing page. Choose **Log in** and use the demo email and
+  password.
+- Open **Spice Garden > Assistant > Try it**, type *Do you serve halal food?* and send. A reply means
   the assistant, database and search index all work.
 
 ## 3. Phone calls and text messages (optional)
@@ -82,8 +83,11 @@ with `docker compose --profile app down`. This is exactly what Render will run.
 2. In Render's **Environment** tab set `TWILIO_ACCOUNT_SID` and `TWILIO_AUTH_TOKEN` (Twilio
    console home page), and `TWILIO_FROM_NUMBER` (the number, e.g. `+14155550123`) so
    confirmations and reminders go out by SMS.
-3. In the dashboard open a profile, then **Calls, SMS & email**, and add the number.
-4. The same page lists three URLs. In the Twilio console open the number
+3. Create an administrator in the service's **Shell** tab:
+   `python -m app.cli create-admin --email you@x.dev --name You`. Log in at
+   `https://<your address>/admin`, open the business, then **Phone and email** for the
+   assistant, and assign the number.
+4. The same page lists three addresses. In the Twilio console open the number
    (**Phone Numbers > Manage > Active numbers**) and paste them:
    - *Voice configuration > A call comes in*: Webhook, the first URL, HTTP POST.
    - *Call status changes*: the second URL.
@@ -107,8 +111,9 @@ Customers email a Gmail mailbox; each business gets its own plus address of it.
    | `SMTP_FROM` | The Gmail address |
    | `IMAP_HOST` / `IMAP_USERNAME` / `IMAP_PASSWORD` | `imap.gmail.com` / the Gmail address / the app password |
 
-3. In the dashboard, on each profile's **Calls, SMS & email** page, add a plus address, for
-   example `agentiq.demo+clinic@gmail.com` for the clinic. The page suggests one.
+3. In the admin console, on each assistant's **Phone and email** page, assign a plus address,
+   for example `agentiq.demo+clinic@gmail.com` for the clinic. The page suggests one. (Create an
+   administrator first if you skipped step 3 of the last section.)
 4. Email that address from another account. The answer arrives within about a minute, in the
    same thread, from the business's name.
 
@@ -127,7 +132,7 @@ rebuilt from the stored documents, so nothing needs doing by hand.
 | Login says the email or password is wrong | `DEMO_*` are only used when the demo is first created. Changing them later doesn't change the password. Create another operator from the service's **Shell** tab: `python -m app.cli create-operator --tenant-id <id> --email you@x.dev --name You` (`list-tenants` shows the id) |
 | A call says "application error" or nothing | `PUBLIC_BASE_URL` is empty or wrong (the logs show `twilio_signature_rejected`), the webhook URLs weren't saved in Twilio, or the service was asleep on the free plan |
 | Calls work but texts get no answer | The Messaging webhook isn't set, the number has no SMS capability, or the sender isn't verified on a trial account |
-| Emails get no answer | `IMAP_*` or `SMTP_*` missing (the Calls, SMS & email page says "Emails aren't read yet"), the app password is wrong (logs: `email_mailbox_unavailable`), or the address isn't added to a profile (logs: `email_not_routed`) |
+| Emails get no answer | `IMAP_*` or `SMTP_*` missing (the admin console's Phone and email page says "Emails are not read yet"), the app password is wrong (logs: `email_mailbox_unavailable`), or the address isn't added to a profile (logs: `email_not_routed`) |
 | The service restarts with "out of memory" | Set `SENTIMENT_PROVIDER=lexicon` in the Environment tab, which skips the sentiment model, or move to a larger plan |
 
 The **Logs** tab shows every request and background event as one JSON line, with phone numbers

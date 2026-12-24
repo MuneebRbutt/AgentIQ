@@ -11,7 +11,7 @@ the groundwork before the redesign is cheaper than changing every screen twice.
 
 ## Decisions
 
-- **Words live in `frontend/src/i18n/en.ts`,** grouped by screen. `t('login.title')` reads
+- **Words live in `frontend/src/i18n/en/`,** one file per area. `t('login.title')` reads
   them and TypeScript checks the key. Another language is a file with the same shape and a
   line in `index.ts`. No library: we need lookups, values and plurals, and the browser's
   `Intl` already does plurals, dates and numbers.
@@ -26,7 +26,6 @@ the groundwork before the redesign is cheaper than changing every screen twice.
 
 ## Consequences
 
-- The menus, both logins, search, status words and shared messages are moved. Other pages
-  still hold their own words; each moves when it is rebuilt in the redesign.
+- Every page reads its words from there since the redesign (ADR-0018).
 - Error messages from the API are still English. They need codes the dashboard can word
   before a second language ships.

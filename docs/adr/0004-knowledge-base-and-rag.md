@@ -17,7 +17,7 @@ nothing in tests, and keep working when the language model is unavailable.
 
 ADR-0001 planned a Chroma container for M4. Instead the API uses Chroma's embedded
 `PersistentClient`, storing files under `backend/data/chroma` (`CHROMA_PATH`; git-ignored).
-For one API process at FYP scale this is simpler (nothing else to start or health-check),
+For one API process at this scale this is simpler (nothing else to start or health-check),
 and tests use an in-memory client. Chroma is still behind `ChromaVectorStore`
 (`app/knowledge/store.py`), so moving to a Chroma server for several API instances (M12)
 changes one constructor. The `reindex-knowledge` command must not run while the API is

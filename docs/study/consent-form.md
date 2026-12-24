@@ -1,8 +1,8 @@
 # Participant information and consent
 
 **Study:** Usability of AgentIQ, an AI assistant that answers calls, messages and emails for
-small businesses. Final year project, [university and department].
-**Researchers:** [team names and contact email]. **Supervisor:** [name and email].
+small businesses.
+**Run by:** [names and contact email].
 
 ## What you will do
 
@@ -17,8 +17,8 @@ in a ten-question form and answer a few questions about your experience. It take
 - Your answers to the questionnaire and interview.
 - **Only if you tick the box below:** a recording of the screen (not your face).
 
-Everything is stored under a participant code, not your name. Only the project team and
-supervisor see it, and it is deleted when the project has been marked. Results appear in the
+Everything is stored under a participant code, not your name. Only the people named
+above see it, and it is deleted when the results are written up. Results appear in the
 report only as totals and anonymous quotes.
 
 ## Please do not share real personal information
@@ -39,7 +39,7 @@ Tick each box that applies and sign below.
 
 - [ ] I have read this sheet and had the chance to ask questions.
 - [ ] I agree to take part, and understand I can stop at any time.
-- [ ] I agree that anonymous quotes from me may be used in the project report.
+- [ ] I agree that anonymous quotes from me may be used in the report.
 - [ ] I agree to the screen being recorded (optional).
 
 Participant code: ________ Signature: ____________________ Date: ________

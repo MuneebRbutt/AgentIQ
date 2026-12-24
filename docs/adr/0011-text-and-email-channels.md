@@ -43,7 +43,7 @@ media-only message is asked to type. Replies drop markdown and stay within 1,600
 
 Options considered: a provider's inbound webhook (SendGrid Inbound Parse, Mailgun Routes,
 Postmark) or reading a mailbox over IMAP. IMAP needs no public URL, domain or new account,
-works with Gmail or a university mailbox through an app password, and runs on a laptop, so it
+works with Gmail or any other mailbox through an app password, and runs on a laptop, so it
 was chosen. The cost is polling (`EMAIL_POLL_SECONDS`, 30 s) instead of instant delivery,
 acceptable for email.
 
