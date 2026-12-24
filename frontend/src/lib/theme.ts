@@ -1,50 +1,45 @@
-// Light, dark or the system setting, remembered in this browser. index.html applies the
-// saved choice before the first paint so the page never flashes the wrong theme.
+// Light or dark. The system setting decides until somebody chooses; the choice is then
+// remembered in this browser. index.html applies it before the first paint, so the page
+// never flashes the wrong one.
 import { useCallback, useEffect, useState } from 'react'
-
-export type ThemeChoice = 'light' | 'dark' | 'system'
 
 const KEY = 'agentiq.theme'
 
-export function readTheme(): ThemeChoice {
+function savedTheme(): 'light' | 'dark' | null {
   try {
     const saved = localStorage.getItem(KEY)
-    return saved === 'light' || saved === 'dark' ? saved : 'system'
+    return saved === 'light' || saved === 'dark' ? saved : null
   } catch {
-    return 'system'
+    return null
   }
 }
 
-function prefersDark(): boolean {
-  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches
-}
-
-export function applyTheme(choice: ThemeChoice): void {
-  const dark = choice === 'dark' || (choice === 'system' && prefersDark())
-  document.documentElement.classList.toggle('dark', dark)
-}
+const system = () => (typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : null)
 
 export function useTheme() {
-  const [choice, setChoice] = useState<ThemeChoice>(readTheme)
+  const [dark, show] = useState(() => (savedTheme() ?? (system()?.matches ? 'dark' : 'light')) === 'dark')
 
   useEffect(() => {
-    applyTheme(choice)
-    if (choice !== 'system' || typeof window.matchMedia !== 'function') return
-    const query = window.matchMedia('(prefers-color-scheme: dark)')
-    const onChange = () => applyTheme('system')
+    document.documentElement.classList.toggle('dark', dark)
+  }, [dark])
+
+  // Follow the system while nobody has chosen here.
+  useEffect(() => {
+    const query = system()
+    if (!query) return
+    const onChange = () => savedTheme() === null && show(query.matches)
     query.addEventListener('change', onChange)
     return () => query.removeEventListener('change', onChange)
-  }, [choice])
+  }, [])
 
-  const choose = useCallback((next: ThemeChoice) => {
+  const setDark = useCallback((next: boolean) => {
     try {
-      if (next === 'system') localStorage.removeItem(KEY)
-      else localStorage.setItem(KEY, next)
+      localStorage.setItem(KEY, next ? 'dark' : 'light')
     } catch {
       // Storage blocked: the choice lasts until the page reloads.
     }
-    setChoice(next)
+    show(next)
   }, [])
 
-  return { choice, choose }
+  return { dark, setDark }
 }

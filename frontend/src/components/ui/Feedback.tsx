@@ -9,10 +9,10 @@ import { cx } from './styles'
 type NoticeTone = 'bad' | 'info' | 'good' | 'warn'
 
 const NOTICE: Record<NoticeTone, { box: string; icon: ReactNode }> = {
-  bad: { box: 'border-bad/25 bg-bad-soft text-ink', icon: <TriangleAlert aria-hidden className="size-4 text-bad" /> },
-  warn: { box: 'border-warn/25 bg-warn-soft text-ink', icon: <TriangleAlert aria-hidden className="size-4 text-warn" /> },
-  info: { box: 'border-info/25 bg-info-soft text-ink', icon: <Info aria-hidden className="size-4 text-info" /> },
-  good: { box: 'border-good/25 bg-good-soft text-ink', icon: <CircleCheck aria-hidden className="size-4 text-good" /> },
+  bad: { box: 'border-bad-line bg-bad-soft text-ink', icon: <TriangleAlert aria-hidden className="size-4 text-bad" /> },
+  warn: { box: 'border-warn-line bg-warn-soft text-ink', icon: <TriangleAlert aria-hidden className="size-4 text-warn" /> },
+  info: { box: 'border-line bg-brand-soft text-ink', icon: <Info aria-hidden className="size-4 text-link" /> },
+  good: { box: 'border-good-line bg-good-soft text-ink', icon: <CircleCheck aria-hidden className="size-4 text-good" /> },
 }
 
 /** An inline message. Problems are announced as alerts; the rest politely. */
@@ -31,10 +31,10 @@ export function Notice({
 }) {
   const { box, icon } = NOTICE[tone]
   return (
-    <div role={tone === 'bad' ? 'alert' : 'status'} className={cx('flex gap-2.5 rounded-lg border px-3.5 py-2.5 text-[13px]', box, className)}>
-      <span className="mt-px shrink-0">{icon}</span>
+    <div role={tone === 'bad' ? 'alert' : 'status'} className={cx('flex gap-3 rounded-2xl border px-4 py-3 text-sm', box, className)}>
+      <span className="mt-0.5 shrink-0">{icon}</span>
       <div className="min-w-0 flex-1">
-        {title && <p className="font-medium">{title}</p>}
+        {title && <p className="font-bold">{title}</p>}
         {children && <div className={title ? 'mt-0.5 text-ink-2' : ''}>{children}</div>}
       </div>
       {action && <div className="shrink-0 self-center">{action}</div>}
@@ -78,19 +78,19 @@ export function EmptyState({
   return (
     <div className={cx('flex flex-col items-center text-center', compact ? 'px-4 py-8' : 'px-6 py-14')}>
       {icon && (
-        <div className="mb-3 grid size-11 place-items-center rounded-xl border border-line bg-surface-2 text-ink-3 [&>svg]:size-5">
+        <div className="mb-4 grid size-14 place-items-center rounded-full bg-surface-3 text-ink-2 [&>svg]:size-6">
           {icon}
         </div>
       )}
-      <p className="text-sm font-medium text-ink">{title}</p>
-      {children && <div className="mt-1 max-w-sm text-[13px] text-ink-3">{children}</div>}
+      <p className="font-display text-lg font-bold">{title}</p>
+      {children && <div className="mt-1 max-w-sm text-sm text-ink-2">{children}</div>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   )
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <span aria-hidden className={cx('block animate-shimmer rounded-md bg-surface-3', className)} />
+  return <span aria-hidden className={cx('block animate-shimmer rounded-lg bg-surface-3', className)} />
 }
 
 /** Placeholder rows while a list or table loads. */

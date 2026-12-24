@@ -2,6 +2,7 @@
 // backend change that breaks the dashboard fails `npm run typecheck` (CLAUDE.md §4).
 import createClient, { type Middleware } from 'openapi-fetch'
 
+import { t } from '../i18n'
 import type { components, paths } from './schema'
 
 export type Schemas = components['schemas']
@@ -85,9 +86,9 @@ function toApiError(response: Response, body: unknown): ApiError {
 }
 
 function fallbackMessage(status: number): string {
-  if (status === 0) return 'The AgentIQ server could not be reached. Is the API running?'
-  if (status >= 500) return 'Something went wrong on the server. Please try again.'
-  return `The request failed (HTTP ${status}).`
+  if (status === 0) return t('common.serverUnreachable')
+  if (status >= 500) return t('common.serverError')
+  return t('common.requestFailed', { status })
 }
 
 type Result<T> = { data?: T; error?: unknown; response: Response }

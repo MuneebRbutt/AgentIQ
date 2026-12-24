@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { LANGUAGES, startLanguage, t, tn } from '.'
+import { LANGUAGES, startLanguage, t } from '.'
 import { customerLabel, summaryLine } from '../lib/conversations'
 import { labelFor } from '../lib/status'
 
@@ -17,10 +17,8 @@ function placeholders(node: object, path = ''): Record<string, string> {
 
 describe('screen texts', () => {
   it('fills in values and picks the right plural', () => {
-    expect(t('palette.nothing', { query: 'salt' })).toBe('Nothing matches “salt”.')
-    expect(tn('profiles.lines', 1)).toBe('1 business line')
-    expect(tn('profiles.lines', 3)).toBe('3 business lines')
-    expect(labelFor('needs_confirmation')).toBe('Awaiting yes')
+    expect(t('common.removeItem', { name: 'Dr. Ayesha' })).toBe('Remove Dr. Ayesha')
+    expect(labelFor('handed_off')).toBe('Needs you')
     expect(labelFor('some_new_status')).toBe('Some new status')
   })
 

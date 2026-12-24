@@ -61,7 +61,7 @@ export function Popover({
         <div
           id={id}
           className={cx(
-            'absolute top-full z-40 mt-2 min-w-56 animate-pop-in rounded-xl border border-line bg-surface p-1.5 shadow-pop',
+            'absolute top-full z-40 mt-2 min-w-56 animate-pop-in rounded-2xl border border-line bg-surface p-2 shadow-pop',
             align === 'end' ? 'inset-e-0' : 'inset-s-0',
             className,
           )}

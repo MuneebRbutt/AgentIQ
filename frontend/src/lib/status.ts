@@ -1,20 +1,27 @@
 import { lookup, t } from '../i18n'
 import { humanize } from './format'
 
-export type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'info' | 'brand'
+export type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'brand'
 
-const GOOD = ['sent', 'confirmed', 'resolved', 'closed', 'completed', 'positive', 'answered', 'booked', 'ok']
-const INFO = ['pending', 'acknowledged', 'logged', 'open', 'needs_info', 'needs_confirmation']
-const BAD = ['failed', 'handed_off', 'handoff', 'negative', 'rejected', 'unavailable', 'degraded']
-const WARN = ['cancelled', 'no_answer', 'clarify', 'needs_review']
+const TONES: Record<string, Tone> = {
+  sent: 'good',
+  confirmed: 'good',
+  resolved: 'good',
+  completed: 'good',
+  handled: 'good',
+  pending: 'brand',
+  open: 'brand',
+  acknowledged: 'brand',
+  handed_off: 'warn',
+  new: 'warn',
+  logged: 'warn',
+  needs_review: 'warn',
+  failed: 'bad',
+}
 
 /** Status words used across the API, mapped to a colour. */
 export function toneFor(status: string): Tone {
-  if (GOOD.includes(status)) return 'good'
-  if (INFO.includes(status)) return 'info'
-  if (BAD.includes(status)) return 'bad'
-  if (WARN.includes(status)) return 'warn'
-  return 'neutral'
+  return TONES[status] ?? 'neutral'
 }
 
 /** The word for a status from the API; one we have no word for is made readable. */

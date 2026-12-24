@@ -1,6 +1,7 @@
 import { Check, Copy } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
+import { t } from '../../i18n'
 import { useToast } from './toast-context'
 import { cx } from './styles'
 
@@ -20,28 +21,28 @@ export function CopyField({ label, value, className }: { label: string; value: s
       await navigator.clipboard.writeText(value)
       setCopied(true)
     } catch {
-      toast.error("Couldn't copy", 'Select the text and copy it yourself.')
+      toast.error(t('common.copyFailed'), t('common.copyFailedDetail'))
     }
   }
 
   return (
     <div className={className}>
-      <p className="mb-1.5 text-[13px] font-medium text-ink">{label}</p>
-      <div className="flex items-stretch overflow-hidden rounded-lg border border-line bg-surface-2">
+      <p className="mb-1.5 text-sm font-semibold">{label}</p>
+      <div className="flex items-stretch overflow-hidden rounded-xl border border-line bg-surface-2">
         <code className="min-w-0 flex-1 truncate px-3 py-2 font-mono text-xs leading-5 text-ink-2" title={value}>
           {value}
         </code>
         <button
           type="button"
           onClick={() => void copy()}
-          aria-label={`Copy ${label}`}
+          aria-label={t('common.copyLabel', { label })}
           className={cx(
             'flex items-center gap-1.5 border-s border-line px-3 text-xs font-medium transition-colors',
             copied ? 'bg-good-soft text-good' : 'bg-surface text-ink-2 hover:text-ink',
           )}
         >
           {copied ? <Check aria-hidden className="size-3.5" /> : <Copy aria-hidden className="size-3.5" />}
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? t('common.copied') : t('common.copy')}
         </button>
       </div>
     </div>

@@ -1,0 +1,146 @@
+/* Movement of the landing page only. index.css stops all of it for people who asked their
+   device for less motion. */
+.landing-cta {
+  transition:
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.25s;
+}
+.landing-cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px rgb(29 85 224 / 0.35);
+}
+.landing-tile {
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.35s;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .landing-tile:hover {
+    transform: perspective(900px) rotateX(2deg) rotateY(-2.5deg) translateY(-6px);
+    box-shadow: 0 30px 60px rgb(16 24 40 / 0.14);
+  }
+}
+.landing-marquee {
+  animation: landing-marquee 40s linear infinite;
+}
+.landing-marquee:hover {
+  animation-play-state: paused;
+}
+[dir='rtl'] .landing-marquee {
+  animation-direction: reverse;
+  translate: 50% 0;
+}
+.landing-pick {
+  animation: landing-pick 5s ease-in-out infinite;
+}
+.landing-scan {
+  animation: landing-scan 3.6s ease-in-out infinite;
+}
+.landing-ping {
+  animation: landing-ping 2s ease-out infinite;
+}
+.landing-toast {
+  animation: landing-toast 6s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+.landing-letter {
+  animation: landing-letter 3.2s ease-in-out infinite;
+}
+.landing-flow {
+  stroke-dasharray: 6 10;
+  animation: landing-flow 1.2s linear infinite;
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .landing-reveal {
+      animation: landing-reveal both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+@keyframes landing-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes landing-pick {
+  0%,
+  25% {
+    background: #fff;
+    color: #101828;
+  }
+  45%,
+  90% {
+    background: #101828;
+    color: #fff;
+    transform: scale(1.08);
+  }
+  100% {
+    background: #fff;
+    color: #101828;
+  }
+}
+@keyframes landing-scan {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(96px);
+  }
+}
+@keyframes landing-ping {
+  from {
+    box-shadow: 0 0 0 0 rgb(217 45 32 / 0.45);
+  }
+  to {
+    box-shadow: 0 0 0 14px rgb(217 45 32 / 0);
+  }
+}
+@keyframes landing-toast {
+  0%,
+  100% {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+  12%,
+  88% {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes landing-letter {
+  0%,
+  20%,
+  100% {
+    transform: translateY(12px);
+  }
+  45%,
+  80% {
+    transform: none;
+  }
+}
+@keyframes landing-flow {
+  to {
+    stroke-dashoffset: -32;
+  }
+}
+@keyframes landing-reveal {
+  from {
+    translate: 0 40px;
+  }
+}
+/* With motion off these must rest in their finished state. */
+@media (prefers-reduced-motion: reduce) {
+  .landing-marquee,
+  .landing-toast,
+  .landing-letter,
+  .landing-scan,
+  .landing-pick {
+    animation: none !important;
+  }
+  .landing-pick {
+    background: #101828;
+    color: #fff;
+  }
+}

@@ -2,7 +2,7 @@
 
 Run from backend/ with the venv active:
 
-    python -m app.cli create-admin --email team@agentiq.test --name "Abdul Haseeb"   # admin console
+    python -m app.cli create-admin --email team@agentiq.test --name "Sara Khan"   # admin console
     python -m app.cli create-operator --business "Grand Hotel" --email sara@grand.test --name "Sara"
     python -m app.cli create-operator --tenant-id <uuid> --email staff@grand.test --name "Ali Raza"
     python -m app.cli list-tenants

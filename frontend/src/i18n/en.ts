@@ -1,187 +1,38 @@
-// Every word the screens show, in English. To add a language, translate this file into
-// ur.ts / hi.ts (the types make sure nothing is missing) and add a line in index.ts.
+// Every word the screens show, in English, one file per area in `en/`. To add a language,
+// translate the folder and add a line in index.ts; the types make sure nothing is missing.
 //
 // {name} is replaced by a value: keep it, and move it to where the sentence needs it.
 // A pair of `one` / `other` is chosen by the number ({count}).
-//
-// Screens not moved here yet still have their words in the page itself; move them as each
-// page is rebuilt.
+import { admin } from './en/admin'
+import { bookings } from './en/bookings'
+import { account, channels, common, mood, nav, notFound, status } from './en/common'
+import { conversations } from './en/conversations'
+import { followUps } from './en/follow-ups'
+import { businesses, home, search } from './en/home'
+import { demo, landing, login } from './en/public'
+import { setup } from './en/setup'
 
-export type Plural = { one: string; other: string }
+export type { Plural } from './en/plural'
 
 export const en = {
-  common: {
-    loading: 'Loading…',
-    loadingPage: 'Loading the page…',
-    tryAgain: 'Try again',
-    loadFailed: "This couldn't be loaded",
-    somethingWrong: 'Something went wrong. Please try again.',
-    justNow: 'just now',
-    none: '—',
-  },
-  account: {
-    yours: 'Your account',
-    menu: 'Account',
-    logIn: 'Log in',
-    loggingIn: 'Logging in…',
-    logOut: 'Log out',
-    checking: 'Checking your login…',
-    email: 'Email',
-    password: 'Password',
-    showPassword: 'Show password',
-    hidePassword: 'Hide password',
-    emailMissing: 'Enter the email your administrator registered.',
-    emailInvalid: 'Enter an email address like name@business.com.',
-    passwordMissing: 'Enter your password.',
-    bothMissing: 'Enter your email and password.',
-  },
-  login: {
-    home: 'AgentIQ home',
-    title: 'Log in to your dashboard',
-    subtitle: 'Manage your assistant, read conversations and follow up with customers.',
-    emailExample: 'you@business.com',
-    noAccount: 'No account yet? The AgentIQ team sets up your business and sends you a login.',
-    tagline: 'Customer support for hotels, restaurants and clinics.',
-  },
-  admin: {
-    console: 'Admin console',
-    nav: 'Admin',
-    overview: 'Overview',
-    businesses: 'Businesses',
-    loginTitle: 'AgentIQ team login',
-    loginSubtitle: 'Onboard businesses, assign phone numbers and watch the platform.',
-    accountsCreatedWith: 'Accounts are created with',
-  },
-  nav: {
-    skip: 'Skip to content',
-    openMenu: 'Open menu',
-    breadcrumb: 'Breadcrumb',
-    main: 'Main',
-    profilePages: 'Profile pages',
-    dashboard: 'Operator dashboard',
-    shortcuts: 'Shortcuts',
-    openCount: 'open',
-    groups: { monitor: 'Monitor', operate: 'Operate', configure: 'Configure', workspace: 'Workspace' },
-    pages: {
-      overview: 'Overview',
-      conversations: 'Conversations',
-      escalations: 'Escalations',
-      bookings: 'Bookings',
-      followUps: 'Follow-ups',
-      console: 'Test console',
-      settings: 'Settings',
-      knowledge: 'Knowledge',
-      channels: 'Calls, SMS & email',
-    },
-    hints: {
-      overview: 'How the assistant is doing',
-      conversations: 'Every conversation with its trace',
-      escalations: 'Customers waiting for a person',
-      bookings: 'Bookings made by the assistant or your team',
-      followUps: 'Confirmations, reminders, feedback',
-      console: 'Talk to the assistant yourself',
-      settings: 'Services, hours, rules',
-      knowledge: 'Documents the assistant answers from',
-      channels: 'Numbers and addresses',
-    },
-  },
-  profiles: {
-    title: 'Profiles',
-    all: 'All profiles',
-    new: 'New profile',
-    newHint: 'Start from an example or a blank form',
-    business: 'Business profiles',
-    switch: 'Switch business profile',
-    lines: { one: '{count} business line', other: '{count} business lines' } as Plural,
-    this: 'This profile',
-  },
-  palette: {
-    button: 'Search and jump (Ctrl+K)',
-    jumpTo: 'Jump to…',
-    title: 'Command palette',
-    placeholder: 'Jump to a page, a profile or an action…',
-    commands: 'Commands',
-    nothing: 'Nothing matches “{query}”.',
-    preferences: 'Preferences',
-  },
-  theme: {
-    title: 'Theme',
-    current: 'Theme: {choice}',
-    light: 'Light',
-    dark: 'Dark',
-    system: 'Match system',
-    lightTheme: 'Light theme',
-    darkTheme: 'Dark theme',
-    systemTheme: 'Match system theme',
-  },
-  shortcuts: {
-    title: 'Keyboard shortcuts',
-    description: 'Jump around without the mouse. Shortcuts pause while you type in a field.',
-    then: 'then',
-    openPalette: 'Open the command palette',
-    showList: 'Show this list',
-  },
-  health: {
-    label: 'System status: {summary}',
-    title: 'System status',
-    services: 'Service status',
-    checking: 'Checking services',
-    unreachable: 'API unreachable',
-    normal: 'All systems normal',
-    degraded: 'Service degraded',
-    checkNow: 'Check now',
-    unreachableDetail: "The AgentIQ API can't be reached: {error}. Is the backend running?",
-    checkedAt: 'Checked at {time}',
-  },
-  notFound: {
-    title: "This page doesn't exist",
-    detail: 'The link may be old, or the profile was deleted.',
-    action: 'Go to your profiles',
-  },
-  channels: { text: 'Chat', sms: 'SMS', voice: 'Phone call', email: 'Email' },
-  // The API's status words, as people say them.
-  status: {
-    pending: 'Scheduled',
-    sent: 'Sent',
-    failed: 'Failed',
-    logged: 'Logged',
-    open: 'Open',
-    closed: 'Closed',
-    handed_off: 'Handed off',
-    handoff: 'Handed off',
-    acknowledged: 'Acknowledged',
-    resolved: 'Resolved',
-    confirmed: 'Confirmed',
-    cancelled: 'Cancelled',
-    completed: 'Completed',
-    answered: 'Answered',
-    clarify: 'Clarify',
-    needs_info: 'Needs info',
-    needs_confirmation: 'Awaiting yes',
-    needs_review: 'Needs review',
-    no_answer: 'No answer',
-    rejected: 'Rejected',
-    unavailable: 'Down',
-    degraded: 'Degraded',
-    checking: 'Checking',
-    ok: 'Healthy',
-    positive: 'Positive',
-    neutral: 'Neutral',
-    negative: 'Negative',
-    follow_up: 'Follow-up',
-  },
-  conversations: {
-    unknownCustomer: 'Unknown customer',
-    // One line saying what a conversation was about. {when} is a day and time.
-    summary: {
-      booked: 'Booked {when}',
-      changed: 'Moved to {when}',
-      cancelled: 'Cancelled {when}',
-      askedBooking: 'Asked about a booking',
-      asked: 'Asked “{question}”',
-      message: 'Said “{question}”',
-    },
-  },
+  common,
+  account,
+  nav,
+  mood,
+  channels,
+  status,
+  notFound,
+  landing,
+  login,
+  demo,
+  home,
+  businesses,
+  search,
+  conversations,
+  bookings,
+  followUps,
+  setup,
+  admin,
 }
 
 export type Texts = typeof en

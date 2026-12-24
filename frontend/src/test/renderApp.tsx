@@ -21,7 +21,7 @@ export const OPERATOR = {
 export const ADMIN = {
   id: 'admin-1',
   email: 'team@agentiq.test',
-  full_name: 'Abdul Haseeb',
+  full_name: 'Nadia Rehman',
   last_login_at: null,
 }
 

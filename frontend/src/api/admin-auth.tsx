@@ -2,11 +2,10 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 
+import { t } from '../i18n'
 import { AdminAuthContext, type Admin } from './admin-auth-context'
 import { adminApi, adminTokenStore, onAdminSessionEnded } from './admin-client'
 import { unwrap } from './client'
-
-const SESSION_ENDED = 'Your session has ended. Please log in again.'
 
 /** The administrator's login for the admin console (ADR-0015). */
 export function AdminAuthProvider({ children }: { children: ReactNode }) {
@@ -31,7 +30,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     () =>
       onAdminSessionEnded(() => {
         setAdmin(null)
-        setNotice(SESSION_ENDED)
+        setNotice(t('account.sessionEnded'))
         queryClient.removeQueries({ queryKey: ['admin'] })
       }),
     [queryClient],

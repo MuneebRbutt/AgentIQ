@@ -2,10 +2,9 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 
+import { t } from '../i18n'
 import { AuthContext, type Operator } from './auth-context'
 import { api, onSessionEnded, tokenStore, unwrap } from './client'
-
-const SESSION_ENDED = 'Your session has ended. Please log in again.'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
@@ -30,7 +29,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () =>
       onSessionEnded(() => {
         setOperator(null)
-        setNotice(SESSION_ENDED)
+        setNotice(t('account.sessionEnded'))
         queryClient.clear()
       }),
     [queryClient],

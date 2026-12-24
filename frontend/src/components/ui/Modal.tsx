@@ -3,6 +3,7 @@ import { useEffect, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
+import { t } from '../../i18n'
 import { Button, IconButton } from './Button'
 import { cx } from './styles'
 
@@ -72,7 +73,7 @@ export function Modal({ open, onClose, title, description, footer, children, siz
   if (!open) return null
   return createPortal(
     <div className="fixed inset-0 z-50 grid place-items-center p-4">
-      <div aria-hidden className="absolute inset-0 animate-fade-in bg-[#0b0e13]/45 backdrop-blur-[2px]" onClick={onClose} />
+      <div aria-hidden className="absolute inset-0 animate-fade-in bg-[#0b1020]/50" onClick={onClose} />
       <div
         ref={panel}
         role="dialog"
@@ -80,27 +81,27 @@ export function Modal({ open, onClose, title, description, footer, children, siz
         aria-labelledby={`${id}-title`}
         aria-describedby={description ? `${id}-desc` : undefined}
         className={cx(
-          'relative w-full animate-pop-in rounded-2xl border border-line bg-surface shadow-pop',
+          'relative w-full animate-pop-in rounded-3xl border border-line bg-surface shadow-pop',
           size === 'sm' ? 'max-w-md' : 'max-w-xl',
         )}
       >
         <div className="flex items-start justify-between gap-3 px-6 pt-5">
           <div>
-            <h2 id={`${id}-title`} className="text-base font-semibold text-ink">
+            <h2 id={`${id}-title`} className="text-xl">
               {title}
             </h2>
             {description && (
-              <p id={`${id}-desc`} className="mt-1 text-[13px] text-ink-2">
+              <p id={`${id}-desc`} className="mt-1 text-sm text-ink-2">
                 {description}
               </p>
             )}
           </div>
-          <IconButton label="Close" size="sm" onClick={onClose} className="-me-2 -mt-1">
+          <IconButton variant="ghost" label={t('common.close')} size="sm" onClick={onClose} className="-me-2 -mt-1">
             <X aria-hidden className="size-4" />
           </IconButton>
         </div>
         {children && <div className="px-6 pt-4">{children}</div>}
-        {footer && <div className="mt-5 flex justify-end gap-2 rounded-b-2xl border-t border-line bg-surface-2/60 px-6 py-3.5">{footer}</div>}
+        {footer && <div className="mt-6 flex flex-wrap justify-end gap-2 px-6 pb-6">{footer}</div>}
         {!footer && <div className="pb-6" />}
       </div>
     </div>,
@@ -114,7 +115,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
-  cancelLabel = 'Keep it',
+  cancelLabel = t('common.keepIt'),
   tone = 'danger',
   busy = false,
   onConfirm,
@@ -158,7 +159,7 @@ export function Drawer({ open, onClose, title, description, footer, children }: 
   if (!open) return null
   return createPortal(
     <div className="fixed inset-0 z-50">
-      <div aria-hidden className="absolute inset-0 animate-fade-in bg-[#0b0e13]/35" onClick={onClose} />
+      <div aria-hidden className="absolute inset-0 animate-fade-in bg-[#0b1020]/45" onClick={onClose} />
       <div
         ref={panel}
         role="dialog"
@@ -168,12 +169,12 @@ export function Drawer({ open, onClose, title, description, footer, children }: 
       >
         <div className="flex items-start justify-between gap-3 border-b border-line px-6 py-4">
           <div>
-            <h2 id={`${id}-title`} className="text-base font-semibold text-ink">
+            <h2 id={`${id}-title`} className="text-xl">
               {title}
             </h2>
-            {description && <p className="mt-0.5 text-[13px] text-ink-3">{description}</p>}
+            {description && <p className="mt-0.5 text-sm text-ink-2">{description}</p>}
           </div>
-          <IconButton label="Close" size="sm" onClick={onClose} className="-me-2">
+          <IconButton variant="ghost" label={t('common.close')} size="sm" onClick={onClose} className="-me-2">
             <X aria-hidden className="size-4" />
           </IconButton>
         </div>
