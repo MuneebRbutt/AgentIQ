@@ -4,6 +4,7 @@ import { useSessionsQuery } from '../../api/operations'
 import { useChannelsQuery, useTemplateQuery } from '../../api/profiles'
 import { Button, ButtonLink, PageHeader, cx } from '../../components/ui'
 import { t, tn } from '../../i18n'
+import { isAnswering } from '../../lib/channels'
 import { at } from '../../lib/nav'
 import { sameAs } from '../../lib/templates'
 import { useProfile } from './profile-context'
@@ -40,7 +41,7 @@ export function FirstSteps() {
     { id: 'bookable', ...own('bookable', 'resources'), to: 'setup/bookable' },
     { id: 'hours', ...own('hours', 'opening_hours'), to: 'setup/hours' },
     { id: 'try', done: !!chats.data?.length, to: 'setup/try' },
-    { id: 'phone', done: !!channels.data?.phone_numbers.length, to: 'setup/channels' },
+    { id: 'phone', done: isAnswering(channels.data), to: 'setup/channels' },
   ]
   const left = steps.filter((step) => !step.done).length
   const percent = ((steps.length - left) / steps.length) * 100

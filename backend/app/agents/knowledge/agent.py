@@ -51,9 +51,14 @@ class Retriever(Protocol):
 
 
 class KnowledgeAgent:
-    def __init__(self, knowledge: Retriever, llm: LLMClient | None) -> None:
+    def __init__(
+        self, knowledge: Retriever, llm: LLMClient | None, *, show_passages: bool = False
+    ) -> None:
+        """`show_passages` adds the text of the passages and which one the answer came from,
+        for an operator checking an answer; a stored conversation doesn't need them."""
         self._knowledge = knowledge
         self._llm = llm
+        self._show_passages = show_passages
 
     async def run(self, context: AgentContext, task: KnowledgeSubtask) -> AgentResult:
         if context.profile.tenant_id != context.tenant_id:  # never cross tenants (NFR03-02)
@@ -79,13 +84,14 @@ class KnowledgeAgent:
             return self._no_answer(passages)
         return self._answer(quote, "extractive", passages)
 
-    @staticmethod
-    def _answer(answer: str, mode: str, passages: list[Passage]) -> AgentResult:
+    def _answer(self, answer: str, mode: str, passages: list[Passage]) -> AgentResult:
+        data: dict[str, Any] = {"mode": mode, "sources": _sources(passages)}
+        if self._show_passages:
+            for source, passage in zip(data["sources"], passages, strict=True):
+                source["text"] = passage.text
+            data["used"] = closest_passage(answer, passages)
         return AgentResult(
-            agent=AGENT_NAME,
-            status=AgentStatus.COMPLETED,
-            message=answer,
-            data={"mode": mode, "sources": _sources(passages)},
+            agent=AGENT_NAME, status=AgentStatus.COMPLETED, message=answer, data=data
         )
 
     @staticmethod
@@ -134,6 +140,14 @@ def extract_answer(question: str, passages: list[Passage]) -> str | None:
     ranked = sorted(range(len(sentences)), key=lambda i: (-overlaps[i], i))
     chosen = sorted(i for i in ranked[:EXTRACT_SENTENCES] if overlaps[i])
     return " ".join(sentences[i] for i in chosen)
+
+
+def closest_passage(answer: str, passages: list[Passage]) -> int:
+    """The passage an answer most likely came from: the one that shares the most words with
+    it. The better match wins a tie, because passages come best first."""
+    words = set(content_words(answer))
+    shared = [len(words & set(content_words(passage.text))) for passage in passages]
+    return shared.index(max(shared))
 
 
 def _quotable(text: str, wanted: set[str]) -> tuple[list[str], list[int]]:

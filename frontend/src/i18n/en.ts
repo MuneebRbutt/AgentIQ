@@ -12,7 +12,7 @@ import { followUps } from './en/follow-ups'
 import { home, reasons } from './en/home'
 import { demo, landing, login } from './en/public'
 import { search } from './en/search'
-import { setup } from './en/setup'
+import { errors, setup, time } from './en/setup'
 
 export type { Plural } from './en/plural'
 
@@ -37,6 +37,8 @@ export const en = {
   bookings,
   followUps,
   setup,
+  time,
+  errors,
   admin,
 }
 

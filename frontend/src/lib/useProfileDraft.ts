@@ -1,52 +1,133 @@
-// The profile being edited, checked against the API as the operator types, so problems
-// show up where they are before saving (FR-08-05). The server's check is the only one:
-// the dashboard never re-implements the profile rules.
-import { useCallback, useEffect, useRef, useState } from 'react'
+// The part of a profile that is being edited. The server's check is the only one: the
+// dashboard never re-implements the profile rules (FR-08-05).
+import { useQueryClient } from '@tanstack/react-query'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { api, unwrap, type FieldError } from '../api/client'
+import { ApiError, api, unwrap, type FieldError, type Schemas } from '../api/client'
+import type { Profile } from '../api/profiles'
+import { t } from '../i18n'
+import type { Config } from './catalog'
 import { toErrorMap, type ErrorMap } from './errors'
-import { setIn, type Path } from './paths'
+import { nameNewItems } from './new-items'
+import { pathKey, setIn, type Path } from './paths'
+import { errorText } from './status'
 
 const CHECK_DELAY_MS = 500
+// An empty field is not a mistake while somebody is still filling the page in.
+const EMPTY = new Set(['missing', 'string_too_short'])
 
-export async function validateProfile(draft: unknown): Promise<FieldError[]> {
-  const report = await unwrap(
-    api.POST('/api/v1/profiles/validate', { body: draft as Record<string, unknown> }),
-  )
-  return report.valid ? [] : (report.errors as FieldError[])
+type Input = Schemas['BusinessProfileConfig-Input']
+
+export type ProfileDraft = {
+  draft: Config
+  /** What the assistant uses now. */
+  saved: Config
+  dirty: boolean
+  saving: boolean
+  /** Saved a moment ago, and nothing changed since. */
+  justSaved: boolean
+  errors: ErrorMap
+  /** Why the last save did not happen. */
+  problem: string | null
+  /** Someone else saved while this page was being edited. */
+  conflict: boolean
+  set: (path: Path, value: unknown) => void
+  errorsAt: (path: Path) => string[]
+  save: () => Promise<void>
+  undo: () => void
+  /** Drop the changes made here and take the version somebody else saved. */
+  takeTheirs: () => Promise<void>
 }
 
-export function useProfileDraft(initial: unknown) {
-  const [draft, setDraft] = useState<unknown>(initial)
-  const [errors, setErrors] = useState<ErrorMap>(new Map())
-  const [dirty, setDirty] = useState(false)
-  const [checked, setChecked] = useState(false)
-  const latest = useRef(0)
+export function useProfileDraft(profile: Profile): ProfileDraft {
+  const queryClient = useQueryClient()
+  // `base` is the version these edits started from: a save over a newer one is refused.
+  const [base, setBase] = useState({ version: profile.version, config: profile.config })
+  const [draft, setDraft] = useState<Config>(profile.config)
+  const [found, setFound] = useState<FieldError[]>([])
+  const [tried, setTried] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [justSaved, setJustSaved] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+  const [conflict, setConflict] = useState(false)
+  const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(base.config), [draft, base])
 
-  const check = useCallback(async (value: unknown): Promise<boolean> => {
-    const ticket = ++latest.current
-    const found = await validateProfile(value)
-    // Answers can arrive out of order; only the newest one counts.
-    if (ticket === latest.current) {
-      setErrors(toErrorMap(found))
-      setChecked(true)
-    }
-    return found.length === 0
-  }, [])
+  function start(next: Profile) {
+    setBase({ version: next.version, config: next.config })
+    setDraft(next.config)
+    setFound([])
+    setTried(false)
+    setProblem(null)
+    setConflict(false)
+  }
+  // A newer version arrived and nothing would be lost: show it.
+  if (profile.version !== base.version && !dirty && !saving) start(profile)
 
-  // Re-check a while after the last change, once the operator has started editing.
+  // Check a moment after the last change, so mistakes show before saving.
   useEffect(() => {
     if (!dirty) return
+    let stale = false
     const timer = setTimeout(() => {
-      check(draft).catch(() => undefined)
+      unwrap(api.POST('/api/v1/profiles/validate', { body: nameNewItems(draft) }))
+        .then((report) => !stale && setFound(report.valid ? [] : (report.errors as FieldError[])))
+        .catch(() => undefined) // Saving checks again, and says what is wrong.
     }, CHECK_DELAY_MS)
-    return () => clearTimeout(timer)
-  }, [draft, dirty, check])
+    return () => {
+      stale = true
+      clearTimeout(timer)
+    }
+  }, [draft, dirty])
 
-  const setValue = useCallback((path: Path, value: unknown) => {
-    setDraft((current: unknown) => setIn(current, path, value))
-    setDirty(true)
+  const errors = useMemo(() => toErrorMap(dirty ? found.filter((error) => tried || !EMPTY.has(error.type)) : []), [dirty, found, tried])
+  const errorsAt = useCallback((path: Path) => errors.get(pathKey(path)) ?? [], [errors])
+
+  const set = useCallback((path: Path, value: unknown) => {
+    setDraft((current) => setIn(current, path, value))
+    setJustSaved(false)
+    setProblem(null)
   }, [])
 
-  return { draft, errors, dirty, checked, setValue, setErrors, check, setDirty }
+  function undo() {
+    start({ ...profile, ...base })
+  }
+
+  async function takeTheirs() {
+    try {
+      const latest = await unwrap(api.GET('/api/v1/profiles/{profile_id}', { params: { path: { profile_id: profile.id } } }))
+      queryClient.setQueryData(['profile', profile.id], latest)
+      start(latest)
+    } catch (error) {
+      setProblem(errorText(error))
+    }
+  }
+
+  async function save() {
+    setSaving(true)
+    setTried(true)
+    setProblem(null)
+    try {
+      const updated = await unwrap(
+        api.PUT('/api/v1/profiles/{profile_id}', {
+          params: { path: { profile_id: profile.id } },
+          body: { version: base.version, config: nameNewItems(draft) as Input },
+        }),
+      )
+      start(updated)
+      setJustSaved(true)
+      queryClient.setQueryData(['profile', profile.id], updated)
+      await queryClient.invalidateQueries({ queryKey: ['profiles'] })
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409) setConflict(true)
+      else if (error instanceof ApiError && error.errors.length > 0) {
+        setFound(error.errors)
+        setProblem(t('setup.fix'))
+        // Take the person to the first field that needs them (NFR02-02).
+        requestAnimationFrame(() => document.querySelector<HTMLElement>('main [aria-invalid="true"]')?.focus())
+      } else setProblem(errorText(error))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return { draft, saved: base.config, dirty, saving, justSaved: justSaved && !dirty, errors, problem, conflict, set, errorsAt, save, undo, takeTheirs }
 }

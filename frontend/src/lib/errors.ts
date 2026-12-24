@@ -1,5 +1,7 @@
 // Turns the API's validation errors into messages an operator can act on (NFR02-02).
 import type { FieldError } from '../api/client'
+import { t } from '../i18n'
+import { weekdayName, type Weekday } from './days'
 import { pathKey, type Path } from './paths'
 
 // FastAPI prefixes request-body errors with where the value came from.
@@ -11,42 +13,64 @@ export function errorPath(error: FieldError): Path {
   return loc
 }
 
+// The rules the profile checks by itself (backend/app/profiles/schema.py), in the words of
+// this screen's language.
+const RULES: [RegExp, (match: RegExpMatchArray) => string][] = [
+  [/open at least one day/, () => t('errors.neverOpen')],
+  [/opening and closing times must differ/, () => t('errors.sameTimes')],
+  [/opening hours overlap on (\w+)/, (match) => t('errors.overlap', { day: weekdayName(match[1] as Weekday) })],
+  [/default_duration_minutes or a duration/, () => t('errors.noLength')],
+  [/min_party_size can't be larger/, () => t('errors.groupSizes')],
+  [/reminder needs a different/, () => t('errors.sameReminder')],
+  [/unknown placeholder\(s\) (.+?);/, (match) => t('errors.unknownWord', { words: match[1] })],
+  [/broken placeholder/, () => t('errors.brokenWord')],
+  [/unknown time zone/, () => t('errors.option')],
+]
+
 export function friendlyMessage(error: FieldError): string {
+  const limit = /(\d+)/.exec(error.msg)?.[1] ?? ''
   switch (error.type) {
     case 'missing':
-      return 'This is required.'
     case 'string_too_short':
-      return 'This is required.'
+      return t('errors.missing')
+    case 'too_short':
+      return t('errors.noItems')
+    case 'string_too_long':
+      return t('errors.tooLong', { limit })
     case 'enum':
     case 'literal_error':
-      return 'Choose one of the options.'
+      return t('errors.option')
     case 'int_parsing':
     case 'int_type':
+    case 'int_from_float':
     case 'float_parsing':
-      return 'Enter a number.'
+    case 'decimal_parsing':
+      return t('errors.number')
+    case 'greater_than_equal':
+      return t('errors.atLeast', { limit })
+    case 'less_than_equal':
+      return t('errors.atMost', { limit })
     case 'time_parsing':
     case 'time_type':
-      return 'Enter a time, for example 09:00.'
+      return t('errors.time')
     case 'string_pattern_mismatch':
       return patternMessage(errorPath(error))
-    default:
-      return error.msg
-        .replace(/^Value error, /, '')
-        .replace(/^Input should be/, 'Should be')
-        .replace(/^String should have/, 'Should have')
-        .replace(/^./, (first) => first.toUpperCase())
+    default: {
+      for (const [pattern, words] of RULES) {
+        const match = pattern.exec(error.msg)
+        if (match) return words(match)
+      }
+      return error.msg.replace(/^Value error, /, '').replace(/^./, (first) => first.toUpperCase())
+    }
   }
 }
 
 function patternMessage(path: Path): string {
   const field = String(path[path.length - 1] ?? '')
-  if (field === 'id' || field === 'key' || field.endsWith('_ids')) {
-    return 'Use lowercase letters, numbers and dashes, like "deluxe-room".'
-  }
-  if (field.includes('phone')) return 'Enter a phone number, like +92 300 1234567.'
-  if (field.includes('email')) return 'Enter an email address, like name@example.com.'
-  if (field === 'currency') return 'Use a three-letter code, like PKR.'
-  return 'This is not in the expected format.'
+  if (field.includes('phone')) return t('errors.phone')
+  if (field.includes('email')) return t('errors.email')
+  if (field === 'currency') return t('errors.option')
+  return t('errors.format')
 }
 
 /** Field errors keyed by path ("services.0.name"); errors about the whole profile use "". */

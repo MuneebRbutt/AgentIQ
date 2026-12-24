@@ -1,12 +1,15 @@
 """Template replies used without a model, and the prompts given to one (NFR04-01)."""
 
 import json
+import uuid
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from app import cli
 from app.agents.contracts import AgentResult, AgentStatus
+from app.agents.knowledge.agent import extract_answer
 from app.knowledge.profile_facts import profile_facts
+from app.knowledge.store import Passage
 from app.orchestrator.phrasing import DECLINED, NO_ANSWER, SKIPPED, field_words, template_reply
 from app.orchestrator.planning import NOTE_DECLINED
 from app.orchestrator.prompting import reply_messages, understand_messages
@@ -15,6 +18,7 @@ from app.profiles.schema import Domain
 
 RESTAURANT = load_example(Domain.RESTAURANT)
 HOTEL = load_example(Domain.HOTEL)
+CLINIC = load_example(Domain.CLINIC)
 
 
 def _r(status: AgentStatus, message: str = "m", **extra: object) -> AgentResult:
@@ -101,7 +105,17 @@ def test_profile_facts_read_naturally() -> None:
     assert "Do you serve halal food? Yes, all our food is halal." in facts
     hotel = profile_facts(HOTEL)
     assert hotel[0] == "Opening hours: Monday to Sunday open 24 hours."
-    assert any("Price: PKR" in fact for fact in hotel)
+    assert any(" costs PKR " in fact for fact in hotel)
+
+
+def test_a_price_is_quoted_with_its_service_when_no_model_answers() -> None:
+    """ "What does it cost?" used to be answered with only the service's name (NFR04-01)."""
+    service = CLINIC.services[0]
+    fact = next(f for f in profile_facts(CLINIC) if f.startswith(service.name))
+    passage = Passage(uuid.uuid4(), "business profile", 0, fact, 0.8)
+    answer = extract_answer(f"What does {service.name} cost?", [passage])
+    assert answer is not None
+    assert f"{service.name} costs PKR" in answer
 
 
 def test_chat_command_parses() -> None:

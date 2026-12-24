@@ -67,11 +67,21 @@ async def test_model_answers_from_the_passages(context: AgentContext) -> None:
     assert result.message.startswith("Yes, free cancellation")
     assert result.data["mode"] == "llm"
     assert result.data["sources"][0]["filename"] == "policies.md"
+    assert "text" not in result.data["sources"][0]  # not kept with every conversation
     [messages] = llm.calls
     assert messages[0] == {"role": "system", "content": answer_prompt()}
     assert "Can I cancel for free?" in messages[1]["content"]
     assert "[1] (from policies.md)" in messages[1]["content"]
     assert POLICY in messages[1]["content"]
+
+
+async def test_an_operator_sees_which_passage_the_answer_came_from(context: AgentContext) -> None:
+    llm = FakeLLM("Yes, parking is free behind the building.")
+    parking = _passage("Parking is free behind the building.", 0.5)
+    agent = KnowledgeAgent(FakeRetriever([_passage(), parking]), llm, show_passages=True)
+    result = await agent.run(context, _ask("Is parking free?"))
+    assert result.data["used"] == 1
+    assert result.data["sources"][1]["text"] == parking.text
 
 
 async def test_model_saying_insufficient_means_no_answer(context: AgentContext) -> None:

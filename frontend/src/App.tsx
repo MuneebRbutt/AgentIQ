@@ -7,6 +7,7 @@ import { AdminShell } from './components/shell/AdminShell'
 import { AppShell } from './components/shell/AppShell'
 import { Loading } from './components/ui'
 import { t } from './i18n'
+import type { SetupPageId } from './lib/setup'
 import { LoginPage } from './pages/public/LoginPage'
 import { NotFoundPage } from './pages/public/NotFoundPage'
 
@@ -29,6 +30,22 @@ const NewBookingPage = page(() => import('./pages/owner/NewBookingPage'), 'NewBo
 const BookingPage = page(() => import('./pages/owner/BookingPage'), 'BookingPage')
 const FollowUpsPage = page(() => import('./pages/owner/FollowUpsPage'), 'FollowUpsPage')
 const SearchPage = page(() => import('./pages/owner/SearchPage'), 'SearchPage')
+const SETUP: Record<SetupPageId, ComponentType> = {
+  business: page(() => import('./pages/owner/setup/BusinessPage'), 'BusinessPage'),
+  services: page(() => import('./pages/owner/setup/ServicesPage'), 'ServicesPage'),
+  hours: page(() => import('./pages/owner/setup/HoursPage'), 'HoursPage'),
+  bookable: page(() => import('./pages/owner/setup/BookablePage'), 'BookablePage'),
+  rules: page(() => import('./pages/owner/setup/RulesPage'), 'RulesPage'),
+  questions: page(() => import('./pages/owner/setup/QuestionsPage'), 'QuestionsPage'),
+  documents: page(() => import('./pages/owner/setup/DocumentsPage'), 'DocumentsPage'),
+  voice: page(() => import('./pages/owner/setup/VoicePage'), 'VoicePage'),
+  alerts: page(() => import('./pages/owner/setup/AlertsPage'), 'AlertsPage'),
+  messages: page(() => import('./pages/owner/setup/MessagesPage'), 'MessagesPage'),
+  channels: page(() => import('./pages/owner/setup/ChannelsPage'), 'ChannelsPage'),
+  try: page(() => import('./pages/owner/setup/TryPage'), 'TryPage'),
+}
+// Addresses from before the setup had pages of its own (bookmarks, messages, old docs).
+const MOVED = { settings: 'setup/business', knowledge: 'setup/documents', channels: 'setup/channels', console: 'setup/try', escalations: 'conversations?show=waiting' }
 
 // Three separate surfaces (ADR-0015), each with its own entry point and login:
 //   /         the public pages, for visitors
@@ -54,6 +71,14 @@ export function AppRoutes() {
             <Route path="bookings/:bookingId" element={<BookingPage />} />
             <Route path="follow-ups" element={<FollowUpsPage />} />
             <Route path="search" element={<SearchPage />} />
+            <Route path="setup" element={<Navigate to="business" replace />} />
+            {Object.entries(SETUP).map(([path, Page]) => (
+              <Route key={path} path={`setup/${path}`} element={<Page />} />
+            ))}
+            {Object.entries(MOVED).map(([from, to]) => (
+              <Route key={from} path={from} element={<Navigate to={`../${to}`} replace />} />
+            ))}
+            <Route path="*" element={<NotFoundPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>

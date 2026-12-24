@@ -21,6 +21,7 @@ from app.profiles.schema import (
     BusinessProfileConfig,
     OpeningInterval,
     Resource,
+    Service,
     Weekday,
 )
 
@@ -45,15 +46,7 @@ def profile_facts(config: BusinessProfileConfig) -> list[str]:
     ]
     if reach:
         facts.append(f"Contact {config.name}: " + ", ".join(reach) + ".")
-    for service in config.services:
-        parts = [f"{service.name}."]
-        if service.description:
-            parts.append(service.description)
-        if service.price is not None:
-            parts.append(f"Price: {config.currency} {_amount(service.price)}.")
-        if service.duration_minutes:
-            parts.append(f"Takes {service.duration_minutes} minutes.")
-        facts.append(" ".join(parts))
+    facts.extend(_service_fact(config, service) for service in config.services)
     facts.extend(_resource_fact(config, resource) for resource in config.resources)
     facts.extend(f"{policy.title} policy: {policy.text}" for policy in config.policies)
     facts.extend(f"{faq.question} {faq.answer}" for faq in config.faqs)
@@ -64,6 +57,19 @@ def profile_facts(config: BusinessProfileConfig) -> list[str]:
     if booking_facts:
         facts.append(booking_facts)
     return facts
+
+
+def _service_fact(config: BusinessProfileConfig, service: Service) -> str:
+    """ "General consultation costs PKR 2,000 and takes 15 minutes. See a doctor ..." The
+    name and the price share one sentence, because without a model the agent quotes single
+    sentences and a price without its service would mean nothing."""
+    says = []
+    if service.price is not None:
+        says.append(f"costs {config.currency} {_amount(service.price)}")
+    if service.duration_minutes:
+        says.append(f"takes {service.duration_minutes} minutes")
+    fact = " ".join((service.name, " and ".join(says))).strip() + "."
+    return f"{fact} {service.description}" if service.description else fact
 
 
 def _resource_fact(config: BusinessProfileConfig, resource: Resource) -> str:

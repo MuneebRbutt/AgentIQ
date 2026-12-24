@@ -96,5 +96,5 @@ async def ask(
     service: Service,
     llm: Annotated[LLMClient | None, Depends(get_llm)],
 ) -> AgentResult:
-    agent = KnowledgeAgent(service, llm)
+    agent = KnowledgeAgent(service, llm, show_passages=True)
     return await agent.run(AgentContext(tenant_id=auth.tenant_id, profile=profile), body)

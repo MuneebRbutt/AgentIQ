@@ -3,6 +3,7 @@
 export { Badge, StatusPill } from './Badge'
 export { Button, ButtonLink, IconButton } from './Button'
 export { BackLink, Card, CardLink, Detail, PageHeader, Row, Stat } from './Card'
+export { CopyButton } from './CopyButton'
 export { CopyField } from './CopyField'
 export { Face } from './Face'
 export { EmptyState, ErrorState, Loading, Notice, Skeleton } from './Feedback'
