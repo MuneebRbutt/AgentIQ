@@ -41,13 +41,13 @@ export function DemoRequestPage() {
     <Split
       picture={
         <>
-          <Glass depth={40} className="top-[20%] left-[10%]">
+          <Glass depth={40} className="top-[20%] inset-s-[10%]">
             <p className="font-mono text-xs text-[#c7cde0]">{t('demo.wouldSay')}</p>
             <p className="mt-2 font-display text-2xl leading-[1.3] font-bold">
               {t('demo.greeting', { business: form.business_name.trim() || t('demo.yourBusiness'), question: t(`demo.asks.${kind}`) })}
             </p>
           </Glass>
-          <Glass depth={80} className="top-[58%] right-[10%]">
+          <Glass depth={80} className="top-[58%] inset-e-[10%]">
             <p className="font-bold">{t('demo.setUp')}</p>
           </Glass>
         </>

@@ -3,7 +3,7 @@
 import asyncio
 import uuid
 from datetime import datetime, timedelta
-from typing import Literal
+from typing import Literal, cast
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -141,6 +141,21 @@ class EscalationService:
         if session_id is not None:
             statement = statement.where(Escalation.interaction_id == session_id)
         return list(await self._db.scalars(statement))
+
+    async def statuses(
+        self, profile: BusinessProfile, session_ids: list[uuid.UUID]
+    ) -> dict[uuid.UUID, Status]:
+        """How far each conversation's latest escalation is; those without one are left out."""
+        statement = (
+            select(Escalation.interaction_id, Escalation.status)
+            .where(
+                Escalation.tenant_id == profile.tenant_id,
+                Escalation.interaction_id.in_(session_ids),
+            )
+            .order_by(Escalation.created_at)
+        )
+        rows = await self._db.execute(statement)
+        return {session_id: cast(Status, status) for session_id, status in rows}
 
     async def get(self, profile: BusinessProfile, escalation_id: uuid.UUID) -> Escalation:
         statement = scoped(select(Escalation), Escalation, profile.tenant_id).where(

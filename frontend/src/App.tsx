@@ -19,6 +19,17 @@ const LandingPage = page(() => import('./pages/public/LandingPage'), 'LandingPag
 const DemoRequestPage = page(() => import('./pages/public/DemoRequestPage'), 'DemoRequestPage')
 const AdminLoginPage = page(() => import('./pages/public/AdminLoginPage'), 'AdminLoginPage')
 
+const BusinessesPage = page(() => import('./pages/owner/BusinessesPage'), 'BusinessesPage')
+const NewBusinessPage = page(() => import('./pages/owner/NewBusinessPage'), 'NewBusinessPage')
+const ProfileLayout = page(() => import('./pages/owner/ProfileLayout'), 'ProfileLayout')
+const HomePage = page(() => import('./pages/owner/HomePage'), 'HomePage')
+const ConversationsPage = page(() => import('./pages/owner/ConversationsPage'), 'ConversationsPage')
+const BookingsPage = page(() => import('./pages/owner/BookingsPage'), 'BookingsPage')
+const NewBookingPage = page(() => import('./pages/owner/NewBookingPage'), 'NewBookingPage')
+const BookingPage = page(() => import('./pages/owner/BookingPage'), 'BookingPage')
+const FollowUpsPage = page(() => import('./pages/owner/FollowUpsPage'), 'FollowUpsPage')
+const SearchPage = page(() => import('./pages/owner/SearchPage'), 'SearchPage')
+
 // Three separate surfaces (ADR-0015), each with its own entry point and login:
 //   /         the public pages, for visitors
 //   /app      the owner dashboard, for businesses (login at /login)
@@ -32,7 +43,18 @@ export function AppRoutes() {
         <Route path="login" element={<LoginPage />} />
 
         <Route path="app" element={<AppShell />}>
-          <Route index element={<p>Home</p>} />
+          <Route index element={<BusinessesPage />} />
+          <Route path="profiles/new" element={<NewBusinessPage />} />
+          <Route path="profiles/:profileId" element={<ProfileLayout />}>
+            <Route index element={<HomePage />} />
+            <Route path="conversations" element={<ConversationsPage />} />
+            <Route path="conversations/:sessionId" element={<ConversationsPage />} />
+            <Route path="bookings" element={<BookingsPage />} />
+            <Route path="bookings/new" element={<NewBookingPage />} />
+            <Route path="bookings/:bookingId" element={<BookingPage />} />
+            <Route path="follow-ups" element={<FollowUpsPage />} />
+            <Route path="search" element={<SearchPage />} />
+          </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>
 

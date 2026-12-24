@@ -71,15 +71,15 @@ export function t(key: TextKey, values?: Values): string {
   return fill(find(key) as string, values)
 }
 
-/** Words that depend on a number: tn('profiles.lines', 3) → "3 business lines". */
-export function tn(key: PluralKey, count: number): string {
+/** Words that depend on a number: tn('home.waiting', 3) → "3 customers are waiting for you." */
+export function tn(key: PluralKey, count: number, values?: Values): string {
   const forms = find(key) as Plural
   const form = new Intl.PluralRules(locale ?? language).select(count) === 'one' ? forms.one : forms.other
-  return fill(form, { count: new Intl.NumberFormat(locale).format(count) })
+  return fill(form, { ...values, count: new Intl.NumberFormat(locale).format(count) })
 }
 
 /** The words for a value that comes from the API, or undefined if there are none. */
-export function lookup(group: 'status' | 'channels', value: string): string | undefined {
+export function lookup(group: 'status' | 'channels' | 'reasons' | 'results', value: string): string | undefined {
   const words = texts[group] as Record<string, string>
   return Object.hasOwn(words, value) ? words[value] : undefined
 }

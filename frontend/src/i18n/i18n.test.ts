@@ -36,7 +36,7 @@ describe('screen texts', () => {
     expect(summaryLine(session, 'Asia/Karachi')).toBeNull()
     expect(summaryLine({ ...session, summary }, 'Asia/Karachi')).toMatch(/^Booked .*22.*10:00/)
     const asked = { ...summary, kind: 'asked' as const, starts_at: null, question: 'Is there parking?' }
-    expect(summaryLine({ ...session, summary: asked }, 'Asia/Karachi')).toBe('Asked “Is there parking?”')
+    expect(summaryLine({ ...session, summary: asked }, 'Asia/Karachi')).toBe('Asked: “Is there parking?”')
   })
 })
 

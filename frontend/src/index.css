@@ -48,6 +48,12 @@
   --agent-answers: #7f56d9;
   --agent-mood: #dc8a00;
   --agent-follow: #0e9f6e;
+  /* Columns of the calendar: white words stay readable on each. */
+  --lane-1: #1d55e0;
+  --lane-2: #6941c6;
+  --lane-3: #0b7a75;
+  --lane-4: #b54708;
+  --lane-5: #475467;
   --shadow-pop: 0 2px 6px rgb(16 24 40 / 0.06), 0 18px 40px -8px rgb(16 24 40 / 0.18);
   color-scheme: light;
 }
@@ -127,6 +133,11 @@
   --color-agent-answers: var(--agent-answers);
   --color-agent-mood: var(--agent-mood);
   --color-agent-follow: var(--agent-follow);
+  --color-lane-1: var(--lane-1);
+  --color-lane-2: var(--lane-2);
+  --color-lane-3: var(--lane-3);
+  --color-lane-4: var(--lane-4);
+  --color-lane-5: var(--lane-5);
 
   --shadow-pop: var(--shadow-pop);
 

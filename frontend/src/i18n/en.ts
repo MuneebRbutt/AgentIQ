@@ -5,11 +5,13 @@
 // A pair of `one` / `other` is chosen by the number ({count}).
 import { admin } from './en/admin'
 import { bookings } from './en/bookings'
+import { businesses, start } from './en/businesses'
 import { account, channels, common, mood, nav, notFound, status } from './en/common'
-import { conversations } from './en/conversations'
+import { conversations, results } from './en/conversations'
 import { followUps } from './en/follow-ups'
-import { businesses, home, search } from './en/home'
+import { home, reasons } from './en/home'
 import { demo, landing, login } from './en/public'
+import { search } from './en/search'
 import { setup } from './en/setup'
 
 export type { Plural } from './en/plural'
@@ -26,9 +28,12 @@ export const en = {
   login,
   demo,
   home,
+  reasons,
   businesses,
+  start,
   search,
   conversations,
+  results,
   bookings,
   followUps,
   setup,

@@ -1,0 +1,36 @@
+import type { Plural } from './plural'
+
+export const search = {
+  title: 'Search',
+  detail: 'Customers, bookings, conversations, documents and settings.',
+  label: 'What are you looking for?',
+  placeholder: 'A name, a phone number, a booking code or “price”',
+  results: { one: '{count} result', other: '{count} results' } satisfies Plural,
+  nothing: 'Nothing matches “{query}”.',
+  nothingDetail: 'Try a simpler word, like “hours” or “doctor”.',
+  pages: 'Pages and settings',
+  often: 'Often used',
+  bookings: 'Bookings',
+  conversations: 'Conversations',
+  documents: 'Documents',
+  // Where things are. The words help people who call it something else.
+  places: {
+    conversations: { title: 'Conversations', where: 'Calls, texts and emails', words: 'calls texts email messages customers recordings' },
+    waiting: { title: 'Customers who need you', where: 'Waiting for a call back', words: 'upset complaint call back waiting person alert' },
+    bookings: { title: 'Bookings', where: 'The calendar', words: 'calendar appointments reservations day week' },
+    add: { title: 'Add a booking', where: 'For someone at your desk', words: 'new appointment reservation walk in book' },
+    followUps: { title: 'Follow-ups', where: 'Messages sent for you', words: 'reminder confirmation sent text not delivered' },
+    business: { title: 'Business details', where: 'Name, address and contact', words: 'address name phone email currency time zone' },
+    services: { title: 'Services and prices', where: 'What you offer', words: 'services price cost length duration menu' },
+    hours: { title: 'Opening hours', where: 'Days and times you are open', words: 'hours open closed friday sunday holiday' },
+    bookable: { title: 'Who can be booked', where: 'People, rooms and tables', words: 'doctor room table staff resource' },
+    rules: { title: 'Booking rules', where: 'Notice, people and questions', words: 'cancel notice advance party nights check-in rules' },
+    questions: { title: 'Common questions', where: 'Answers and house rules', words: 'faq question answer policy rules parking' },
+    documents: { title: 'Documents', where: 'Files it answers from', words: 'price list pdf upload file menu' },
+    voice: { title: 'Greeting and style', where: 'How it speaks', words: 'greeting tone hello voice style' },
+    alerts: { title: 'Team alerts', where: 'Who is told, and when', words: 'alert notify phone keyword upset transfer' },
+    messages: { title: 'Follow-up messages', where: 'Wording of texts and emails', words: 'reminder confirmation feedback text wording' },
+    channels: { title: 'Phone and email', where: 'Your numbers and addresses', words: 'phone number sms email line' },
+    try: { title: 'Try it', where: 'Talk to your assistant', words: 'test chat console try' },
+  },
+}

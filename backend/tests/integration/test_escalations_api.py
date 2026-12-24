@@ -92,6 +92,8 @@ async def test_tc06_a_furious_customer_is_handed_to_a_person(
     assert escalation["reasons"] == ["negative_sentiment"]
     assert escalation["customer_message"] == FURIOUS
     assert escalation["customer_phone"] == PHONE
+    # Who is waiting and how they reached the business, from the conversation (ADR-0018).
+    assert escalation["channel"] == "text" and escalation["customer_name"] is None
     assert escalation["sentiment_label"] == "negative"
     assert escalation["status"] == "open" and escalation["turn_seq"] == 1
     # The business's contact (the profile's notify_phone) was told.
@@ -230,6 +232,14 @@ async def test_operators_acknowledge_and_resolve_escalations(
     by_session = await _escalations(console, session_id=newest["session_id"])
     assert [e["id"] for e in by_session] == [newest["id"]]
     assert (await console.client.get(url, headers=console.headers)).json()["status"] == "resolved"
+
+    # The conversation list knows who still waits, and can show only them.
+    everyone = {s["id"]: s["escalation_status"] for s in (await console.get()).json()}
+    assert everyone == {newest["session_id"]: "open", oldest["session_id"]: "resolved"}
+    waiting = (await console.get(show="waiting")).json()
+    assert [s["id"] for s in waiting] == [newest["session_id"]]
+    detail = (await console.get(f"/{oldest['session_id']}")).json()
+    assert detail["escalation_status"] == "resolved"
 
     bad = await console.client.patch(url, json={}, headers=console.headers)
     assert bad.status_code == 422

@@ -309,6 +309,7 @@ async def test_operators_see_and_cancel_follow_ups(
     await worker.run_once()
     reminder, confirmation = await desk.follow_ups()  # latest due first
     assert (reminder["kind"], confirmation["kind"]) == ("reminder", "confirmation")
+    assert reminder["customer_name"] == booking["customer"]["name"]
     assert [f["id"] for f in await desk.follow_ups(status="sent")] == [confirmation["id"]]
     assert await desk.follow_ups(booking_id=booking["id"], kind="feedback") == []
 

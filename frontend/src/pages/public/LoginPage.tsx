@@ -16,7 +16,7 @@ export function LoginPage() {
     <Split
       picture={
         <>
-          <Glass depth={36} className="top-[12%] left-[8%]">
+          <Glass depth={36} className="top-[12%] inset-s-[8%]">
             <p className="font-mono text-xs text-[#c7cde0]">{t('login.incoming')}</p>
             <p className="mt-1.5 mb-3.5 font-bold">{t('login.incomingQuote')}</p>
             <span className="flex h-6 items-center gap-[3px] text-[#9db8ff]">
@@ -25,11 +25,11 @@ export function LoginPage() {
               ))}
             </span>
           </Glass>
-          <Glass depth={64} className="top-[32%] right-[8%]">
+          <Glass depth={64} className="top-[32%] inset-e-[8%]">
             <p className="font-display text-[22px] font-bold text-[#6ce9a6]">{t('login.booked')}</p>
             <p className="text-[13px] text-[#c7cde0]">{t('login.bookedDetail')}</p>
           </Glass>
-          <Glass depth={90} className="top-[52%] left-[18%]">
+          <Glass depth={90} className="top-[52%] inset-s-[18%]">
             <p className="font-bold">{t('login.needsYou')}</p>
             <p className="text-[13px] text-[#c7cde0]">{t('login.needsYouDetail')}</p>
           </Glass>

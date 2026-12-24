@@ -28,7 +28,7 @@ from app.conversations.api_schemas import (
 )
 from app.conversations.dependencies import get_conversation_service, get_orchestrator
 from app.conversations.models import Interaction
-from app.conversations.service import ConversationService, Status
+from app.conversations.service import ConversationService, Show, Status
 from app.escalations.api_schemas import EscalationOut
 from app.escalations.dependencies import get_escalation_service
 from app.escalations.service import EscalationService
@@ -38,6 +38,7 @@ from app.profiles.schema import BusinessProfileConfig
 router = APIRouter(prefix="/profiles/{profile_id}/sessions", tags=["conversations"])
 
 Service = Annotated[ConversationService, Depends(get_conversation_service)]
+Escalations = Annotated[EscalationService, Depends(get_escalation_service)]
 
 _NOT_FOUND: dict[int | str, dict[str, Any]] = {
     status.HTTP_404_NOT_FOUND: {"description": "No such profile or conversation in your business"}
@@ -95,11 +96,25 @@ async def send_message(
 async def list_sessions(
     profile: CurrentProfile,
     service: Service,
+    escalations: Escalations,
     status_filter: Annotated[Status | None, Query(alias="status")] = None,
+    show: Annotated[
+        Show | None,
+        Query(description="waiting: a person still has to help; booked: led to a booking"),
+    ] = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
-) -> list[Interaction]:
-    return await service.list_recent(profile, status=status_filter, limit=limit, offset=offset)
+) -> list[SessionOut]:
+    found = await service.list_recent(
+        profile, status=status_filter, show=show, limit=limit, offset=offset
+    )
+    handling = await escalations.statuses(profile, [interaction.id for interaction in found])
+    return [
+        SessionOut.model_validate(interaction).model_copy(
+            update={"escalation_status": handling.get(interaction.id)}
+        )
+        for interaction in found
+    ]
 
 
 @router.get("/{session_id}", response_model=SessionDetail, responses=_NOT_FOUND)
@@ -107,20 +122,21 @@ async def get_session(
     profile: CurrentProfile,
     session_id: uuid.UUID,
     service: Service,
-    escalations: Annotated[EscalationService, Depends(get_escalation_service)],
+    escalations: Escalations,
 ) -> SessionDetail:
     """Every turn, how each customer message sounded, and any escalation (FR-08-03)."""
     interaction = await service.get(profile, session_id)
+    handed_over = await escalations.list_recent(profile, session_id=interaction.id)
+    session = SessionOut.model_validate(interaction).model_dump()
+    if handed_over:
+        session["escalation_status"] = handed_over[0].status  # the latest
     return SessionDetail(
-        **SessionOut.model_validate(interaction).model_dump(),
+        **session,
         turns=[TurnOut.model_validate(turn) for turn in await service.turns(interaction)],
         sentiment=[
             SentimentOut.model_validate(record) for record in await service.sentiment(interaction)
         ],
-        escalations=[
-            EscalationOut.model_validate(escalation)
-            for escalation in await escalations.list_recent(profile, session_id=interaction.id)
-        ],
+        escalations=[EscalationOut.model_validate(escalation) for escalation in handed_over],
     )
 
 

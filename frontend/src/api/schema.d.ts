@@ -1579,6 +1579,8 @@ export interface components {
         };
         /** EscalationOut */
         EscalationOut: {
+            /** Channel */
+            channel: string;
             /**
              * Created At
              * Format: date-time
@@ -1586,6 +1588,8 @@ export interface components {
             created_at: string;
             /** Customer Message */
             customer_message: string;
+            /** Customer Name */
+            customer_name: string | null;
             /** Customer Phone */
             customer_phone: string | null;
             /** Handled By */
@@ -1708,6 +1712,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Customer Name */
+            customer_name: string | null;
             /**
              * Due At
              * Format: date-time
@@ -2265,6 +2271,8 @@ export interface components {
             customer_name: string | null;
             /** Customer Phone */
             customer_phone: string | null;
+            /** Escalation Status */
+            escalation_status?: ("open" | "acknowledged" | "resolved") | null;
             /** Escalations */
             escalations: components["schemas"]["EscalationOut"][];
             /**
@@ -2312,6 +2320,8 @@ export interface components {
             customer_name: string | null;
             /** Customer Phone */
             customer_phone: string | null;
+            /** Escalation Status */
+            escalation_status?: ("open" | "acknowledged" | "resolved") | null;
             /**
              * Id
              * Format: uuid
@@ -2368,6 +2378,8 @@ export interface components {
             customer_name: string | null;
             /** Customer Phone */
             customer_phone: string | null;
+            /** Escalation Status */
+            escalation_status?: ("open" | "acknowledged" | "resolved") | null;
             /** Greeting */
             greeting: string;
             /**
@@ -4654,6 +4666,8 @@ export interface operations {
         parameters: {
             query?: {
                 status?: ("open" | "handed_off" | "closed") | null;
+                /** @description waiting: a person still has to help; booked: led to a booking */
+                show?: ("waiting" | "booked") | null;
                 limit?: number;
                 offset?: number;
             };

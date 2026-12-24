@@ -1770,6 +1770,10 @@
       },
       "EscalationOut": {
         "properties": {
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -1778,6 +1782,17 @@
           "customer_message": {
             "title": "Customer Message",
             "type": "string"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
           },
           "customer_phone": {
             "anyOf": [
@@ -1905,7 +1920,9 @@
           "turn_seq",
           "reasons",
           "customer_message",
+          "customer_name",
           "customer_phone",
+          "channel",
           "sentiment_label",
           "sentiment_confidence",
           "status",
@@ -2126,6 +2143,17 @@
             "title": "Created At",
             "type": "string"
           },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
           "due_at": {
             "format": "date-time",
             "title": "Due At",
@@ -2233,6 +2261,7 @@
           "escalation_id",
           "channel",
           "recipient",
+          "customer_name",
           "subject",
           "body",
           "due_at",
@@ -3558,6 +3587,22 @@
             ],
             "title": "Customer Phone"
           },
+          "escalation_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "open",
+                  "acknowledged",
+                  "resolved"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escalation Status"
+          },
           "escalations": {
             "items": {
               "$ref": "#/components/schemas/EscalationOut"
@@ -3685,6 +3730,22 @@
               }
             ],
             "title": "Customer Phone"
+          },
+          "escalation_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "open",
+                  "acknowledged",
+                  "resolved"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escalation Status"
           },
           "id": {
             "format": "uuid",
@@ -3814,6 +3875,22 @@
               }
             ],
             "title": "Customer Phone"
+          },
+          "escalation_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "open",
+                  "acknowledged",
+                  "resolved"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escalation Status"
           },
           "greeting": {
             "title": "Greeting",
@@ -7407,6 +7484,28 @@
                 }
               ],
               "title": "Status"
+            }
+          },
+          {
+            "description": "waiting: a person still has to help; booked: led to a booking",
+            "in": "query",
+            "name": "show",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "waiting",
+                    "booked"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "waiting: a person still has to help; booked: led to a booking",
+              "title": "Show"
             }
           },
           {

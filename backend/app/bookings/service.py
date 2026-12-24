@@ -34,7 +34,7 @@ from app.core.clock import Clock
 from app.core.errors import ConflictError, NotFoundError, ValidationError
 from app.core.logging import get_logger
 from app.profiles.models import BusinessProfile
-from app.profiles.schema import BusinessProfileConfig
+from app.profiles.schema import BookingMode, BusinessProfileConfig
 
 log = get_logger(__name__)
 
@@ -174,11 +174,13 @@ class BookingService:
         *,
         ignore_booking: uuid.UUID | None = None,
         keep_resource: str | None = None,
+        enforce_policy: bool = True,
     ) -> AvailabilityResult:
-        """`keep_resource`: when changing a booking, the resource it is on now."""
+        """`keep_resource`: when changing a booking, the resource it is on now.
+        `enforce_policy`: False for staff, who may book at any notice."""
         config = profile_config(profile)
         request = replace(request, start=to_local(request.start, config))
-        checker = await self._checker(profile, config, request, ignore_booking)
+        checker = await self._checker(profile, config, request, ignore_booking, enforce_policy)
         check = checker.check_keeping(request, keep_resource)
         alternatives = [] if check.available else _alternatives_for(checker, check)
         return AvailabilityResult(check, alternatives)
@@ -190,11 +192,12 @@ class BookingService:
         *,
         step_minutes: int | None = None,
         ignore_booking: uuid.UUID | None = None,
+        enforce_policy: bool = True,
     ) -> list[DayOption]:
         """Every start time on the request's day and whether it is free, for a calendar."""
         config = profile_config(profile)
         request = replace(request, start=to_local(request.start, config))
-        checker = await self._checker(profile, config, request, ignore_booking)
+        checker = await self._checker(profile, config, request, ignore_booking, enforce_policy)
         return checker.day_options(request, step_minutes)
 
     async def get(self, profile: BusinessProfile, booking_id: uuid.UUID) -> Booking:
@@ -264,7 +267,13 @@ class BookingService:
     # -- changing ------------------------------------------------------------------------
 
     async def create(
-        self, profile: BusinessProfile, new: NewBooking, *, actor: str, source: str
+        self,
+        profile: BusinessProfile,
+        new: NewBooking,
+        *,
+        actor: str,
+        source: str,
+        enforce_policy: bool = True,
     ) -> Booking:
         config = profile_config(profile)
         missing = missing_details(config, new.customer, new.details)
@@ -273,7 +282,7 @@ class BookingService:
         request = replace(new.request, start=to_local(new.request.start, config))
 
         await self._lock(profile)
-        checker = await self._checker(profile, config, request, None)
+        checker = await self._checker(profile, config, request, None, enforce_policy)
         check = checker.check(request)
         if not check.available:
             await self._db.rollback()
@@ -335,7 +344,7 @@ class BookingService:
             raise MissingDetailsError(missing)
 
         await self._lock(profile)
-        checker = await self._checker(profile, config, request, booking.id)
+        checker = await self._checker(profile, config, request, booking.id, enforce_policy)
         check = checker.check_keeping(request, booking.resource_id)
         if not check.available:
             await self._db.rollback()
@@ -384,11 +393,17 @@ class BookingService:
     ) -> None:
         if booking.status != CONFIRMED:
             raise ConflictError("This booking is already cancelled.")
-        if booking.starts_at <= self._clock.now():
+        now = self._clock.now()
+        started = booking.starts_at <= now
+        if config.booking_rules.mode is BookingMode.OVERNIGHT:
+            # Tonight's guest may still be on the way: a stay can change all arrival day.
+            zone = ZoneInfo(config.timezone)
+            started = booking.starts_at.astimezone(zone).date() < now.astimezone(zone).date()
+        if started:
             raise ConflictError("This booking has already started.")
         notice = config.booking_rules.cancellation_notice_hours
         # Operators may override the customer-facing rule from the dashboard.
-        if enforce_policy and self._clock.now() > booking.starts_at - timedelta(hours=notice):
+        if enforce_policy and now > booking.starts_at - timedelta(hours=notice):
             raise ChangeWindowClosedError(notice)
 
     async def _lock(self, profile: BusinessProfile) -> None:
@@ -404,6 +419,7 @@ class BookingService:
         config: BusinessProfileConfig,
         request: BookingRequest,
         ignore_booking: uuid.UUID | None,
+        enforce_policy: bool,
     ) -> AvailabilityChecker:
         # Load every booking that could overlap the request or its alternatives.
         zone = ZoneInfo(config.timezone)
@@ -422,7 +438,7 @@ class BookingService:
         taken: defaultdict[str, list[Period]] = defaultdict(list)
         for resource_id, starts_at, ends_at in await self._db.execute(statement):
             taken[resource_id].append(Period(starts_at, ends_at))
-        return AvailabilityChecker(config, taken, self._clock.now())
+        return AvailabilityChecker(config, taken, self._clock.now(), enforce_notice=enforce_policy)
 
     async def _upsert_customer(
         self, profile: BusinessProfile, details: CustomerDetails

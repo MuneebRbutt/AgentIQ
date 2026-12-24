@@ -16,11 +16,11 @@ export function AdminLoginPage() {
     <Split
       picture={
         <>
-          <Glass depth={40} className="top-[16%] left-[10%]">
+          <Glass depth={40} className="top-[16%] inset-s-[10%]">
             <p className="font-display text-[22px] font-bold">{t('login.adminCard')}</p>
             <p className="text-sm text-[#c7cde0]">{t('login.adminCardDetail')}</p>
           </Glass>
-          <Glass depth={70} className="top-[42%] right-[10%]">
+          <Glass depth={70} className="top-[42%] inset-e-[10%]">
             <p className="font-display text-[22px] font-bold text-[#6ce9a6]">{t('login.adminCard2')}</p>
             <p className="text-sm text-[#c7cde0]">{t('login.adminCard2Detail')}</p>
           </Glass>

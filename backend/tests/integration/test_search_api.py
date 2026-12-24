@@ -95,6 +95,8 @@ async def test_a_conversation_says_who_it_was_with_and_what_happened(
     await console.say(other["id"], "yes")
     latest = (await console.get(f"/{other['id']}")).json()
     assert (latest["summary"]["kind"], latest["customer_name"]) == ("cancelled", "Ali Raza")
+    booked = (await console.get(show="booked")).json()
+    assert [s["id"] for s in booked] == [session_id]
 
 
 async def test_search_finds_bookings_people_conversations_and_documents(

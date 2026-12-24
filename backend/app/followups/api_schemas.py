@@ -18,6 +18,7 @@ class FollowUpOut(BaseModel):
     escalation_id: uuid.UUID | None
     channel: Literal["sms", "email"]
     recipient: str
+    customer_name: str | None
     subject: str
     body: str
     due_at: datetime

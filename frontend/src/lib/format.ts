@@ -1,8 +1,9 @@
 import { locale, t } from '../i18n'
 
-const dateTime = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
+// 24 hours everywhere, like the calendar and the messages customers get.
+const dateTime = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23' })
 const dateOnly = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
-const timeOnly = new Intl.DateTimeFormat(locale, { timeStyle: 'short' })
+const timeOnly = new Intl.DateTimeFormat(locale, { timeStyle: 'short', hourCycle: 'h23' })
 const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
 const number = new Intl.NumberFormat(locale)
 
@@ -23,8 +24,19 @@ export function formatTime(value: string | null | undefined): string {
 
 /** "Thu 22 Oct, 10:00" on the business's own clock, wherever the operator is. */
 export function formatBookingTime(value: string, timeZone: string): string {
-  const options: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone }
+  const options: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }
   return new Intl.DateTimeFormat(locale, options).format(new Date(value))
+}
+
+/** "10:00" on the business's own clock, for calendars and lists of one day. */
+export function formatClock(value: string, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(new Date(value))
+}
+
+/** A running time: 72 seconds → "01:12". */
+export function formatElapsed(ms: number): string {
+  const seconds = Math.max(0, Math.floor(ms / 1000))
+  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
 }
 
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [

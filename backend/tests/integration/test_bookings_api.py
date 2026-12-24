@@ -165,6 +165,40 @@ async def test_operator_can_modify_and_cancel_even_inside_the_notice_window(
     assert set(events[1]["changes"]) >= {"party_size", "starts_at", "resource_id"}
 
 
+async def test_staff_can_book_a_walk_in_and_a_room_for_tonight(
+    live_client: httpx.AsyncClient,
+    factory: OperatorFactory,
+    make_profile: MakeProfile,
+    clock: FakeClock,
+) -> None:
+    tenant = await factory.tenant()
+    day = next_tuesday(clock)
+    karachi = dt.timezone(dt.timedelta(hours=5))
+    clock.current = dt.datetime.combine(day, dt.time(19, 40), karachi).astimezone(dt.UTC)
+    headers = await _login(live_client, factory, tenant, "owner@spice.example.com")
+    table = Dashboard(live_client, headers, await make_profile(tenant, Domain.RESTAURANT), day)
+    room = Dashboard(live_client, headers, await make_profile(tenant, Domain.HOTEL), day)
+
+    # Callers need an hour's notice; a guest at the door doesn't.
+    walk_in = await table.create(start=f"{day}T20:00")
+    assert walk_in.status_code == 201, walk_in.text
+    calendar = await table.get(
+        "/availability/day", service_id="dine-in", day=str(day), step_minutes=30
+    )
+    options = calendar.json()
+    assert [o["available"] for o in options if "T20:00" in o["starts_at"]] == [True]
+
+    guest = {"name": "Imran Sheikh", "phone": "+92 300 7654321", "email": "imran@example.com"}
+    stay = {"service_id": "room-stay", "start": str(day), "nights": 1, "customer": guest}
+    tonight = await room.create(**stay)
+    assert tonight.status_code == 201, tonight.text
+    # Check-in opened at 14:00, but the guest isn't here yet: it can still be cancelled.
+    cancelled = await live_client.post(
+        f"{room.base}/bookings/{tonight.json()['id']}/cancel", headers=headers
+    )
+    assert cancelled.json()["status"] == "cancelled"
+
+
 async def test_cancelled_booking_frees_its_unit(dashboard: Dashboard) -> None:
     created = [
         (

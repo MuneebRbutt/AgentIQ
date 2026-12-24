@@ -33,6 +33,8 @@ class SessionOut(BaseModel):
     status: Literal["open", "handed_off", "closed"]
     turn_count: int
     needs_review: bool  # an uncertain sentiment reading asks a person to look (UC-06)
+    # How far the team is with the hand-off; null when there was none.
+    escalation_status: Literal["open", "acknowledged", "resolved"] | None = None
     created_at: datetime
     updated_at: datetime
 

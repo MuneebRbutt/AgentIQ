@@ -65,7 +65,7 @@ function BusinessCard({ profileId }: { profileId: string | null }) {
   const reachable = channels.data && (channels.data.phone_numbers.length > 0 || channels.data.email_addresses.length > 0)
   return (
     <Link
-      to="/app"
+      to="/app?all"
       aria-label={current ? `${t('nav.switchBusiness')}: ${current.name}` : t('nav.chooseBusiness')}
       className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2.5 hover:border-line-strong"
     >

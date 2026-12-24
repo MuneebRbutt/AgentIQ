@@ -1,3 +1,49 @@
-export const home = { title: 'Home' }
-export const businesses = { title: 'Your businesses' }
-export const search = { title: 'Search' }
+export const home = {
+  morning: 'Good morning, {name}',
+  afternoon: 'Good afternoon, {name}',
+  evening: 'Good evening, {name}',
+  waiting: { one: '{count} customer is waiting for you.', other: '{count} customers are waiting for you.' },
+  nobodyWaiting: 'Nobody is waiting for you.',
+  period: 'Period',
+  day: '24 hours',
+  week: '7 days',
+  month: '30 days',
+  needsYou: 'Needs you',
+  open: 'Open',
+  callBack: 'Call back',
+  handle: 'See why',
+  live: 'Call in progress',
+  liveMore: { one: 'and {count} more call', other: 'and {count} more calls' },
+  watch: 'Watch',
+  justStarted: 'The call has just started.',
+  conversations: 'Conversations',
+  conversationsNote: 'Calls, texts and email',
+  bookingsMade: 'Bookings made',
+  cancelled: { one: '{count} cancelled', other: '{count} cancelled' },
+  alone: 'Handled without your team',
+  aloneNote: '{part} of {whole}',
+  noneYet: 'No conversations yet',
+  replyTime: 'Typical reply time',
+  replyTimeNote: 'Half of replies are faster',
+  comingUp: 'Coming up',
+  allBookings: 'All bookings',
+  nothingComing: 'Nothing is booked from now on.',
+  addBooking: 'Add a booking',
+  did: 'What AgentIQ did',
+  didBookings: 'Worked on bookings',
+  didAnswers: 'Answered questions',
+  didHandoff: 'Called in your team',
+  didNote: 'How many times it did each one.',
+  nothingDone: 'Nothing in this period.',
+  sounded: 'How customers sounded',
+  soundedNote: 'One reading for each message they sent.',
+  soundedUnsure: { one: 'AgentIQ was unsure in {count} conversation.', other: 'AgentIQ was unsure in {count} conversations.' },
+}
+
+// Why a customer was handed to the team, in a few words (the API's reason codes).
+export const reasons = {
+  negative_sentiment: 'sounded very upset',
+  repeated_negative: 'stayed unhappy for several messages',
+  keyword: 'used a word on your alert list',
+  unclear: 'could not be understood',
+}

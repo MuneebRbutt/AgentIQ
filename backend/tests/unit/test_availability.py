@@ -83,6 +83,29 @@ def test_too_soon_respects_minimum_notice() -> None:
     assert early.check(dine_in(at(19, 30))).available
 
 
+def test_staff_may_book_at_any_notice_but_not_in_the_past() -> None:
+    profile = load_example(Domain.RESTAURANT)
+    now = datetime(2026, 10, 20, 19, 10, tzinfo=KARACHI)
+    desk = AvailabilityChecker(profile, {}, now, enforce_notice=False)
+
+    assert desk.check(dine_in(at(19, 30))).available
+    assert desk.check(dine_in(at(19))).reason is Unavailable.TOO_SOON
+
+
+@pytest.mark.parametrize(
+    ("hour", "free"), [(9, True), (15, True), (21, True), (22, False)], ids=str
+)
+def test_tonight_can_still_be_booked_after_check_in_opens(hour: int, free: bool) -> None:
+    # Check-in opens at 14:00 and callers need two hours' notice: a guest who calls at 21:00
+    # can be there by 23:00, one who calls at 22:00 can only arrive tomorrow.
+    now = at(hour).replace(tzinfo=KARACHI)
+    hotel = AvailabilityChecker(load_example(Domain.HOTEL), {}, now)
+
+    assert hotel.check(BookingRequest("room-stay", 2, at(0), 1)).available is free
+    yesterday = BookingRequest("room-stay", 2, at(0) - timedelta(days=1), 2)
+    assert hotel.check(yesterday).reason is Unavailable.TOO_SOON
+
+
 def test_interval_past_midnight_belongs_to_the_day_it_opens() -> None:
     friday = datetime(2026, 10, 23)
     restaurant = checker(Domain.RESTAURANT)

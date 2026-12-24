@@ -7,9 +7,21 @@ same message, and nothing is lost if Redis or a worker restarts.
 
 import uuid
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, String, Text, func, text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    func,
+    select,
+    text,
+)
+from sqlalchemy.orm import Mapped, column_property, mapped_column
 
+from app.bookings.models import Booking, Customer
+from app.conversations.models import Interaction
 from app.db.base import Base
 from app.db.types import CreatedAtMixin, Timestamp, UUIDPrimaryKeyMixin
 from app.tenancy.scoping import TenantOwnedMixin
@@ -61,3 +73,17 @@ class FollowUpTask(UUIDPrimaryKeyMixin, TenantOwnedMixin, CreatedAtMixin, Base):
     last_error: Mapped[str | None] = mapped_column(String(300))  # never the provider's body
     sent_at: Mapped[Timestamp | None]
     updated_at: Mapped[Timestamp] = mapped_column(server_default=func.now())
+
+    # Who it is for, from the booking or the conversation it belongs to (ADR-0018).
+    customer_name: Mapped[str | None] = column_property(
+        func.coalesce(
+            select(Customer.name)
+            .join(Booking, Booking.customer_id == Customer.id)
+            .where(Booking.id == booking_id)
+            .scalar_subquery(),
+            select(Interaction.customer_name)
+            .where(Interaction.id == interaction_id)
+            .scalar_subquery(),
+        ),
+        expire_on_flush=False,  # a save doesn't change it
+    )

@@ -87,12 +87,18 @@ class AvailabilityChecker:
         profile: BusinessProfileConfig,
         taken: Mapping[str, Sequence[Period]],
         now: datetime,
+        *,
+        enforce_notice: bool = True,
     ) -> None:
+        """`enforce_notice`: callers book some time ahead; staff may book someone who is
+        standing at the desk, but never in the past."""
         self._profile = profile
         self._rules = profile.booking_rules
         self._zone = ZoneInfo(profile.timezone)
         self._taken = taken
         self._now = now
+        notice = self._rules.min_notice_minutes if enforce_notice else 0
+        self._earliest = now + timedelta(minutes=notice)
 
     def check(self, request: BookingRequest) -> Check:
         service = next((s for s in self._profile.services if s.id == request.service_id), None)
@@ -148,7 +154,7 @@ class AvailabilityChecker:
                 return Unavailable.CLOSED
 
         period = Period(self._aware(start), self._aware(end))
-        if period.starts_at < self._now + timedelta(minutes=self._rules.min_notice_minutes):
+        if self._too_soon(period):
             return Unavailable.TOO_SOON
         if period.starts_at > self._now + timedelta(days=self._rules.max_advance_days):
             return Unavailable.TOO_FAR_AHEAD
@@ -209,6 +215,13 @@ class AvailabilityChecker:
         return options
 
     # -- helpers ---------------------------------------------------------------------------
+
+    def _too_soon(self, period: Period) -> bool:
+        if self._rules.mode is BookingMode.OVERNIGHT:
+            # Guests arrive any time after check-in opens, so tonight can be booked all day.
+            arrival = period.starts_at.astimezone(self._zone).date()
+            return arrival < self._earliest.astimezone(self._zone).date()
+        return period.starts_at < self._earliest
 
     def _length_minutes(self, service: Service, request: BookingRequest) -> int:
         if self._rules.mode is BookingMode.OVERNIGHT:

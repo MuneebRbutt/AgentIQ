@@ -16,7 +16,9 @@ class EscalationOut(BaseModel):
     turn_seq: int
     reasons: list[str]
     customer_message: str
+    customer_name: str | None
     customer_phone: str | None
+    channel: str  # voice, sms, email or text (the test chat)
     sentiment_label: str | None
     sentiment_confidence: float | None
     status: Literal["open", "acknowledged", "resolved"]

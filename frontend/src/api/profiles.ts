@@ -56,3 +56,13 @@ export function useAnalyticsQuery(profileId: string, days: number, live = false)
     refetchInterval: live ? 60_000 : false,
   })
 }
+
+/** The complete example a kind of business starts from. */
+export function useTemplateQuery(domain: Schemas['Domain'] | null) {
+  return useQuery({
+    queryKey: ['templates', domain],
+    queryFn: () => unwrap(api.GET('/api/v1/profiles/templates/{domain}', { params: { path: { domain: domain ?? 'clinic' } } })),
+    enabled: domain !== null,
+    staleTime: Infinity,
+  })
+}

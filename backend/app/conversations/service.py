@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.conversations.models import Interaction, SentimentRecord, Turn
 from app.core.clock import Clock
 from app.core.errors import NotFoundError
+from app.escalations.models import Escalation
 from app.profiles.models import BusinessProfile
 from app.tenancy.scoping import scoped
 
@@ -21,6 +22,8 @@ CONVERSATION_NOT_FOUND = "Conversation not found."
 
 Channel = Literal["text", "sms", "voice", "email"]
 Status = Literal["open", "handed_off", "closed"]
+# What an owner looks for: customers who still need a person, or calls that led to a booking.
+Show = Literal["waiting", "booked"]
 
 
 def new_interaction(
@@ -67,6 +70,7 @@ class ConversationService:
         profile: BusinessProfile,
         *,
         status: Status | None = None,
+        show: Show | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> list[Interaction]:
@@ -80,6 +84,14 @@ class ConversationService:
         )
         if status is not None:
             statement = statement.where(Interaction.status == status)
+        if show == "waiting":
+            statement = statement.where(
+                select(Escalation.id)
+                .where(Escalation.interaction_id == Interaction.id, Escalation.status != "resolved")
+                .exists()
+            )
+        elif show == "booked":
+            statement = statement.where(Interaction.summary["kind"].astext == "booked")
         return list(await self._db.scalars(statement))
 
     async def get(self, profile: BusinessProfile, session_id: uuid.UUID) -> Interaction:

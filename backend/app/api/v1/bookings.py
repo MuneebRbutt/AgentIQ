@@ -1,7 +1,8 @@
 """Bookings of one of the caller's business profiles (FR-04, FR-09-04; dashboard use).
 
-Operators act on customers' behalf, so the customer-facing cancellation notice rule is not
-enforced here; every change is still recorded with the operator as the actor.
+Operators act on customers' behalf, so the customer-facing notice rules (how early to book,
+how late to change) are not enforced here; every change is still recorded with the operator
+as the actor.
 """
 
 import uuid
@@ -73,7 +74,9 @@ async def check_availability(
     resource_id: str | None = None,
 ) -> AvailabilityOut:
     result = await service.check(
-        profile, BookingRequest(service_id, party_size, start, nights, resource_id)
+        profile,
+        BookingRequest(service_id, party_size, start, nights, resource_id),
+        enforce_policy=False,
     )
     return AvailabilityOut(
         available=result.check.available,
@@ -103,6 +106,7 @@ async def day_availability(
         BookingRequest(service_id, party_size, start, nights, resource_id),
         step_minutes=step_minutes,
         ignore_booking=booking_id,
+        enforce_policy=False,
     )
     return [day_option_out(option) for option in options]
 
@@ -146,6 +150,7 @@ async def create_booking(
         ),
         actor=_actor(auth),
         source="dashboard",
+        enforce_policy=False,
     )
     return booking_out(booking, await service.customer(booking))
 
