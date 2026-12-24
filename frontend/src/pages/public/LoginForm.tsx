@@ -3,13 +3,12 @@ import type { FormEvent } from 'react'
 
 import { Button, Field, Notice, cx } from '../../components/ui'
 import { t } from '../../i18n'
+import { isEmail } from '../../lib/contact'
 import { errorText } from '../../lib/status'
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function emailProblem(value: string): string[] {
   if (!value) return [t('account.emailMissing')]
-  return EMAIL.test(value) ? [] : [t('account.emailInvalid')]
+  return isEmail(value) ? [] : [t('account.emailInvalid')]
 }
 
 /** Email and password, for owners and for the AgentIQ team. The API answers every failure

@@ -154,6 +154,7 @@
   --animate-live-dot: live-dot 2s ease-out infinite;
   --animate-eq-bar: eq-bar 1s ease-in-out infinite;
   --animate-typing: typing 1.4s ease-in-out infinite;
+  --animate-flow: flow 1.1s linear infinite;
 }
 
 @keyframes fade-in {
@@ -179,6 +180,11 @@
   }
   50% {
     opacity: 1;
+  }
+}
+@keyframes flow {
+  to {
+    stroke-dashoffset: -12;
   }
 }
 @keyframes grow-x {

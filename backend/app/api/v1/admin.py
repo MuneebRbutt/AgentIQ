@@ -4,9 +4,10 @@
     GET   /admin/overview                             counts and shared-service status
     GET   /admin/businesses                           every business on the platform
     POST  /admin/businesses                           onboard a business and its owner
+    GET   /admin/templates/{domain}                   the example an assistant starts from
     GET   /admin/businesses/{id}                      operators, profiles and channels
     POST  /admin/businesses/{id}/operators            add a staff account
-    PATCH /admin/operators/{id}                       deactivate, reactivate or unlock
+    PATCH /admin/operators/{id}                       access on or off, unlock, new password
 
 Channel assignment (phone numbers, email addresses) is in phone_numbers.py and
 email_addresses.py, under /admin/profiles/{profile_id}/…
@@ -29,12 +30,14 @@ from app.admin.schemas import (
     NewOperator,
     OperatorUpdate,
     PlatformOverview,
+    StaffOut,
 )
-from app.auth.models import Operator
-from app.auth.schemas import LoginRequest, OperatorOut
+from app.auth.schemas import LoginRequest
 from app.auth.service import INVALID_SESSION
 from app.core.errors import AuthenticationError
 from app.db.session import DbSession
+from app.profiles.examples import load_example
+from app.profiles.schema import BusinessProfileConfig, Domain
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -99,6 +102,12 @@ async def create_business(
     return await platform.create_business(body)
 
 
+@router.get("/templates/{domain}", response_model=BusinessProfileConfig, responses=_UNAUTHORIZED)
+async def get_template(domain: Domain, _: CurrentAdmin) -> BusinessProfileConfig:
+    """The same example owners start from, for setting up a business on their behalf."""
+    return load_example(domain)
+
+
 @router.get("/businesses/{business_id}", response_model=BusinessDetail, responses=_NOT_FOUND)
 async def get_business(
     business_id: uuid.UUID, _: CurrentAdmin, platform: PlatformServiceDep
@@ -108,7 +117,7 @@ async def get_business(
 
 @router.post(
     "/businesses/{business_id}/operators",
-    response_model=OperatorOut,
+    response_model=StaffOut,
     status_code=status.HTTP_201_CREATED,
     responses={
         **_NOT_FOUND,
@@ -117,12 +126,12 @@ async def get_business(
 )
 async def add_operator(
     business_id: uuid.UUID, body: NewOperator, _: CurrentAdmin, platform: PlatformServiceDep
-) -> Operator:
+) -> StaffOut:
     return await platform.add_operator(business_id, body)
 
 
-@router.patch("/operators/{operator_id}", response_model=OperatorOut, responses=_NOT_FOUND)
+@router.patch("/operators/{operator_id}", response_model=StaffOut, responses=_NOT_FOUND)
 async def update_operator(
     operator_id: uuid.UUID, body: OperatorUpdate, _: CurrentAdmin, platform: PlatformServiceDep
-) -> Operator:
+) -> StaffOut:
     return await platform.update_operator(operator_id, body)

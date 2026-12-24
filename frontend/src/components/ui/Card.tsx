@@ -33,10 +33,10 @@ export function Card({ title, description, actions, flush = false, className, ch
   )
 }
 
-/** The link at the end of a card's title row. */
-export function CardLink({ to, children }: { to: string; children: ReactNode }) {
+/** The link at the end of a card's title row or a table's line. `label` says which line. */
+export function CardLink({ to, label, children }: { to: string; label?: string; children: ReactNode }) {
   return (
-    <Link to={to} className={cx(LINK, 'text-sm')}>
+    <Link to={to} aria-label={label} className={cx(LINK, 'text-sm')}>
       {children}
     </Link>
   )

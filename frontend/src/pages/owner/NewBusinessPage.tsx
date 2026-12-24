@@ -8,11 +8,11 @@ import { api, unwrap } from '../../api/client'
 import { useTemplateQuery } from '../../api/profiles'
 import { Bubble } from '../../components/conversation/Bubble'
 import { BackLink, Button, Card, ErrorState, Field, Loading, Notice, PageHeader, choice, useToast } from '../../components/ui'
-import { t, tn } from '../../i18n'
-import { byNight, type Config } from '../../lib/catalog'
+import { t } from '../../i18n'
+import type { Config } from '../../lib/catalog'
 import { at } from '../../lib/nav'
 import { errorText } from '../../lib/status'
-import { fromTemplate, startsWith, type Kind } from '../../lib/templates'
+import { bringsLines, fromTemplate, type Kind } from '../../lib/templates'
 
 const KINDS: Kind[] = ['clinic', 'hotel', 'restaurant']
 
@@ -90,16 +90,9 @@ export function NewBusinessPage() {
 }
 
 function Brings({ template }: { template: Config }) {
-  const start = startsWith(template)
-  const lines = [
-    tn('businesses.services', template.services.length, { names: start.services }),
-    t('businesses.resources', { names: start.resources }),
-    byNight(template) ? start.hours : tn('businesses.hours', Number(start.hours)),
-    start.reminders,
-  ]
   return (
     <ul className="space-y-3">
-      {lines.filter(Boolean).map((line) => (
+      {bringsLines(template).map((line) => (
         <li key={line} className="flex gap-2.5">
           <Check aria-hidden strokeWidth={3} className="mt-1 size-4 shrink-0 text-good" />
           {line}

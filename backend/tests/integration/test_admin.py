@@ -128,6 +128,79 @@ async def test_admin_deactivates_and_unlocks_operators(
     assert staff.json()["tenant_id"] == str(operator.tenant_id)
 
 
+async def test_a_business_can_start_with_an_assistant(
+    live_client: httpx.AsyncClient, factory: OperatorFactory
+) -> None:
+    admin = await admin_headers(live_client, factory)
+    template = await live_client.get("/api/v1/admin/templates/restaurant", headers=admin)
+    assert template.status_code == 200
+    profile = {**template.json(), "name": "Corner Cafe"}
+
+    created = await live_client.post(
+        "/api/v1/admin/businesses",
+        json={"name": "Corner Cafe", "owner": OWNER, "profile": profile},
+        headers=admin,
+    )
+    assert created.status_code == 201, created.text
+    assert [(p["name"], p["domain"]) for p in created.json()["profiles"]] == [
+        ("Corner Cafe", "restaurant")
+    ]
+    # It belongs to the new owner, and a broken one is refused before anything is made.
+    owner = await _operator_headers(live_client, OWNER["email"], OWNER["password"])
+    assert len((await live_client.get("/api/v1/profiles", headers=owner)).json()) == 1
+    refused = await live_client.post(
+        "/api/v1/admin/businesses",
+        json={
+            "name": "Broken",
+            "owner": {**OWNER, "email": "b@broken.example.com"},
+            "profile": {**profile, "services": []},
+        },
+        headers=admin,
+    )
+    assert refused.status_code == 422
+    assert len((await live_client.get("/api/v1/admin/businesses", headers=admin)).json()) == 1
+    # Operators have their own way to the templates; this one is for administrators.
+    assert (
+        await live_client.get("/api/v1/admin/templates/hotel", headers=owner)
+    ).status_code == 401
+
+
+async def test_admin_helps_someone_who_forgot_their_password(
+    live_client: httpx.AsyncClient, factory: OperatorFactory, clock: FakeClock
+) -> None:
+    admin = await admin_headers(live_client, factory)
+    operator = await factory.operator("owner@grand.example.com")
+    open_session = await _operator_headers(live_client, operator.email, DEFAULT_PASSWORD)
+    for _ in range(5):
+        await live_client.post(
+            "/api/v1/auth/login", json={"email": operator.email, "password": "wrong-password"}
+        )
+
+    async def staff() -> dict[str, object]:
+        detail = await live_client.get(
+            f"/api/v1/admin/businesses/{operator.tenant_id}", headers=admin
+        )
+        found: dict[str, object] = detail.json()["operators"][0]
+        return found
+
+    assert (await staff())["locked_until"] is not None
+    url = f"/api/v1/admin/operators/{operator.id}"
+    short = await live_client.patch(url, json={"password": "short"}, headers=admin)
+    assert short.status_code == 422
+    assert (await staff())["locked_until"] is not None
+
+    changed = await live_client.patch(url, json={"password": "a-new-password"}, headers=admin)
+    assert changed.status_code == 200
+    assert changed.json()["locked_until"] is None
+    # Whoever was logged in with the old password is out; only the new one works.
+    assert (await live_client.get("/api/v1/auth/me", headers=open_session)).status_code == 401
+    old = await live_client.post(
+        "/api/v1/auth/login", json={"email": operator.email, "password": DEFAULT_PASSWORD}
+    )
+    assert old.status_code == 401
+    await _operator_headers(live_client, operator.email, "a-new-password")
+
+
 async def test_overview_counts_and_reports_services_without_secrets(
     live_client: httpx.AsyncClient,
     factory: OperatorFactory,
@@ -138,12 +211,19 @@ async def test_overview_counts_and_reports_services_without_secrets(
     tenant = await factory.tenant("Spice Route")
     await factory.operator("owner@spice.example.com", tenant=tenant)
     profile = await ProfileService(db, clock).create(tenant.id, load_example(Domain.RESTAURANT))
+
+    async def unreachable() -> int:
+        listed = (await live_client.get("/api/v1/admin/businesses", headers=admin)).json()
+        return int(listed[0]["unreachable_profiles"])
+
+    assert await unreachable() == 1
     number = await live_client.post(
         f"/api/v1/admin/profiles/{profile.id}/phone-numbers",
         json={"number": "+14155550123"},
         headers=admin,
     )
     assert number.status_code == 201
+    assert await unreachable() == 0
 
     overview = await live_client.get("/api/v1/admin/overview", headers=admin)
     assert overview.status_code == 200

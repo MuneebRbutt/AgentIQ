@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.auth.schemas import MAX_EMAIL_LENGTH, OperatorOut
 from app.channels.email.api_schemas import EmailAddressOut
 from app.channels.voice.api_schemas import PhoneNumberOut
+from app.profiles.schema import BusinessProfileConfig
 
 
 class AdminOut(BaseModel):
@@ -66,6 +67,8 @@ class BusinessSummary(BaseModel):
     created_at: datetime
     operators: int
     profiles: int
+    # Profiles without a phone number or an email address: customers can't reach them.
+    unreachable_profiles: int
     phone_numbers: int
     email_addresses: int
     open_escalations: int
@@ -81,6 +84,14 @@ class NewOperator(BaseModel):
 class NewBusiness(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     owner: NewOperator
+    # A first assistant to start from, so a number can be assigned before the owner logs in.
+    profile: BusinessProfileConfig | None = None
+
+
+class StaffOut(OperatorOut):
+    """An operator as administrators see them: also whether wrong passwords locked them out."""
+
+    locked_until: datetime | None = Field(description="Empty when the account isn't locked.")
 
 
 class ProfileChannels(BaseModel):
@@ -95,12 +106,14 @@ class BusinessDetail(BaseModel):
     id: uuid.UUID
     name: str
     created_at: datetime
-    operators: list[OperatorOut]
+    operators: list[StaffOut]
     profiles: list[ProfileChannels]
 
 
 class OperatorUpdate(BaseModel):
-    """Deactivating an operator also ends every session they have open."""
+    """Deactivating an operator, or giving them a new password, ends their open sessions."""
 
     is_active: bool | None = None
     unlock: bool = False
+    # For someone who forgot theirs; it also unlocks the account.
+    password: str | None = Field(default=None, min_length=1, max_length=200)

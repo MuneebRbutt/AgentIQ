@@ -79,7 +79,7 @@ export function tn(key: PluralKey, count: number, values?: Values): string {
 }
 
 /** The words for a value that comes from the API, or undefined if there are none. */
-export function lookup(group: 'status' | 'channels' | 'reasons' | 'results', value: string): string | undefined {
-  const words = texts[group] as Record<string, string>
+export function lookup(group: 'status' | 'channels' | 'reasons' | 'results' | 'admin.missing' | 'admin.missingDetail' | 'admin.demos.kind', value: string): string | undefined {
+  const words = find(group) as Record<string, string>
   return Object.hasOwn(words, value) ? words[value] : undefined
 }

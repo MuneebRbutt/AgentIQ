@@ -789,7 +789,7 @@
           },
           "operators": {
             "items": {
-              "$ref": "#/components/schemas/OperatorOut"
+              "$ref": "#/components/schemas/StaffOut"
             },
             "title": "Operators",
             "type": "array"
@@ -1069,6 +1069,10 @@
           "profiles": {
             "title": "Profiles",
             "type": "integer"
+          },
+          "unreachable_profiles": {
+            "title": "Unreachable Profiles",
+            "type": "integer"
           }
         },
         "required": [
@@ -1077,6 +1081,7 @@
           "created_at",
           "operators",
           "profiles",
+          "unreachable_profiles",
           "phone_numbers",
           "email_addresses",
           "open_escalations"
@@ -2680,6 +2685,16 @@
           },
           "owner": {
             "$ref": "#/components/schemas/NewOperator"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BusinessProfileConfig-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -2789,7 +2804,7 @@
         "type": "object"
       },
       "OperatorUpdate": {
-        "description": "Deactivating an operator also ends every session they have open.",
+        "description": "Deactivating an operator, or giving them a new password, ends their open sessions.",
         "properties": {
           "is_active": {
             "anyOf": [
@@ -2801,6 +2816,19 @@
               }
             ],
             "title": "Is Active"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
           },
           "unlock": {
             "default": false,
@@ -3832,6 +3860,69 @@
         "title": "SlotOut",
         "type": "object"
       },
+      "StaffOut": {
+        "description": "An operator as administrators see them: also whether wrong passwords locked them out.",
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "last_login_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Login At"
+          },
+          "locked_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Empty when the account isn't locked.",
+            "title": "Locked Until"
+          },
+          "tenant_id": {
+            "format": "uuid",
+            "title": "Tenant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "email",
+          "full_name",
+          "is_active",
+          "last_login_at",
+          "locked_until"
+        ],
+        "title": "StaffOut",
+        "type": "object"
+      },
       "StartedSessionOut": {
         "properties": {
           "channel": {
@@ -4462,7 +4553,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OperatorOut"
+                  "$ref": "#/components/schemas/StaffOut"
                 }
               }
             },
@@ -4664,7 +4755,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OperatorOut"
+                  "$ref": "#/components/schemas/StaffOut"
                 }
               }
             },
@@ -5056,6 +5147,56 @@
           }
         ],
         "summary": "Remove Phone Number",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/templates/{domain}": {
+      "get": {
+        "description": "The same example owners start from, for setting up a business on their behalf.",
+        "operationId": "get_template_api_v1_admin_templates__domain__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "domain",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Domain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessProfileConfig-Output"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not logged in as an administrator"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Template",
         "tags": [
           "admin"
         ]

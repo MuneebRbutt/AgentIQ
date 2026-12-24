@@ -5,7 +5,7 @@ import type { DragEvent } from 'react'
 
 import { api, unwrap, upload, type Schemas } from '../../../api/client'
 import { useAsk, useDocumentQuery, useDocumentsQuery, type Answer, type KnowledgeDocument } from '../../../api/knowledge'
-import { Badge, Button, Card, EmptyState, ErrorState, Loading, Notice, cx, useToast } from '../../../components/ui'
+import { AskFirst, Badge, Button, Card, EmptyState, ErrorState, Loading, Notice, cx, useToast } from '../../../components/ui'
 import { t } from '../../../i18n'
 import { formatRelative } from '../../../lib/format'
 import { bestSentence, markedIn } from '../../../lib/marked'
@@ -223,19 +223,16 @@ function OpenDocument({ profileId, document, answer, onDeleted }: { profileId: s
       )}
       <div className="mt-4">
         {asking ? (
-          <div role="alert" className="rounded-[14px] bg-bad-soft px-4 py-3.5">
-            <strong className="break-words">{t('setup.documents.deleteAsk', { name: document.filename })}</strong>
-            <p className="mt-0.5 mb-3 text-ink-2">{t('setup.documents.deleteDetail')}</p>
-            {remove.isError && <p className="mb-3 font-semibold text-bad">{errorText(remove.error)}</p>}
-            <div className="flex flex-wrap gap-2">
-              <Button variant="danger" loading={remove.isPending} onClick={() => remove.mutate()}>
-                {t('setup.documents.deleteNow')}
-              </Button>
-              <Button variant="secondary" onClick={() => setAsking(false)}>
-                {t('common.keepIt')}
-              </Button>
-            </div>
-          </div>
+          <AskFirst
+            title={t('setup.documents.deleteAsk', { name: document.filename })}
+            yes={t('setup.documents.deleteNow')}
+            busy={remove.isPending}
+            error={remove.error}
+            onYes={() => remove.mutate()}
+            onNo={() => setAsking(false)}
+          >
+            {t('setup.documents.deleteDetail')}
+          </AskFirst>
         ) : (
           <Button variant="secondary" onClick={() => setAsking(true)}>
             {t('setup.documents.delete')}

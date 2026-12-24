@@ -1,7 +1,7 @@
 // Starting a business from an example: keep what is useful to edit (services, hours, rules,
 // wording), drop what is only true for the example (its phone number, address, answers).
 import type { Schemas } from '../api/client'
-import { t } from '../i18n'
+import { t, tn } from '../i18n'
 import { byNight, type Config } from './catalog'
 import { toMinutes, clock, WEEKDAYS } from './days'
 
@@ -45,6 +45,17 @@ export function startsWith(template: Config): { services: string; resources: str
       : String(open),
     reminders: hours.length ? t('businesses.reminders', { hours: hours.length > 1 ? t('businesses.and', { first: hours.slice(0, -1).join(', '), last: hours[hours.length - 1] }) : hours[0] }) : null,
   }
+}
+
+/** The same, as lines to show under each other. */
+export function bringsLines(template: Config): string[] {
+  const start = startsWith(template)
+  return [
+    tn('businesses.services', template.services.length, { names: start.services }),
+    t('businesses.resources', { names: start.resources }),
+    byNight(template) ? start.hours : tn('businesses.hours', Number(start.hours)),
+    start.reminders,
+  ].filter((line) => line !== null)
 }
 
 /** Whether a part of the profile is still word for word the example. */

@@ -1,5 +1,6 @@
 // The design system: shared components so every screen looks and behaves the same (NFR02).
 // Tokens live in index.css.
+export { AskFirst } from './AskFirst'
 export { Badge, StatusPill } from './Badge'
 export { Button, ButtonLink, IconButton } from './Button'
 export { BackLink, Card, CardLink, Detail, PageHeader, Row, Stat } from './Card'

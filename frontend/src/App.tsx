@@ -5,6 +5,7 @@ import { Navigate, Outlet, Route, Routes, useParams } from 'react-router'
 import { AdminAuthProvider } from './api/admin-auth'
 import { AdminShell } from './components/shell/AdminShell'
 import { AppShell } from './components/shell/AppShell'
+import { MissingPage } from './components/shell/MissingPage'
 import { Loading } from './components/ui'
 import { t } from './i18n'
 import type { SetupPageId } from './lib/setup'
@@ -44,6 +45,15 @@ const SETUP: Record<SetupPageId, ComponentType> = {
   channels: page(() => import('./pages/owner/setup/ChannelsPage'), 'ChannelsPage'),
   try: page(() => import('./pages/owner/setup/TryPage'), 'TryPage'),
 }
+const AdminOverviewPage = page(() => import('./pages/admin/AdminOverviewPage'), 'AdminOverviewPage')
+const AdminBusinessesPage = page(() => import('./pages/admin/AdminBusinessesPage'), 'AdminBusinessesPage')
+const AdminNewBusinessPage = page(() => import('./pages/admin/AdminNewBusinessPage'), 'AdminNewBusinessPage')
+const AdminBusinessLayout = page(() => import('./pages/admin/AdminBusinessLayout'), 'AdminBusinessLayout')
+const AdminBusinessPage = page(() => import('./pages/admin/AdminBusinessPage'), 'AdminBusinessPage')
+const AdminChannelsPage = page(() => import('./pages/admin/AdminChannelsPage'), 'AdminChannelsPage')
+const AdminStaffPage = page(() => import('./pages/admin/AdminStaffPage'), 'AdminStaffPage')
+const AdminDemosPage = page(() => import('./pages/admin/AdminDemosPage'), 'AdminDemosPage')
+
 // Addresses from before the setup had pages of its own (bookmarks, messages, old docs).
 const MOVED = { settings: 'setup/business', knowledge: 'setup/documents', channels: 'setup/channels', console: 'setup/try', escalations: 'conversations?show=waiting' }
 
@@ -78,16 +88,24 @@ export function AppRoutes() {
             {Object.entries(MOVED).map(([from, to]) => (
               <Route key={from} path={from} element={<Navigate to={`../${to}`} replace />} />
             ))}
-            <Route path="*" element={<NotFoundPage />} />
+            <Route path="*" element={<MissingPage home="/app" />} />
           </Route>
-          <Route path="*" element={<NotFoundPage />} />
+          <Route path="*" element={<MissingPage home="/app" />} />
         </Route>
 
         <Route path="admin" element={<AdminRoot />}>
           <Route path="login" element={<AdminLoginPage />} />
           <Route element={<AdminShell />}>
-            <Route index element={<p>Overview</p>} />
-            <Route path="*" element={<Navigate to="/admin" replace />} />
+            <Route index element={<AdminOverviewPage />} />
+            <Route path="businesses" element={<AdminBusinessesPage />} />
+            <Route path="businesses/new" element={<AdminNewBusinessPage />} />
+            <Route path="businesses/:businessId" element={<AdminBusinessLayout />}>
+              <Route index element={<AdminBusinessPage />} />
+              <Route path="channels/:profileId" element={<AdminChannelsPage />} />
+              <Route path="staff" element={<AdminStaffPage />} />
+            </Route>
+            <Route path="demo-requests" element={<AdminDemosPage />} />
+            <Route path="*" element={<MissingPage home="/admin" />} />
           </Route>
         </Route>
 

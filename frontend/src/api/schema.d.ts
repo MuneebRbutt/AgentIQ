@@ -245,6 +245,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/templates/{domain}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Template
+         * @description The same example owners start from, for setting up a business on their behalf.
+         */
+        get: operations["get_template_api_v1_admin_templates__domain__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -1209,7 +1229,7 @@ export interface components {
             /** Name */
             name: string;
             /** Operators */
-            operators: components["schemas"]["OperatorOut"][];
+            operators: components["schemas"]["StaffOut"][];
             /** Profiles */
             profiles: components["schemas"]["ProfileChannels"][];
         };
@@ -1313,6 +1333,8 @@ export interface components {
             phone_numbers: number;
             /** Profiles */
             profiles: number;
+            /** Unreachable Profiles */
+            unreachable_profiles: number;
         };
         /**
          * CheckStatus
@@ -1926,6 +1948,7 @@ export interface components {
             /** Name */
             name: string;
             owner: components["schemas"]["NewOperator"];
+            profile?: components["schemas"]["BusinessProfileConfig-Input"] | null;
         };
         /** NewOperator */
         NewOperator: {
@@ -1975,11 +1998,13 @@ export interface components {
         };
         /**
          * OperatorUpdate
-         * @description Deactivating an operator also ends every session they have open.
+         * @description Deactivating an operator, or giving them a new password, ends their open sessions.
          */
         OperatorUpdate: {
             /** Is Active */
             is_active?: boolean | null;
+            /** Password */
+            password?: string | null;
             /**
              * Unlock
              * @default false
@@ -2362,6 +2387,35 @@ export interface components {
              * Format: date-time
              */
             starts_at: string;
+        };
+        /**
+         * StaffOut
+         * @description An operator as administrators see them: also whether wrong passwords locked them out.
+         */
+        StaffOut: {
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Last Login At */
+            last_login_at: string | null;
+            /**
+             * Locked Until
+             * @description Empty when the account isn't locked.
+             */
+            locked_until: string | null;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
         };
         /** StartedSessionOut */
         StartedSessionOut: {
@@ -2750,7 +2804,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OperatorOut"];
+                    "application/json": components["schemas"]["StaffOut"];
                 };
             };
             /** @description Not logged in as an administrator */
@@ -2880,7 +2934,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OperatorOut"];
+                    "application/json": components["schemas"]["StaffOut"];
                 };
             };
             /** @description Not logged in as an administrator */
@@ -3167,6 +3221,44 @@ export interface operations {
             };
             /** @description No such profile or number */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_template_api_v1_admin_templates__domain__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain: components["schemas"]["Domain"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessProfileConfig-Output"];
+                };
+            };
+            /** @description Not logged in as an administrator */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

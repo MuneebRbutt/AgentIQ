@@ -9,7 +9,7 @@ import uuid
 from datetime import timedelta
 from urllib.parse import urlsplit
 
-from sqlalchemy import func, select, update
+from sqlalchemy import exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin.schemas import (
@@ -22,9 +22,10 @@ from app.admin.schemas import (
     PlatformOverview,
     ProfileChannels,
     ServiceStatus,
+    StaffOut,
 )
 from app.auth.models import Operator, OperatorSession
-from app.auth.schemas import OperatorOut
+from app.auth.schemas import OperatorOut, validate_new_password
 from app.auth.service import AuthService
 from app.channels.email.api_schemas import EmailAddressOut
 from app.channels.email.models import EmailAddress
@@ -35,10 +36,12 @@ from app.core.clock import Clock
 from app.core.config import Settings
 from app.core.errors import NotFoundError, ValidationError
 from app.core.logging import get_logger
+from app.core.security import hash_password
 from app.demo_requests.models import DemoRequest
 from app.escalations.models import Escalation
 from app.followups.models import FollowUpTask
 from app.profiles.models import BusinessProfile
+from app.profiles.service import ProfileService
 from app.tenancy.models import Tenant
 
 log = get_logger(__name__)
@@ -154,6 +157,11 @@ class PlatformService:
         tenants = list(await self._db.scalars(select(Tenant).order_by(Tenant.created_at)))
         operators = await self._per_tenant(Operator)
         profiles = await self._per_tenant(BusinessProfile)
+        unreachable = await self._per_tenant(
+            BusinessProfile,
+            ~exists().where(PhoneNumber.profile_id == BusinessProfile.id),
+            ~exists().where(EmailAddress.profile_id == BusinessProfile.id),
+        )
         numbers = await self._per_tenant(PhoneNumber)
         addresses = await self._per_tenant(EmailAddress)
         escalations = await self._per_tenant(Escalation, Escalation.status == "open")
@@ -164,6 +172,7 @@ class PlatformService:
                 created_at=t.created_at,
                 operators=operators.get(t.id, 0),
                 profiles=profiles.get(t.id, 0),
+                unreachable_profiles=unreachable.get(t.id, 0),
                 phone_numbers=numbers.get(t.id, 0),
                 email_addresses=addresses.get(t.id, 0),
                 open_escalations=escalations.get(t.id, 0),
@@ -178,7 +187,8 @@ class PlatformService:
         return tenant
 
     async def create_business(self, body: NewBusiness) -> BusinessDetail:
-        """Onboard a business: its tenant and its owner's operator account, together."""
+        """Onboard a business: its tenant and its owner's operator account, together, and the
+        assistant it starts with."""
         name = body.name.strip()
         if not name:
             raise ValidationError("Enter the business name.", extra={"field": "name"})
@@ -196,13 +206,24 @@ class PlatformService:
         except Exception:
             await self._db.rollback()
             raise
+        if body.profile is not None:
+            await ProfileService(self._db, self._clock).create(tenant.id, body.profile)
         log.info("business_onboarded", tenant_id=str(tenant.id))
         return await self.business(tenant.id)
 
-    async def add_operator(self, tenant_id: uuid.UUID, body: NewOperator) -> Operator:
+    async def add_operator(self, tenant_id: uuid.UUID, body: NewOperator) -> StaffOut:
         tenant = await self._tenant(tenant_id)
-        return await self._auth().create_operator(
+        operator = await self._auth().create_operator(
             tenant=tenant, email=body.email, full_name=body.full_name, password=body.password
+        )
+        return self._staff(operator)
+
+    def _staff(self, operator: Operator) -> StaffOut:
+        until = operator.locked_until
+        locked = until is not None and until > self._clock.now()
+        return StaffOut(
+            **OperatorOut.model_validate(operator).model_dump(),
+            locked_until=until if locked else None,
         )
 
     def _auth(self) -> AuthService:
@@ -242,7 +263,7 @@ class PlatformService:
             id=tenant.id,
             name=tenant.name,
             created_at=tenant.created_at,
-            operators=[OperatorOut.model_validate(o) for o in operators],
+            operators=[self._staff(o) for o in operators],
             profiles=[
                 ProfileChannels(
                     id=p.id,
@@ -259,32 +280,38 @@ class PlatformService:
             ],
         )
 
-    async def update_operator(self, operator_id: uuid.UUID, body: OperatorUpdate) -> Operator:
+    async def update_operator(self, operator_id: uuid.UUID, body: OperatorUpdate) -> StaffOut:
         operator = await self._db.get(Operator, operator_id)
         if operator is None:
             raise NotFoundError(OPERATOR_NOT_FOUND)
-        if body.unlock:
+        if body.password is not None:
+            try:
+                operator.password_hash = hash_password(validate_new_password(body.password))
+            except ValueError as exc:
+                raise ValidationError(str(exc), extra={"field": "password"}) from exc
+        if body.unlock or body.password is not None:
             operator.locked_until = None
             operator.failed_login_attempts = 0
         if body.is_active is not None:
             operator.is_active = body.is_active
-            if not body.is_active:
-                await self._db.execute(
-                    update(OperatorSession)
-                    .where(
-                        OperatorSession.operator_id == operator.id,
-                        OperatorSession.revoked_at.is_(None),
-                    )
-                    .values(revoked_at=self._clock.now())
+        if body.is_active is False or body.password is not None:
+            await self._db.execute(
+                update(OperatorSession)
+                .where(
+                    OperatorSession.operator_id == operator.id,
+                    OperatorSession.revoked_at.is_(None),
                 )
+                .values(revoked_at=self._clock.now())
+            )
         await self._db.commit()
         log.info(
             "operator_updated_by_admin",
             operator_id=str(operator.id),
             is_active=operator.is_active,
             unlocked=body.unlock,
+            new_password=body.password is not None,
         )
-        return operator
+        return self._staff(operator)
 
     async def profile(self, profile_id: uuid.UUID) -> BusinessProfile:
         """Any business's profile, for assigning its channels."""

@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router'
 
 import { api, unwrap } from '../../api/client'
 import { useFollowUpsQuery, type FollowUp } from '../../api/operations'
-import { Button, ButtonLink, Card, CardLink, EmptyState, ErrorState, Loading, Notice, PageHeader, Pagination, Segmented, StatusPill, Steps, cx, useToast } from '../../components/ui'
+import { AskFirst, Button, ButtonLink, Card, CardLink, EmptyState, ErrorState, Loading, Notice, PageHeader, Pagination, Segmented, StatusPill, Steps, cx, useToast } from '../../components/ui'
 import { t } from '../../i18n'
 import { formatBookingTime } from '../../lib/format'
 import { at } from '../../lib/nav'
@@ -172,18 +172,9 @@ function Message({ item }: { item: FollowUp }) {
         )}
       </div>
       {item.status === 'pending' && asking && (
-        <div role="alert" className="space-y-3 rounded-2xl bg-bad-soft p-4">
-          <strong>{t('followUps.confirm')}</strong>
-          <p className="text-ink-2">{t('followUps.confirmDetail', { who: whoOf(item) })}</p>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="danger" loading={cancel.isPending} onClick={() => cancel.mutate()}>
-              {t('followUps.confirmYes')}
-            </Button>
-            <Button variant="secondary" onClick={() => setAsking(false)}>
-              {t('common.keepIt')}
-            </Button>
-          </div>
-        </div>
+        <AskFirst title={t('followUps.confirm')} yes={t('followUps.confirmYes')} busy={cancel.isPending} onYes={() => cancel.mutate()} onNo={() => setAsking(false)}>
+          {t('followUps.confirmDetail', { who: whoOf(item) })}
+        </AskFirst>
       )}
     </div>
   )
