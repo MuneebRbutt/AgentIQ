@@ -5,7 +5,7 @@ enforced here; every change is still recorded with the operator as the actor.
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime, time
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, status
@@ -19,11 +19,12 @@ from app.bookings.api_schemas import (
     BookingIn,
     BookingOut,
     BookingPatch,
-    CustomerOut,
+    DayOptionOut,
+    booking_out,
+    day_option_out,
     slot_out,
 )
 from app.bookings.availability import BookingRequest
-from app.bookings.models import Booking, Customer
 from app.bookings.service import (
     BookingChanges,
     BookingService,
@@ -57,20 +58,6 @@ Service = Annotated[BookingService, Depends(get_booking_service)]
 Profile = CurrentProfile
 
 
-def _out(booking: Booking, customer: Customer) -> BookingOut:
-    return BookingOut.model_validate(
-        {**_columns(booking), "customer": CustomerOut.model_validate(customer)}
-    )
-
-
-def _columns(booking: Booking) -> dict[str, Any]:
-    return {
-        column: getattr(booking, column)
-        for column in BookingOut.model_fields
-        if column != "customer"
-    }
-
-
 def _actor(auth: AuthContext) -> str:
     return f"operator:{auth.operator_id}"
 
@@ -83,14 +70,41 @@ async def check_availability(
     start: datetime,
     party_size: Annotated[int, Query(ge=1, le=1000)] = 1,
     nights: Annotated[int | None, Query(ge=1, le=365)] = None,
+    resource_id: str | None = None,
 ) -> AvailabilityOut:
-    result = await service.check(profile, BookingRequest(service_id, party_size, start, nights))
+    result = await service.check(
+        profile, BookingRequest(service_id, party_size, start, nights, resource_id)
+    )
     return AvailabilityOut(
         available=result.check.available,
         reason=result.check.reason.value if result.check.reason else None,
         slot=slot_out(result.check),
         alternatives=[slot for alt in result.alternatives if (slot := slot_out(alt))],
     )
+
+
+@router.get("/availability/day", response_model=list[DayOptionOut], responses=_NOT_FOUND)
+async def day_availability(
+    profile: Profile,
+    service: Service,
+    service_id: str,
+    day: date,
+    party_size: Annotated[int, Query(ge=1, le=1000)] = 1,
+    nights: Annotated[int | None, Query(ge=1, le=365)] = None,
+    resource_id: str | None = None,
+    step_minutes: Annotated[int | None, Query(ge=5, le=240)] = None,
+    booking_id: uuid.UUID | None = None,
+) -> list[DayOptionOut]:
+    """Every start time of a day, free or taken, for the booking calendar. Give `booking_id`
+    when moving a booking, so that its own time counts as free."""
+    start = datetime.combine(day, time())
+    options = await service.day(
+        profile,
+        BookingRequest(service_id, party_size, start, nights, resource_id),
+        step_minutes=step_minutes,
+        ignore_booking=booking_id,
+    )
+    return [day_option_out(option) for option in options]
 
 
 @router.get("/bookings", response_model=list[BookingOut], responses=_NOT_FOUND)
@@ -106,7 +120,7 @@ async def list_bookings(
     rows = await service.list_bookings(
         profile, starts_from=starts_from, starts_before=starts_before, status=status_filter
     )
-    return [_out(booking, customer) for booking, customer in rows]
+    return [booking_out(booking, customer) for booking, customer in rows]
 
 
 @router.post(
@@ -121,15 +135,19 @@ async def create_booking(
     booking = await service.create(
         profile,
         NewBooking(
-            request=BookingRequest(body.service_id, body.party_size, body.start, body.nights),
-            customer=CustomerDetails(body.customer.name, body.customer.phone, body.customer.email),
+            request=BookingRequest(
+                body.service_id, body.party_size, body.start, body.nights, body.resource_id
+            ),
+            customer=CustomerDetails(
+                body.customer.name, body.customer.phone, body.customer.email, phone_verified=True
+            ),
             details=body.details,
             notes=body.notes,
         ),
         actor=_actor(auth),
         source="dashboard",
     )
-    return _out(booking, await service.customer(booking))
+    return booking_out(booking, await service.customer(booking))
 
 
 @router.get("/bookings/{booking_id}", response_model=BookingOut, responses=_NOT_FOUND)
@@ -137,7 +155,7 @@ async def get_booking(
     profile: Profile, booking_id: uuid.UUID, auth: CurrentAuth, service: Service
 ) -> BookingOut:
     booking = await service.get(profile, booking_id)
-    return _out(booking, await service.customer(booking))
+    return booking_out(booking, await service.customer(booking))
 
 
 @router.patch(
@@ -155,7 +173,7 @@ async def modify_booking(
     booking = await service.modify(
         profile, booking, changes, actor=_actor(auth), enforce_policy=False
     )
-    return _out(booking, await service.customer(booking))
+    return booking_out(booking, await service.customer(booking))
 
 
 @router.post(
@@ -168,7 +186,7 @@ async def cancel_booking(
 ) -> BookingOut:
     booking = await service.get(profile, booking_id)
     booking = await service.cancel(profile, booking, actor=_actor(auth), enforce_policy=False)
-    return _out(booking, await service.customer(booking))
+    return booking_out(booking, await service.customer(booking))
 
 
 @router.get(

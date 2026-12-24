@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 from app.profiles.schema import BookingMode, BusinessProfileConfig, FollowUpRules
 
-Kind = Literal["confirmation", "reminder", "feedback"]
+Kind = Literal["confirmation", "reminder", "feedback", "cancellation"]
 Channel = Literal["sms", "email"]
 EventKind = Literal["created", "modified", "cancelled"]
 
@@ -83,13 +83,19 @@ class FollowUpAgent:
         booking: BookingFacts,
         config: BusinessProfileConfig,
         now: datetime,
+        *,
+        by_business: bool = False,
     ) -> FollowUpPlan:
         """A booking was created, changed or cancelled.
 
         Created or changed: a confirmation now (FR-07-02) and one reminder per configured
-        rule (FR-07-03). A change or cancellation makes earlier unsent ones stale.
+        rule (FR-07-03). A change or cancellation makes earlier unsent ones stale. When the
+        business cancelled (`by_business`), the customer is told (ADR-0016); customers who
+        cancel themselves heard it in the conversation.
         """
         rules = config.follow_up
+        if event == "cancelled" and by_business and rules.cancellation:
+            return self._cancellation(booking, config, now)
         if event == "cancelled" or booking.status != "confirmed":
             return FollowUpPlan(cancel_pending=True, skipped=["booking cancelled"])
         target = pick_recipient(rules, booking.customer_phone, booking.customer_email)
@@ -132,6 +138,24 @@ class FollowUpAgent:
                 )
             )
         return FollowUpPlan(messages, cancel_pending=event == "modified", skipped=skipped)
+
+    @staticmethod
+    def _cancellation(
+        booking: BookingFacts, config: BusinessProfileConfig, now: datetime
+    ) -> FollowUpPlan:
+        target = pick_recipient(config.follow_up, booking.customer_phone, booking.customer_email)
+        if target is None:
+            return FollowUpPlan(cancel_pending=True, skipped=["no contact"])
+        channel, recipient = target
+        message = PlannedMessage(
+            "cancellation",
+            channel,
+            recipient,
+            f"{config.name}: booking cancelled",
+            config.follow_up.cancellation_message.format_map(_booking_values(booking, config)),
+            now,
+        )
+        return FollowUpPlan([message], cancel_pending=True)
 
     def for_conversation(
         self, conversation: ConversationFacts, config: BusinessProfileConfig

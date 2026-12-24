@@ -16,7 +16,13 @@ from decimal import Decimal
 from app.knowledge.embeddings import Embedder
 from app.knowledge.store import Passage
 from app.profiles.models import BusinessProfile
-from app.profiles.schema import BookingMode, BusinessProfileConfig, OpeningInterval, Weekday
+from app.profiles.schema import (
+    BookingMode,
+    BusinessProfileConfig,
+    OpeningInterval,
+    Resource,
+    Weekday,
+)
 
 PROFILE_SOURCE = "business profile"
 _CACHE_SIZE = 256
@@ -48,6 +54,7 @@ def profile_facts(config: BusinessProfileConfig) -> list[str]:
         if service.duration_minutes:
             parts.append(f"Takes {service.duration_minutes} minutes.")
         facts.append(" ".join(parts))
+    facts.extend(_resource_fact(config, resource) for resource in config.resources)
     facts.extend(f"{policy.title} policy: {policy.text}" for policy in config.policies)
     facts.extend(f"{faq.question} {faq.answer}" for faq in config.faqs)
     # FR-05-03: Booking-rules fields that customers often ask about directly (check-in /
@@ -57,6 +64,20 @@ def profile_facts(config: BusinessProfileConfig) -> list[str]:
     if booking_facts:
         facts.append(booking_facts)
     return facts
+
+
+def _resource_fact(config: BusinessProfileConfig, resource: Resource) -> str:
+    """ "Dr. Ayesha Malik (doctor). General practitioner. For General consultation and
+    Follow-up visit." Customers ask about people and rooms by name."""
+    names = [s.name for s in config.services if s.id in resource.service_ids]
+    parts = [f"{resource.name} ({resource.kind})."]
+    if resource.description:
+        parts.append(resource.description)
+    if resource.capacity > 1:
+        parts.append(f"For up to {resource.capacity} people.")
+    if names:
+        parts.append(f"Offers {', '.join(names)}.")
+    return " ".join(parts)
 
 
 def _booking_rules_facts(config: BusinessProfileConfig) -> str:

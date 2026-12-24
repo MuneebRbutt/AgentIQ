@@ -12,7 +12,7 @@ class FollowUpOut(BaseModel):
 
     id: uuid.UUID
     profile_id: uuid.UUID
-    kind: Literal["confirmation", "reminder", "feedback", "escalation"]
+    kind: Literal["confirmation", "reminder", "feedback", "escalation", "cancellation"]
     booking_id: uuid.UUID | None
     session_id: uuid.UUID | None
     escalation_id: uuid.UUID | None

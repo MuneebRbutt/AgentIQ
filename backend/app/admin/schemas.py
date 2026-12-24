@@ -48,6 +48,7 @@ class PlatformCounts(BaseModel):
     conversations_last_7_days: int
     open_escalations: int
     failed_follow_ups: int
+    new_demo_requests: int
 
 
 class PlatformOverview(BaseModel):

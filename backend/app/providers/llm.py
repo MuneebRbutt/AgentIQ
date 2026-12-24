@@ -81,6 +81,7 @@ class OpenAICompatibleClient:
         if json_mode and self._json_mode_supported:
             # The model must answer with one JSON object (structured output).
             payload["response_format"] = {"type": "json_object"}
+        content: str | None = None
         # Retry once on HTTP 429 (rate-limit), honouring Retry-After when present.
         for attempt in range(2):
             try:

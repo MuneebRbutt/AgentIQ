@@ -19,9 +19,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.agents.booking.agent import BookingAgent
 from app.agents.contracts import AgentContext, AgentResult
 from app.agents.knowledge.agent import KnowledgeAgent
+from app.bookings.models import Booking, Customer
 from app.bookings.service import BookingService
 from app.conversations.models import Interaction, SentimentRecord, Turn
 from app.conversations.service import CONVERSATION_NOT_FOUND, new_interaction
+from app.conversations.summary import ConversationSummary, summarize
 from app.core.clock import Clock
 from app.core.config import Settings
 from app.core.errors import ConflictError, NotFoundError
@@ -180,6 +182,7 @@ class Orchestrator:
                     interaction, customer_seq, reasons, request.text, sentiment, config, now
                 )
                 db.add(escalation)
+            await self._describe(db, interaction, state, request.text)
             interaction.memory = memory.model_dump(mode="json")
             interaction.status = "handed_off" if memory.handed_off else interaction.status
             interaction.updated_at = now
@@ -264,6 +267,28 @@ class Orchestrator:
         )
         rows = (await db.execute(statement)).all()
         return [{"role": role, "text": text} for role, text in reversed(rows)]
+
+    async def _describe(
+        self, db: AsyncSession, interaction: Interaction, state: TurnState, text: str
+    ) -> None:
+        """Who the conversation is with and what it is about, for the operator's list."""
+        found = state.get("results", {})
+        turn = [(task, found[task.id]) for task in state.get("tasks", []) if task.id in found]
+        current = interaction.summary
+        summary = summarize(
+            ConversationSummary.model_validate(current) if current else None, turn, text
+        )
+        interaction.summary = summary.model_dump(mode="json")
+        name = next((t.booking.customer_name for t, _ in turn if t.booking), None)
+        if name is None and interaction.customer_name is None and summary.booking_id:
+            # Changing or cancelling needs only a reference and a phone number; those two
+            # matched, so the name on the booking is the customer's.
+            name = await db.scalar(
+                scoped(select(Customer.name), Customer, interaction.tenant_id)
+                .join(Booking, Booking.customer_id == Customer.id)
+                .where(Booking.id == summary.booking_id)
+            )
+        interaction.customer_name = name or interaction.customer_name
 
     def _record(
         self,

@@ -29,10 +29,12 @@ def understand_messages(
 ) -> list[ChatMessage]:
     overnight = config.booking_rules.mode is BookingMode.OVERNIGHT
     services = ", ".join(f'"{s.id}" ({s.name})' for s in config.services)
+    resources = ", ".join(f'"{r.id}" ({r.name}, {r.kind})' for r in config.resources)
     fields = ", ".join(f'"{f.key}" ({f.label})' for f in config.booking_rules.custom_fields)
     system = _template("understand").substitute(
         business_name=config.name,
         service_ids=services,
+        resource_ids=resources,
         date_rule="the check-in date" if overnight else "the date of the booking",
         time_rule=" (not used: bookings here are by night)" if overnight else "",
         nights_rule="" if overnight else " (not used here)",

@@ -47,6 +47,10 @@ class Interaction(UUIDPrimaryKeyMixin, TenantOwnedMixin, CreatedAtMixin, Base):
     channel: Mapped[str] = mapped_column(String(20))  # text, sms, voice, email
     customer_phone: Mapped[str | None] = mapped_column(String(32))  # from caller ID / sender
     customer_email: Mapped[str | None] = mapped_column(String(320))  # an email's sender
+    # The name given in the conversation, or on the booking it was about.
+    customer_name: Mapped[str | None] = mapped_column(String(200))
+    # What it was about, in one line (`ConversationSummary`); null before the first message.
+    summary: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     status: Mapped[str] = mapped_column(String(20))
     memory: Mapped[dict[str, Any]] = mapped_column(JSONB)
     turn_count: Mapped[int] = mapped_column(Integer)

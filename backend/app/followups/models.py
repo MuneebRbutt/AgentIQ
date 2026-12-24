@@ -26,7 +26,8 @@ class FollowUpTask(UUIDPrimaryKeyMixin, TenantOwnedMixin, CreatedAtMixin, Base):
         ),
         Index("ix_follow_up_tasks_profile_created", "profile_id", "created_at"),
         CheckConstraint(
-            "kind IN ('confirmation', 'reminder', 'feedback', 'escalation')", name="known_kind"
+            "kind IN ('confirmation', 'reminder', 'feedback', 'escalation', 'cancellation')",
+            name="known_kind",
         ),
         CheckConstraint("channel IN ('sms', 'email')", name="known_channel"),
         CheckConstraint(
@@ -37,8 +38,8 @@ class FollowUpTask(UUIDPrimaryKeyMixin, TenantOwnedMixin, CreatedAtMixin, Base):
     profile_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("business_profiles.id", ondelete="CASCADE")
     )
-    # confirmation / reminder / feedback go to the customer (FR-07-02/03/04); escalation is
-    # the retry of a failed notice to the business (FR-06-04, UC-07 "retry once").
+    # confirmation / reminder / feedback / cancellation go to the customer (FR-07-02/03/04);
+    # escalation is the retry of a failed notice to the business (FR-06-04, UC-07).
     kind: Mapped[str] = mapped_column(String(20))
     booking_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("bookings.id", ondelete="CASCADE"), index=True

@@ -35,6 +35,7 @@ from app.core.clock import Clock
 from app.core.config import Settings
 from app.core.errors import NotFoundError, ValidationError
 from app.core.logging import get_logger
+from app.demo_requests.models import DemoRequest
 from app.escalations.models import Escalation
 from app.followups.models import FollowUpTask
 from app.profiles.models import BusinessProfile
@@ -132,6 +133,9 @@ class PlatformService:
                 select(func.count())
                 .select_from(FollowUpTask)
                 .where(FollowUpTask.status == "failed")
+            ),
+            new_demo_requests=await self._count(
+                select(func.count()).select_from(DemoRequest).where(DemoRequest.status == "new")
             ),
         )
         return PlatformOverview(

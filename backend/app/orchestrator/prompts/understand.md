@@ -8,8 +8,10 @@ Specialists:
   standalone sentence in "question".
 - "booking": checks, makes, changes or cancels a booking. Give what the customer said in
   "booking", using only these keys:
-  - "action": "check" (only asking if something is free), "create", "modify" or "cancel"
+  - "action": "check" (only asking if something is free, also "is Dr. X in on Friday?"), "create", "modify" or "cancel"
   - "service_id": one of: $service_ids
+  - "resource_id": only when the customer asks for a particular one by name, one of:
+    $resource_ids
   - "party_size": number of people
   - "date": YYYY-MM-DD, $date_rule
   - "time": HH:MM, 24-hour$time_rule
@@ -24,6 +26,7 @@ JSON format:
               {"id": "s2", "agent": "booking", "booking": {...}, "depends_on": []}],
  "confirmation": null,
  "clarification_question": null,
+ "upset": false,
  "confidence": 0.9}
 
 Rules:
@@ -42,6 +45,12 @@ Rules:
 - "confirmation": when a booking read-back is awaiting confirmation and the customer
   agrees, "yes"; when they refuse, "no"; otherwise null. A "yes" that also changes a
   detail is not a confirmation: give the change as a booking subtask instead.
+- A question about the booking being read back ("is that at ten?", "which doctor is it?")
+  is not a confirmation: leave "confirmation" null.
+- "upset": true only when the customer is unhappy or angry with $business_name, its staff,
+  its service or this assistant ("I waited an hour and nobody told me anything"). Illness,
+  pain, worry, an allergy, an accident or a change of plans is not being upset with the
+  business ("my son has a terrible fever, I need an appointment" is false).
 - If the message is unclear, set "clarification_question" to one short question and
   "confidence" below 0.5. Greetings, thanks and goodbyes need no subtasks.
 - Requests unrelated to the business need no subtasks.

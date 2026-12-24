@@ -175,9 +175,10 @@ async def test_a_changed_booking_gets_a_new_confirmation_and_moved_reminder(
     assert datetime.fromisoformat(by_status["pending"]["due_at"]) == moved
 
 
-async def test_a_cancelled_booking_gets_no_reminder(
+async def test_a_booking_the_business_cancels(
     desk: Desk, worker: FollowUpWorker, notifier: RecordingNotifier, clock: FakeClock
 ) -> None:
+    """The reminder is withdrawn, and the customer hears about it (ADR-0016)."""
     booking = await desk.book()
     await worker.run_once()
     url = f"{desk.base}/bookings/{booking['id']}/cancel"
@@ -188,7 +189,13 @@ async def test_a_cancelled_booking_gets_no_reminder(
     assert reminder["status"] == "cancelled"
     clock.current = datetime.fromisoformat(booking["starts_at"]) - timedelta(hours=1)
     await worker.run_once()
-    assert len(notifier.notices) == 1  # only the original confirmation
+    assert len(notifier.notices) == 2  # the confirmation and the cancellation, no reminder
+    told = notifier.notices[1]
+    assert told.phone == PHONE and booking["reference"] in told.body
+    assert "has been cancelled" in told.body
+    await desk.relogin()
+    [sent] = await desk.follow_ups(kind="cancellation")
+    assert sent["status"] == "sent" and sent["booking_id"] == booking["id"]
 
 
 async def test_a_failed_message_is_logged_and_retried_once(

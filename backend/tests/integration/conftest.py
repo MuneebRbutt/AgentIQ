@@ -124,6 +124,7 @@ def integration_settings() -> Settings:
         chroma_path="",
         embedding_provider="hashing",
         sentiment_provider="lexicon",
+        knowledge_min_score=0.30,  # not the .env value, so every machine tests the same
         llm_api_key=None,
         followup_worker_enabled=False,
         twilio_account_sid=None,

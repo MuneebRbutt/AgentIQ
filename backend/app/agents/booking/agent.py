@@ -24,12 +24,14 @@ from app.bookings.service import (
     CustomerDetails,
     NewBooking,
     missing_details,
+    phone_key,
     profile_config,
 )
 from app.core.errors import NotFoundError
 from app.profiles.schema import BookingMode, BusinessProfileConfig
 
 AGENT_NAME = "booking"
+FREE_TIMES_SHOWN = 4  # read aloud, so only a few; the rest are summed up
 Text = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
 
 
@@ -47,6 +49,8 @@ class BookingSubtask(BaseModel):
 
     action: BookingAction
     service_id: str | None = None
+    # A particular doctor, room type or table, only when the customer asked for one.
+    resource_id: str | None = None
     party_size: int | None = Field(default=None, ge=1, le=1000)
     date: dt.date | None = None  # local to the business
     time: dt.time | None = None  # time-slot bookings only
@@ -62,6 +66,7 @@ class BookingSubtask(BaseModel):
 
 _REASONS = {
     Unavailable.UNKNOWN_SERVICE: "That service isn't offered.",
+    Unavailable.UNKNOWN_RESOURCE: "That isn't offered for this service.",
     Unavailable.PARTY_SIZE: "No option fits that number of people.",
     Unavailable.NIGHTS: "That length of stay isn't allowed.",
     Unavailable.TOO_SOON: "That's too soon to book.",
@@ -81,7 +86,7 @@ class BookingAgent:
         if task.customer_phone is None and context.customer_phone:
             task = task.model_copy(update={"customer_phone": context.customer_phone})
         if task.service_id is None:
-            task = task.model_copy(update={"service_id": _only_service(config)})
+            task = task.model_copy(update={"service_id": _only_service(config, task.resource_id)})
 
         if task.action in {BookingAction.CHECK, BookingAction.CREATE}:
             return await self._check_or_create(context, config, task)
@@ -92,6 +97,8 @@ class BookingAgent:
     async def _check_or_create(
         self, context: AgentContext, config: BusinessProfileConfig, task: BookingSubtask
     ) -> AgentResult:
+        if task.action is BookingAction.CHECK and _asks_about_a_day(config, task):
+            return await self._free_times(context, config, task)
         missing = _missing_request_fields(config, task)
         if task.action is BookingAction.CREATE:
             missing += _missing_customer_fields(config, task)
@@ -122,7 +129,7 @@ class BookingAgent:
                 context.profile,
                 NewBooking(
                     request=request,
-                    customer=_customer(task),
+                    customer=_customer(task, context),
                     details=task.details,
                     notes=task.notes,
                 ),
@@ -135,6 +142,38 @@ class BookingAgent:
             AgentStatus.COMPLETED,
             f"Booked: {summary} Your reference is {booking.reference}.",
             data=_booking_data(booking),
+        )
+
+    async def _free_times(
+        self, context: AgentContext, config: BusinessProfileConfig, task: BookingSubtask
+    ) -> AgentResult:
+        """ "Is Dr. Hamza free on Saturday?" names a day but no time: list that day's times
+        instead of asking for one."""
+        assert task.service_id and task.date  # noqa: S101  # checked by _asks_about_a_day
+        request = _request(config, task)
+        options = await self._bookings.day(context.profile, request)
+        free = [_local(config, o.period.starts_at) for o in options if o.resource_ids]
+        service, resource = _names(config, task.service_id, task.resource_id or "")
+        who = f"{service} with {resource}" if task.resource_id else service
+        day = f"{task.date:%A} {task.date.day} {task.date:%B}"
+        if not free:
+            closed = not options
+            return _result(
+                AgentStatus.UNAVAILABLE,
+                f"{who}: {'closed' if closed else 'nothing is free'} on {day}.",
+                data={"reason": Unavailable.CLOSED if closed else Unavailable.NO_CAPACITY},
+            )
+        shown = ", ".join(f"{start:%H:%M}" for start in free[:FREE_TIMES_SHOWN])
+        more = f", and later times up to {free[-1]:%H:%M}" if len(free) > FREE_TIMES_SHOWN else ""
+        return _result(
+            AgentStatus.COMPLETED,
+            f"Free on {day} for {who}: {shown}{more}.",
+            data={
+                "service_id": task.service_id,
+                "resource_id": task.resource_id,
+                "date": task.date.isoformat(),
+                "free_times": [f"{start:%H:%M}" for start in free],
+            },
         )
 
     # -- existing bookings -----------------------------------------------------------------
@@ -199,7 +238,10 @@ class BookingAgent:
         if not task.confirmed:
             request = _changed_request(config, booking, changes)
             availability = await self._bookings.check(
-                context.profile, request, ignore_booking=booking.id
+                context.profile,
+                request,
+                ignore_booking=booking.id,
+                keep_resource=booking.resource_id,
             )
             if not availability.check.available:
                 return _unavailable(config, availability.check, availability.alternatives)
@@ -230,15 +272,25 @@ def _result(status: AgentStatus, message: str, **fields: Any) -> AgentResult:
     return AgentResult(agent=AGENT_NAME, status=status, message=message, **fields)
 
 
-def _only_service(config: BusinessProfileConfig) -> str | None:
-    """The service to assume when the customer didn't say: only if there is exactly one."""
+def _only_service(config: BusinessProfileConfig, resource_id: str | None = None) -> str | None:
+    """The service to assume when the customer didn't say: only if there is exactly one
+    (from the resource they asked for, when they named one)."""
     bookable = {
         service.id
         for service in config.services
         for resource in config.resources
-        if not resource.service_ids or service.id in resource.service_ids
+        if resource_id in {None, resource.id}
+        and (not resource.service_ids or service.id in resource.service_ids)
     }
     return bookable.pop() if len(bookable) == 1 else None
+
+
+def _asks_about_a_day(config: BusinessProfileConfig, task: BookingSubtask) -> bool:
+    return (
+        config.booking_rules.mode is BookingMode.TIME_SLOT
+        and task.time is None
+        and _missing_request_fields(config, task) == ["time"]
+    )
 
 
 def _missing_request_fields(config: BusinessProfileConfig, task: BookingSubtask) -> list[str]:
@@ -260,9 +312,15 @@ def _missing_customer_fields(config: BusinessProfileConfig, task: BookingSubtask
     return [names.get(key, f"details.{key}") for key in missing]
 
 
-def _customer(task: BookingSubtask) -> CustomerDetails:
+def _customer(task: BookingSubtask, context: AgentContext | None = None) -> CustomerDetails:
+    phone = task.customer_phone or ""
+    line = context.customer_phone if context else None
     return CustomerDetails(
-        name=task.customer_name or "", phone=task.customer_phone or "", email=task.customer_email
+        name=task.customer_name or "",
+        phone=phone,
+        email=task.customer_email,
+        # Said on the call isn't proof; the number the call or text came from is.
+        phone_verified=bool(line) and phone_key(line or "") == phone_key(phone),
     )
 
 
@@ -271,7 +329,11 @@ def _request(config: BusinessProfileConfig, task: BookingSubtask) -> BookingRequ
     start_time = task.time or dt.time()
     party = task.party_size or config.booking_rules.min_party_size
     return BookingRequest(
-        task.service_id, party, dt.datetime.combine(task.date, start_time), task.nights
+        task.service_id,
+        party,
+        dt.datetime.combine(task.date, start_time),
+        task.nights,
+        task.resource_id,
     )
 
 
@@ -289,6 +351,7 @@ def _changes(
         nights=task.nights,
         details=task.details or None,
         notes=task.notes,
+        resource_id=task.resource_id if task.resource_id != booking.resource_id else None,
     )
 
 
@@ -302,6 +365,7 @@ def _changed_request(
         changes.party_size or booking.party_size,
         changes.start or current,
         changes.nights or nights,
+        changes.resource_id,
     )
 
 

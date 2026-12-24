@@ -27,7 +27,7 @@ from langgraph.types import Send
 
 from app.agents.contracts import AgentContext, AgentResult, AgentStatus
 from app.agents.knowledge.agent import KnowledgeSubtask
-from app.agents.sentiment.agent import SentimentSubtask
+from app.agents.sentiment.agent import SentimentSubtask, not_upset
 from app.core.config import Settings
 from app.core.logging import get_logger
 from app.orchestrator.memory import SessionMemory, remember_result
@@ -39,6 +39,7 @@ from app.orchestrator.understanding import (
     Task,
     Understanding,
     UnderstandingError,
+    is_plain_yes,
     parse_understanding,
 )
 from app.profiles.schema import BusinessProfileConfig
@@ -172,7 +173,7 @@ class _Nodes:
         if understanding.clarification_question or unclear:
             return {**update, "outcome": "clarify"}
 
-        tasks, plan_notes = plan(parsed, memory)
+        tasks, plan_notes = plan(parsed, memory, agreed=is_plain_yes(text))
         memory.clarifications = 0
         return {**update, "tasks": tasks, "notes": notes + plan_notes}
 
@@ -227,13 +228,16 @@ class _Nodes:
         result = state.get("sentiment")
         if result is None:
             return {}
+        if (state.get("understanding") or {}).get("upset") is False:
+            result = not_upset(result)
         memory.negative_streak = int(result.data.get("negative_streak", 0))
         reasons = list(result.data.get("reasons", []))
         if reasons:
-            return {"memory": memory, "escalation": reasons}
+            return {"memory": memory, "sentiment": result, "escalation": reasons}
         if result.data.get("complaint"):
-            return {"memory": memory, "notes": [*state.get("notes", []), NOTE_UPSET]}
-        return {"memory": memory}
+            notes = [*state.get("notes", []), NOTE_UPSET]
+            return {"memory": memory, "sentiment": result, "notes": notes}
+        return {"memory": memory, "sentiment": result}
 
     async def escalate(self, state: TurnState) -> TurnState:
         # Hand the conversation to a person (FR-06-04); the service records and notifies.
@@ -258,6 +262,8 @@ class _Nodes:
                 "escalation": [REASON_UNCLEAR],
             }
         memory.clarifications += 1
+        # The reply asks something else, so a "yes" to it must not commit a booking.
+        memory.awaiting_confirmation = False
         question = (state.get("understanding") or {}).get("clarification_question")
         return {"memory": memory, "outcome": "clarify", "reply": question or UNCLEAR}
 

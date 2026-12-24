@@ -61,6 +61,11 @@ class PermissionDeniedError(AppError):
     code = "forbidden"
 
 
+class TooManyRequestsError(AppError):
+    status_code = HTTPStatus.TOO_MANY_REQUESTS
+    code = "too_many_requests"
+
+
 def _problem(
     request: Request,
     status: int,

@@ -7,6 +7,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.agents.contracts import AgentResult
+from app.conversations.summary import ConversationSummary
 from app.escalations.api_schemas import EscalationOut
 
 
@@ -27,6 +28,8 @@ class SessionOut(BaseModel):
     channel: str
     customer_phone: str | None
     customer_email: str | None  # the sender, for conversations by email
+    customer_name: str | None  # as given in the conversation
+    summary: ConversationSummary | None  # what it was about; null before the first message
     status: Literal["open", "handed_off", "closed"]
     turn_count: int
     needs_review: bool  # an uncertain sentiment reading asks a person to look (UC-06)

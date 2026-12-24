@@ -25,7 +25,7 @@ ONLY_PENDING = "Only a follow-up that hasn't been sent can be cancelled."
 # The first try plus one retry (UC-07: "logs the failure and retries once").
 MAX_ATTEMPTS = 2
 
-Kind = Literal["confirmation", "reminder", "feedback", "escalation"]
+Kind = Literal["confirmation", "reminder", "feedback", "escalation", "cancellation"]
 Status = Literal["pending", "sent", "logged", "failed", "cancelled"]
 
 

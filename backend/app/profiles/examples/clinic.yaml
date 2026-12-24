@@ -80,7 +80,7 @@ escalation:
   keywords: [emergency, chest pain, bleeding, complaint]
   max_clarification_attempts: 2
   notify_phone: "+92 321 7654321"
-  handoff_message: I'm connecting you with our reception team now. If this is a medical emergency, please call 1122.
+  handoff_message: I've passed this to our reception team and they will help you. If this is a medical emergency, please call 1122.
 
 follow_up:
   confirmation: true

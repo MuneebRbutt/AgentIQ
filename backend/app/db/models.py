@@ -12,6 +12,7 @@ from app.channels.email import models as email_models
 from app.channels.voice import models as voice_models
 from app.conversations import models as conversation_models
 from app.db.base import Base
+from app.demo_requests import models as demo_request_models
 from app.escalations import models as escalation_models
 from app.followups import models as followup_models
 from app.knowledge import models as knowledge_models
@@ -25,6 +26,7 @@ __all__ = [
     "booking_models",
     "channel_models",
     "conversation_models",
+    "demo_request_models",
     "email_models",
     "escalation_models",
     "followup_models",

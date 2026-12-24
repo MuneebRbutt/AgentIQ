@@ -22,8 +22,11 @@ log = get_logger(__name__)
 TEXT_ONLY = "Sorry, I can only read text. Please type your message."
 # Twilio handles these itself (opt-out and help keywords) and blocks any reply to them.
 # https://help.twilio.com/articles/223134027
+# "Yes" is on Twilio's opt-back-in list too, but it only matters to someone who had opted
+# out; for everyone else it is the answer to "shall I book it?" and must get through
+# (FR-04-03).
 CARRIER_KEYWORDS = frozenset(
-    {"stop", "stopall", "unsubscribe", "cancel", "end", "quit", "start", "yes", "unstop"}
+    {"stop", "stopall", "unsubscribe", "cancel", "end", "quit", "start", "unstop"}
     | {"help", "info"}
 )
 _SENDER = re.compile(r"^\+[1-9]\d{7,14}$")

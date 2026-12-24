@@ -7,6 +7,9 @@ classifies the message, then applies the profile's escalation rules in code:
 - any of the profile's `keywords` ("manager", "refund"), whatever the sentiment;
 - `negative_turns_in_a_row` upset messages in a row, even if none was enough alone.
 
+The first and last rule are dropped when the understanding step says the customer isn't
+unhappy with the business (`not_upset`, ADR-0016).
+
 A reading below `SENTIMENT_MIN_CONFIDENCE` never escalates on sentiment; the conversation
 is flagged for review instead (UC-06 exception). Keywords still apply.
 """
@@ -95,6 +98,34 @@ def assess(
     if streak >= rules.negative_turns_in_a_row:
         reasons.append(REASON_REPEATED)
     return Assessment(score, low_confidence, negative, keywords, streak, reasons)
+
+
+def not_upset(result: AgentResult) -> AgentResult:
+    """The reading once the understanding step says the customer isn't unhappy with the
+    business ("my son has a terrible fever, I need an appointment"; ADR-0016).
+
+    The classifier only hears that the words are negative; it can't tell illness or bad
+    news from a complaint. The raw label and scores stay on record. The profile's keywords
+    still escalate: the owner chose those words.
+    """
+    data = result.data
+    if data.get("label") != SentimentLabel.NEGATIVE.value:
+        return result
+    reasons = [reason for reason in data.get("reasons", []) if reason == REASON_KEYWORD]
+    return result.model_copy(
+        update={
+            "message": "The words sound negative, but the customer isn't unhappy with the "
+            "business." + (f" Escalate: {', '.join(reasons)}." if reasons else ""),
+            "data": {
+                **data,
+                "reasons": reasons,
+                "escalate": bool(reasons),
+                "complaint": bool(reasons),
+                "negative_streak": 0,
+                "not_upset": True,
+            },
+        }
+    )
 
 
 class SentimentAgent:

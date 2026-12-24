@@ -17,6 +17,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select, text
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bookings.availability import (
@@ -24,6 +25,7 @@ from app.bookings.availability import (
     AvailabilityChecker,
     BookingRequest,
     Check,
+    DayOption,
     Period,
     Unavailable,
 )
@@ -49,6 +51,8 @@ class CustomerDetails:
     name: str
     phone: str
     email: str | None = None
+    # The number came from the phone line or from staff, not only from what someone said.
+    phone_verified: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,6 +73,7 @@ class BookingChanges:
     nights: int | None = None
     details: dict[str, str] | None = None
     notes: str | None = None
+    resource_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,6 +127,10 @@ def phone_key(phone: str) -> str:
     return re.sub(r"\D", "", phone)[-10:]
 
 
+def name_key(name: str) -> str:
+    return " ".join(name.lower().split())
+
+
 def profile_config(profile: BusinessProfile) -> BusinessProfileConfig:
     return BusinessProfileConfig.model_validate(profile.config)
 
@@ -164,13 +173,29 @@ class BookingService:
         request: BookingRequest,
         *,
         ignore_booking: uuid.UUID | None = None,
+        keep_resource: str | None = None,
     ) -> AvailabilityResult:
+        """`keep_resource`: when changing a booking, the resource it is on now."""
         config = profile_config(profile)
         request = replace(request, start=to_local(request.start, config))
         checker = await self._checker(profile, config, request, ignore_booking)
-        check = checker.check(request)
+        check = checker.check_keeping(request, keep_resource)
         alternatives = [] if check.available else _alternatives_for(checker, check)
         return AvailabilityResult(check, alternatives)
+
+    async def day(
+        self,
+        profile: BusinessProfile,
+        request: BookingRequest,
+        *,
+        step_minutes: int | None = None,
+        ignore_booking: uuid.UUID | None = None,
+    ) -> list[DayOption]:
+        """Every start time on the request's day and whether it is free, for a calendar."""
+        config = profile_config(profile)
+        request = replace(request, start=to_local(request.start, config))
+        checker = await self._checker(profile, config, request, ignore_booking)
+        return checker.day_options(request, step_minutes)
 
     async def get(self, profile: BusinessProfile, booking_id: uuid.UUID) -> Booking:
         booking = await self._db.scalar(
@@ -299,6 +324,7 @@ class BookingService:
             party_size=changes.party_size or booking.party_size,
             start=to_local(changes.start, config) if changes.start else current_start,
             nights=changes.nights or _nights(booking, zone),
+            resource_id=changes.resource_id,
         )
         details = {**booking.details, **(changes.details or {})}
         customer = await self.customer(booking)
@@ -310,7 +336,7 @@ class BookingService:
 
         await self._lock(profile)
         checker = await self._checker(profile, config, request, booking.id)
-        check = checker.check(request)
+        check = checker.check_keeping(request, booking.resource_id)
         if not check.available:
             await self._db.rollback()
             raise BookingUnavailableError(check, _alternatives_for(checker, check))
@@ -401,25 +427,33 @@ class BookingService:
     async def _upsert_customer(
         self, profile: BusinessProfile, details: CustomerDetails
     ) -> Customer:
-        key = phone_key(details.phone)
-        customer = await self._db.scalar(
-            select(Customer).where(
-                Customer.tenant_id == profile.tenant_id, Customer.phone_key == key
-            )
-        )
-        if customer is None:
-            customer = Customer(
+        # Insert-if-new, because two of a business's profiles can book for the same person at
+        # the same moment (the booking lock is per profile).
+        await self._db.execute(
+            insert(Customer)
+            .values(
                 id=uuid.uuid4(),
                 tenant_id=profile.tenant_id,
-                name=details.name.strip(),
+                name=" ".join(details.name.split()),
+                name_key=name_key(details.name),
                 phone=details.phone.strip(),
-                phone_key=key,
+                phone_key=phone_key(details.phone),
                 email=details.email,
             )
-            self._db.add(customer)
-        else:
-            customer.name = details.name.strip()
-            customer.email = details.email or customer.email
+            .on_conflict_do_nothing()
+        )
+        customer = await self._db.scalar(
+            select(Customer).where(
+                Customer.tenant_id == profile.tenant_id,
+                Customer.phone_key == phone_key(details.phone),
+                Customer.name_key == name_key(details.name),
+            )
+        )
+        assert customer is not None  # noqa: S101  # inserted or already there
+        # A number someone merely said must not redirect that person's emails: a stored
+        # address changes only for a caller on that number, or for staff.
+        if details.email and (customer.email is None or details.phone_verified):
+            customer.email = details.email
         return customer
 
     async def _new_reference(self, profile: BusinessProfile) -> str:

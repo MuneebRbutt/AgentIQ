@@ -15,6 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import text as sql
 
+from app.bookings.models import Booking
 from app.channels.email.service import EmailChannel, EmailPoller
 from app.channels.inbound import InboundHandler
 from app.channels.models import InboundMessage
@@ -33,7 +34,13 @@ from app.profiles.schema import Domain
 from app.profiles.service import ProfileService
 from app.providers.notifications import NotificationError
 from tests.fakes import FakeLLM
-from tests.integration.conftest import DEFAULT_PASSWORD, FakeClock, OperatorFactory, admin_headers
+from tests.integration.conftest import (
+    DEFAULT_PASSWORD,
+    FakeClock,
+    OperatorFactory,
+    admin_headers,
+    next_tuesday,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -216,6 +223,40 @@ async def test_a_text_message_is_answered_and_continues_the_conversation(
         ("customer", "Do you have parking?"),
         ("assistant", "Yes, **all** our food is halal & fresh."),
     ]
+
+
+async def test_yes_by_text_message_confirms_a_booking(
+    client: httpx.AsyncClient,
+    app: FastAPI,
+    restaurant: tuple[Operator, BusinessProfile],
+    db: AsyncSession,
+    clock: FakeClock,
+) -> None:
+    """Regression: "Yes" was dropped as a carrier keyword, so nobody could book by text."""
+    table = {
+        "action": "create",
+        "service_id": "dine-in",
+        "party_size": 2,
+        "date": str(next_tuesday(clock)),
+        "time": "19:00",
+        "customer_name": "Ali Raza",
+    }
+    llm = FakeLLM(
+        understandings=[
+            {"subtasks": [{"id": "b1", "agent": "booking", "booking": table}]},
+            {"confirmation": "yes"},
+        ],
+        reply="Shall I book it?",
+    )
+    app.dependency_overrides[get_llm] = lambda: llm
+
+    await _sms(client, "A table for 2 on Tuesday at 7pm, Ali Raza", "SM0050")
+    llm.reply = "Booked!"
+    confirmed = await _sms(client, "Yes", "SM0051")
+
+    assert "<Message>Booked!</Message>" in confirmed.text
+    [booking] = list(await db.scalars(select(Booking)))
+    assert booking.party_size == 2
 
 
 async def test_text_messages_that_get_no_answer(

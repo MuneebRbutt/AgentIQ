@@ -303,4 +303,6 @@ async def test_profile_facts_answer_without_any_document(
 
     breakfast = await hotel.ask("Is breakfast included?")
     assert "buffet breakfast is included" in breakfast["message"]
+    breakfast = await hotel.ask("What time is breakfast?")  # not the check-in time
+    assert "06:30 to 10:30" in breakfast["message"]
     assert (await hotel.ask("Is there a swimming pool?"))["status"] == "no_answer"

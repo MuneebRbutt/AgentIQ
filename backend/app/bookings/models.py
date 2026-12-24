@@ -13,15 +13,23 @@ from app.tenancy.scoping import TenantOwnedMixin
 
 
 class Customer(UUIDPrimaryKeyMixin, TenantOwnedMixin, CreatedAtMixin, Base):
-    """Someone who books with a business, identified by phone number (analysis AS-5)."""
+    """Someone who books with a business: a phone number and a name (AS-5, ADR-0016).
+
+    A family often shares one phone, so the number alone doesn't say who is booking. Each
+    name on a number is its own customer, and booking for one never renames another.
+    """
 
     __tablename__ = "customers"
-    __table_args__ = (Index("uq_customers_tenant_phone", "tenant_id", "phone_key", unique=True),)
+    __table_args__ = (
+        Index("uq_customers_tenant_phone_name", "tenant_id", "phone_key", "name_key", unique=True),
+    )
 
     name: Mapped[str] = mapped_column(String(200))
     phone: Mapped[str] = mapped_column(String(32))
     # Last 10 digits, so "+92 300 1234567" and "0300-1234567" are the same person.
     phone_key: Mapped[str] = mapped_column(String(10))
+    # Lower case with single spaces, so "Ali  Raza" and "ali raza" are the same person.
+    name_key: Mapped[str] = mapped_column(String(200))
     email: Mapped[str | None] = mapped_column(String(320))
 
 

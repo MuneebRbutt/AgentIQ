@@ -37,7 +37,7 @@ from app.agents.followup.agent import (
     FollowUpPlan,
 )
 from app.bookings.models import Booking, BookingEvent, Customer
-from app.bookings.service import phone_key, profile_config
+from app.bookings.service import name_key, phone_key, profile_config
 from app.conversations.models import Interaction, Turn
 from app.core.clock import Clock
 from app.core.config import Settings
@@ -188,7 +188,13 @@ class FollowUpWorker:
         )
         if event.kind not in EVENT_KINDS:
             return
-        plan = self._agent.for_booking(cast(EventKind, event.kind), facts, config, now)
+        plan = self._agent.for_booking(
+            cast(EventKind, event.kind),
+            facts,
+            config,
+            now,
+            by_business=event.actor.startswith("operator:"),
+        )
         cancelled = 0
         if plan.cancel_pending:
             cancelled = await cancel_pending_for_booking(db, booking.tenant_id, booking.id, now)
@@ -247,17 +253,23 @@ class FollowUpWorker:
         )
         customer = None
         if interaction.customer_phone:
-            # The caller may have booked before: greet them by name, and allow email.
-            customer = await db.scalar(
-                scoped(select(Customer), Customer, interaction.tenant_id).where(
-                    Customer.phone_key == phone_key(interaction.customer_phone)
+            # The caller may have booked before: greet them by name, and allow email. On a
+            # phone several people share, only the name given in the conversation counts.
+            known = list(
+                await db.scalars(
+                    scoped(select(Customer), Customer, interaction.tenant_id).where(
+                        Customer.phone_key == phone_key(interaction.customer_phone)
+                    )
                 )
             )
+            spoken = name_key(interaction.customer_name or "")
+            named = [c for c in known if c.name_key == spoken]
+            customer = named[0] if named else known[0] if len(known) == 1 else None
         return ConversationFacts(
             status=interaction.status,
             ended_at=interaction.updated_at,
             customer_messages=int(said or 0),
-            customer_name=customer.name if customer else None,
+            customer_name=interaction.customer_name or (customer.name if customer else None),
             customer_phone=interaction.customer_phone,
             # Someone who wrote by email is answered there (ADR-0011).
             customer_email=interaction.customer_email or (customer.email if customer else None),
@@ -338,9 +350,10 @@ class FollowUpWorker:
                 )
             )
             # Belt and braces: the cancel event normally withdraws these first.
-            if booking is None or booking.status != "confirmed":
+            expected = "cancelled" if task.kind == "cancellation" else "confirmed"
+            if booking is None or booking.status != expected:
                 return None
-            if task.kind == "reminder" and booking.starts_at <= now:
+            if task.kind in {"reminder", "cancellation"} and booking.starts_at <= now:
                 return None
         sms = task.channel == "sms"
         return Notice(

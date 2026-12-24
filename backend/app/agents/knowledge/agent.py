@@ -25,6 +25,9 @@ NO_ANSWER_MESSAGE = "The business's information doesn't cover this question."
 INSUFFICIENT = "INSUFFICIENT_INFORMATION"
 EXTRACT_SENTENCES = 2
 HEADING_MAX_WORDS = 6
+# "What time is...", "how much is...", "how many...", "how long...": what the customer wants
+# to know about the subject, not the subject.
+_KIND_OF_ANSWER = frozenset({"time", "much", "many", "long"})
 
 _PROMPTS = Path(__file__).parent / "prompts"
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n+")
@@ -114,8 +117,11 @@ def extract_answer(question: str, passages: list[Passage]) -> str | None:
     that share a word with the question count; with none, there is no answer (FR-05-05).
     Headings aren't quoted, but their words count for the sentences under them, so
     "cancellation policy?" finds the sentences below a "Cancellation policy" heading.
+    "What time is breakfast?" is about breakfast, so the words that only say what kind of
+    answer is wanted don't count when the question also names its subject.
     """
-    wanted = set(content_words(question))
+    words = set(content_words(question))
+    wanted = words - _KIND_OF_ANSWER or words
     best: tuple[int, float, list[str], list[int]] | None = None
     for passage in passages:
         sentences, overlaps = _quotable(passage.text, wanted)

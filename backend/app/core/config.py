@@ -152,6 +152,14 @@ class Settings(BaseSettings):
     # English).
     voice_language: str = "en-US"
     voice_say_voice: str = "Polly.Joanna"
+    # Demo requests from the landing page: per visitor per hour, and in all per day.
+    demo_requests_per_hour: int = Field(default=5, ge=1)
+    demo_requests_per_day: int = Field(default=300, ge=1)
+    # A reply not ready after this long makes the caller hear "one moment" while it is
+    # finished; Twilio itself gives up after 15 seconds (ADR-0016).
+    voice_reply_wait_seconds: float = Field(default=6.0, gt=0, le=10)
+    # After waiting this long in all, the call ends with an apology.
+    voice_max_wait_seconds: float = Field(default=45.0, gt=0, le=180)
     # Times the caller is asked again after saying nothing, before the call ends.
     voice_max_silences: int = Field(default=2, ge=0, le=5)
 

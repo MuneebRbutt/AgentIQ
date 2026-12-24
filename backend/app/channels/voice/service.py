@@ -7,6 +7,8 @@ Each Twilio webhook becomes one step here and gets TwiML back:
     turn      the caller spoke: get the words (Twilio's recogniser or Whisper), hand them to
               the orchestrator like any channel, speak the reply and listen again
     silence   the caller said nothing: ask again, then say goodbye
+    waiting   the reply took too long: keep the caller company, then speak it (ADR-0016)
+    transferred  the call to a person ended, or nobody picked up (ADR-0016)
     status    the call ended: close the conversation (which lets follow-ups run)
 
 Every failure still produces something to say (NFR04-01): a speech service that fails falls
@@ -27,7 +29,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.channels.voice.audio import AudioStore
 from app.channels.voice.models import VoiceCall
 from app.channels.voice.numbers import PhoneNumberService
+from app.channels.voice.pending import PendingReplies, PendingReply
 from app.channels.voice.twiml import (
+    Dial,
     Gather,
     Hangup,
     Play,
@@ -47,7 +51,7 @@ from app.core.logging import get_logger
 from app.orchestrator.service import NormalizedRequest, Orchestrator
 from app.profiles.models import BusinessProfile
 from app.profiles.schema import BusinessProfileConfig
-from app.providers.notifications import mask_contact
+from app.providers.notifications import mask_contact, to_e164
 from app.providers.speech import SpeechError, SpeechToText, TextToSpeech
 
 log = get_logger(__name__)
@@ -57,6 +61,13 @@ DIDNT_CATCH = "Sorry, I didn't catch that. Could you say it again?"
 STILL_THERE = "Sorry, I didn't hear anything. How can I help you?"
 GOODBYE = "Thank you for calling. Goodbye."
 ENDED = "This call has been passed to our team, who will get back to you. Goodbye."
+ONE_MOMENT = "One moment please, I'm checking that for you."
+STILL_CHECKING = "Thank you for waiting. Just a moment more."
+CONNECTING = "Please stay on the line while I connect you."
+NOBODY_ANSWERED = (
+    "I'm sorry, nobody could pick up just now. Our team has your request and will call you "
+    "back. Goodbye."
+)
 TROUBLE = (
     "Sorry, we're having trouble answering calls right now. Please try again in a few "
     "minutes. Goodbye."
@@ -67,6 +78,10 @@ _CALLER_ID = re.compile(r"^\+[1-9]\d{7,14}$")
 _TWILIO_API = "https://api.twilio.com/"
 RECORDING_ATTEMPTS = 3
 RECORDING_RETRY_SECONDS = 0.5
+# Twilio's own voice takes over when speech takes longer than this, so that a prompt never
+# uses up the webhook's 15 seconds.
+SPEECH_SECONDS = 8.0
+WAIT_PROMPT_SPEECH_SECONDS = 2.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,6 +98,14 @@ class VoiceUrls:
     @property
     def silence(self) -> str:
         return f"{self.base}/api/v1/voice/silence"
+
+    @property
+    def waiting(self) -> str:
+        return f"{self.base}/api/v1/voice/waiting"
+
+    @property
+    def transferred(self) -> str:
+        return f"{self.base}/api/v1/voice/transferred"
 
     def audio(self, token: str) -> str:
         return f"{self.base}/api/v1/voice/audio/{token}"
@@ -141,6 +164,7 @@ class VoiceService:
         orchestrator: Orchestrator,
         audio: AudioStore,
         urls: VoiceUrls,
+        pending: PendingReplies,
         *,
         speech_to_text: SpeechToText | None = None,
         text_to_speech: TextToSpeech | None = None,
@@ -152,6 +176,7 @@ class VoiceService:
         self._orchestrator = orchestrator
         self._audio = audio
         self._urls = urls
+        self._pending = pending
         # Whisper needs the recording, so it is used only when it can be downloaded.
         self._stt = speech_to_text if recordings is not None else None
         self._tts = text_to_speech
@@ -191,6 +216,7 @@ class VoiceService:
                     interaction_id=interaction.id,
                     call_sid=call_sid,
                     status="in_progress",
+                    activity="listening",
                     silences=0,
                     timings=[],
                     started_at=now,
@@ -206,6 +232,35 @@ class VoiceService:
         return await self._listen(config.assistant.greeting)
 
     async def turn(self, params: dict[str, str]) -> VoiceResponse:
+        call_sid = params.get("CallSid", "")
+        # Twilio retrying the webhook must not answer the same words twice.
+        reply = self._pending.get(call_sid) or self._pending.start(call_sid, self._answer(params))
+        return await self._when_ready(call_sid, reply)
+
+    async def waiting(self, params: dict[str, str]) -> VoiceResponse:
+        call_sid = params.get("CallSid", "")
+        reply = self._pending.get(call_sid)
+        if reply is None:  # the API restarted while the caller waited
+            return await self._listen(DIDNT_CATCH)
+        return await self._when_ready(call_sid, reply)
+
+    async def _when_ready(self, call_sid: str, reply: PendingReply) -> VoiceResponse:
+        """The reply if it is ready soon enough, otherwise something to say meanwhile."""
+        done, _ = await asyncio.wait({reply.task}, timeout=self._settings.voice_reply_wait_seconds)
+        if done:
+            self._pending.forget(call_sid)
+            return reply.task.result()  # an error becomes an apology in the router
+        if reply.waited_seconds >= self._settings.voice_max_wait_seconds:
+            log.error("voice_reply_too_slow", waited_s=round(reply.waited_seconds, 1))
+            self._pending.forget(call_sid)
+            return VoiceResponse().add(self._say(TROUBLE), Hangup())
+        reply.prompts += 1
+        words = ONE_MOMENT if reply.prompts == 1 else STILL_CHECKING
+        speech = await self._speech(words, limit_seconds=WAIT_PROMPT_SPEECH_SECONDS)
+        return VoiceResponse().add(speech, Redirect(self._urls.waiting))
+
+    async def _answer(self, params: dict[str, str]) -> VoiceResponse:
+        """Hear, decide and speak one turn, however long it takes."""
         started = time.perf_counter()
         async with self._session_factory() as db:
             call = await self._call(db, params.get("CallSid", ""))
@@ -218,6 +273,7 @@ class VoiceService:
             if not text:
                 return await self._silence(db, call)
             call.silences = 0
+            call.activity, call.heard = "thinking", text[:2000]
             await db.commit()
             tenant_id, profile_id, session_id = call.tenant_id, call.profile_id, call.interaction_id
 
@@ -248,8 +304,41 @@ class VoiceService:
         }
         await self._record_timings(session_id, timings)
         if outcome.handed_off:
-            return VoiceResponse().add(speech, Hangup())
+            return await self._hand_off(session_id, speech)
         return self._listen_after(speech)
+
+    async def _hand_off(self, session_id: uuid.UUID, speech: Speech) -> VoiceResponse:
+        """Ring the business's own phone when it gave one, otherwise end the call: someone
+        was notified and calls back (FR-06-04)."""
+        async with self._session_factory() as db:
+            call = await db.scalar(select(VoiceCall).where(VoiceCall.interaction_id == session_id))
+            if call is None:  # pragma: no cover  # the turn came from this call
+                return VoiceResponse().add(speech, Hangup())
+            rules = (await self._config(db, call.profile_id)).escalation
+            number = to_e164(rules.transfer_phone or "", self._settings.sms_default_country_code)
+            if not _CALLER_ID.match(number):
+                return VoiceResponse().add(speech, Hangup())
+            call.activity, call.transfer = "transferring", "ringing"
+            await db.commit()
+        log.info("voice_transfer_started", session_id=str(session_id), to=mask_contact(number))
+        return VoiceResponse().add(
+            speech, self._say(CONNECTING), Dial(number, self._urls.transferred)
+        )
+
+    async def transferred(self, params: dict[str, str]) -> VoiceResponse:
+        """The caller's conversation with a person ended, or nobody picked up."""
+        outcome = params.get("DialCallStatus", "failed")[:20]
+        async with self._session_factory() as db:
+            call = await self._call(db, params.get("CallSid", ""))
+            if call is not None:
+                call.transfer = outcome
+                await db.commit()
+                log.info(
+                    "voice_transfer_ended", session_id=str(call.interaction_id), outcome=outcome
+                )
+        if outcome == "completed":
+            return VoiceResponse().add(Hangup())
+        return VoiceResponse().add(self._say(NOBODY_ANSWERED), Hangup())
 
     async def silence(self, params: dict[str, str]) -> VoiceResponse:
         async with self._session_factory() as db:
@@ -262,6 +351,8 @@ class VoiceService:
         call_status = params.get("CallStatus", "")
         if call_status not in ENDED_STATUSES:
             return
+        # A caller who hung up while waiting never collects the reply. Its work still finishes.
+        self._pending.forget(params.get("CallSid", ""))
         async with self._session_factory() as db:
             call = await self._call(db, params.get("CallSid", ""))
             if call is None or call.status == "ended":
@@ -316,14 +407,15 @@ class VoiceService:
             return VoiceResponse().add(gather, Redirect(self._urls.silence))
         return VoiceResponse().add(speech, Record(self._urls.turn), Redirect(self._urls.silence))
 
-    async def _speech(self, text: str) -> Speech:
+    async def _speech(self, text: str, limit_seconds: float = SPEECH_SECONDS) -> Speech:
         spoken = speakable(text)
         if self._tts is not None:
             try:
-                token = await self._audio.put(await self._tts.synthesize(spoken))
+                async with asyncio.timeout(limit_seconds):
+                    token = await self._audio.put(await self._tts.synthesize(spoken))
                 return Play(self._urls.audio(token))
-            except SpeechError as exc:  # UC-02 exception: fall back to Twilio's voice
-                log.warning("voice_tts_failed", error=str(exc))
+            except (SpeechError, TimeoutError) as exc:  # UC-02: fall back to Twilio's voice
+                log.warning("voice_tts_failed", error=str(exc) or type(exc).__name__)
         return self._say(spoken)
 
     def _say(self, text: str) -> Say:
@@ -349,6 +441,7 @@ class VoiceService:
             call = await db.scalar(select(VoiceCall).where(VoiceCall.interaction_id == session_id))
             if call is not None:
                 call.timings = [*call.timings, timings]
+                call.activity, call.heard = "listening", None
             turn = await db.scalar(
                 select(Turn)
                 .where(Turn.interaction_id == session_id, Turn.role == "assistant")

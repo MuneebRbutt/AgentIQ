@@ -399,6 +399,17 @@
             "title": "Party Size",
             "type": "integer"
           },
+          "resource_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource Id"
+          },
           "service_id": {
             "title": "Service Id",
             "type": "string"
@@ -591,6 +602,17 @@
               }
             ],
             "title": "Party Size"
+          },
+          "resource_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource Id"
           },
           "service_id": {
             "anyOf": [
@@ -1125,6 +1147,73 @@
         "title": "Contact",
         "type": "object"
       },
+      "ConversationSummary": {
+        "properties": {
+          "booking_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Id"
+          },
+          "kind": {
+            "enum": [
+              "booked",
+              "changed",
+              "cancelled",
+              "asked_booking",
+              "asked",
+              "message"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "service_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Id"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "ConversationSummary",
+        "type": "object"
+      },
       "CustomField": {
         "additionalProperties": false,
         "description": "Extra detail to collect with a booking, e.g. a clinic's \"reason for visit\".",
@@ -1222,6 +1311,242 @@
           "email"
         ],
         "title": "CustomerOut",
+        "type": "object"
+      },
+      "DayOptionOut": {
+        "description": "One start time of a day in the booking calendar.",
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "resource_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Resource Ids",
+            "type": "array"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "starts_at",
+          "ends_at",
+          "available",
+          "resource_ids",
+          "reason"
+        ],
+        "title": "DayOptionOut",
+        "type": "object"
+      },
+      "DemoRequestIn": {
+        "additionalProperties": false,
+        "properties": {
+          "business_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Business Name",
+            "type": "string"
+          },
+          "business_type": {
+            "enum": [
+              "clinic",
+              "hotel",
+              "restaurant",
+              "other"
+            ],
+            "title": "Business Type",
+            "type": "string"
+          },
+          "contact": {
+            "maxLength": 320,
+            "title": "Contact",
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "website": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Website",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "business_name",
+          "business_type",
+          "contact"
+        ],
+        "title": "DemoRequestIn",
+        "type": "object"
+      },
+      "DemoRequestOut": {
+        "properties": {
+          "business_name": {
+            "title": "Business Name",
+            "type": "string"
+          },
+          "business_type": {
+            "title": "Business Type",
+            "type": "string"
+          },
+          "contact": {
+            "title": "Contact",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "handled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handled At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "status": {
+            "enum": [
+              "new",
+              "handled"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "business_name",
+          "business_type",
+          "contact",
+          "message",
+          "status",
+          "note",
+          "handled_at",
+          "created_at"
+        ],
+        "title": "DemoRequestOut",
+        "type": "object"
+      },
+      "DemoRequestReceived": {
+        "properties": {
+          "received": {
+            "const": true,
+            "default": true,
+            "title": "Received",
+            "type": "boolean"
+          }
+        },
+        "title": "DemoRequestReceived",
+        "type": "object"
+      },
+      "DemoRequestUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "new",
+                  "handled"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "title": "DemoRequestUpdate",
         "type": "object"
       },
       "DocumentOut": {
@@ -1658,6 +1983,18 @@
               }
             ],
             "title": "Notify Phone"
+          },
+          "transfer_phone": {
+            "anyOf": [
+              {
+                "pattern": "^\\+?[0-9 ()-]{6,24}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transfer Phone"
           }
         },
         "title": "EscalationRules",
@@ -1816,7 +2153,8 @@
               "confirmation",
               "reminder",
               "feedback",
-              "escalation"
+              "escalation",
+              "cancellation"
             ],
             "title": "Kind",
             "type": "string"
@@ -1912,6 +2250,18 @@
         "additionalProperties": false,
         "description": "Messages sent after a conversation or booking, without anyone pressing a button\n(FR-07, UC-07; ADR-0007). Every message has a default, so a profile can leave this out.",
         "properties": {
+          "cancellation": {
+            "default": true,
+            "title": "Cancellation",
+            "type": "boolean"
+          },
+          "cancellation_message": {
+            "default": "{business}: we're sorry, your booking {reference} for {service}, {when}, has been cancelled. Call {business_phone} to book another time.",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Cancellation Message",
+            "type": "string"
+          },
           "channel": {
             "default": "sms",
             "enum": [
@@ -2082,6 +2432,93 @@
           "p95_ms"
         ],
         "title": "Latency",
+        "type": "object"
+      },
+      "LiveCallOut": {
+        "properties": {
+          "activity": {
+            "enum": [
+              "listening",
+              "thinking",
+              "transferring"
+            ],
+            "title": "Activity",
+            "type": "string"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "customer_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Phone"
+          },
+          "latest_role": {
+            "anyOf": [
+              {
+                "enum": [
+                  "customer",
+                  "assistant"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Role"
+          },
+          "latest_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Text"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "turn_count": {
+            "title": "Turn Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session_id",
+          "customer_phone",
+          "customer_name",
+          "started_at",
+          "turn_count",
+          "activity",
+          "latest_role",
+          "latest_text"
+        ],
+        "title": "LiveCallOut",
         "type": "object"
       },
       "LiveResponse": {
@@ -2451,6 +2888,10 @@
             "title": "Failed Follow Ups",
             "type": "integer"
           },
+          "new_demo_requests": {
+            "title": "New Demo Requests",
+            "type": "integer"
+          },
           "open_escalations": {
             "title": "Open Escalations",
             "type": "integer"
@@ -2476,7 +2917,8 @@
           "email_addresses",
           "conversations_last_7_days",
           "open_escalations",
-          "failed_follow_ups"
+          "failed_follow_ups",
+          "new_demo_requests"
         ],
         "title": "PlatformCounts",
         "type": "object"
@@ -2799,6 +3241,46 @@
         "title": "Resource",
         "type": "object"
       },
+      "SearchOut": {
+        "properties": {
+          "bookings": {
+            "items": {
+              "$ref": "#/components/schemas/BookingOut"
+            },
+            "title": "Bookings",
+            "type": "array"
+          },
+          "conversations": {
+            "items": {
+              "$ref": "#/components/schemas/SessionOut"
+            },
+            "title": "Conversations",
+            "type": "array"
+          },
+          "customers": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerOut"
+            },
+            "title": "Customers",
+            "type": "array"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentOut"
+            },
+            "title": "Documents",
+            "type": "array"
+          }
+        },
+        "required": [
+          "bookings",
+          "customers",
+          "conversations",
+          "documents"
+        ],
+        "title": "SearchOut",
+        "type": "object"
+      },
       "SentimentOut": {
         "description": "How one customer message sounded (FR-06-03/05).",
         "properties": {
@@ -3054,6 +3536,17 @@
             ],
             "title": "Customer Email"
           },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
           "customer_phone": {
             "anyOf": [
               {
@@ -3102,6 +3595,16 @@
             "title": "Status",
             "type": "string"
           },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConversationSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "turn_count": {
             "title": "Turn Count",
             "type": "integer"
@@ -3125,6 +3628,8 @@
           "channel",
           "customer_phone",
           "customer_email",
+          "customer_name",
+          "summary",
           "status",
           "turn_count",
           "needs_review",
@@ -3158,6 +3663,17 @@
               }
             ],
             "title": "Customer Email"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
           },
           "customer_phone": {
             "anyOf": [
@@ -3193,6 +3709,16 @@
             "title": "Status",
             "type": "string"
           },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConversationSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "turn_count": {
             "title": "Turn Count",
             "type": "integer"
@@ -3209,6 +3735,8 @@
           "channel",
           "customer_phone",
           "customer_email",
+          "customer_name",
+          "summary",
           "status",
           "turn_count",
           "needs_review",
@@ -3265,6 +3793,17 @@
             ],
             "title": "Customer Email"
           },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
           "customer_phone": {
             "anyOf": [
               {
@@ -3303,6 +3842,16 @@
             "title": "Status",
             "type": "string"
           },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConversationSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "turn_count": {
             "title": "Turn Count",
             "type": "integer"
@@ -3319,6 +3868,8 @@
           "channel",
           "customer_phone",
           "customer_email",
+          "customer_name",
+          "summary",
           "status",
           "turn_count",
           "needs_review",
@@ -3871,6 +4422,141 @@
         ]
       }
     },
+    "/api/v1/admin/demo-requests": {
+      "get": {
+        "operationId": "list_demo_requests_api_v1_admin_demo_requests_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "new",
+                    "handled"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DemoRequestOut"
+                  },
+                  "title": "Response List Demo Requests Api V1 Admin Demo Requests Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Demo Requests",
+        "tags": [
+          "demo requests"
+        ]
+      }
+    },
+    "/api/v1/admin/demo-requests/{request_id}": {
+      "patch": {
+        "operationId": "update_demo_request_api_v1_admin_demo_requests__request_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Request Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoRequestUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoRequestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such demo request"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Demo Request",
+        "tags": [
+          "demo requests"
+        ]
+      }
+    },
     "/api/v1/admin/operators/{operator_id}": {
       "patch": {
         "operationId": "update_operator_api_v1_admin_operators__operator_id__patch",
@@ -4390,6 +5076,50 @@
         "summary": "Me",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/demo-requests": {
+      "post": {
+        "operationId": "request_demo_api_v1_demo_requests_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoRequestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoRequestReceived"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests"
+          }
+        },
+        "summary": "Request Demo",
+        "tags": [
+          "demo requests"
         ]
       }
     },
@@ -5007,6 +5737,22 @@
               ],
               "title": "Nights"
             }
+          },
+          {
+            "in": "query",
+            "name": "resource_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Id"
+            }
           }
         ],
         "responses": {
@@ -5040,6 +5786,162 @@
           }
         ],
         "summary": "Check Availability",
+        "tags": [
+          "bookings"
+        ]
+      }
+    },
+    "/api/v1/profiles/{profile_id}/availability/day": {
+      "get": {
+        "description": "Every start time of a day, free or taken, for the booking calendar. Give `booking_id`\nwhen moving a booking, so that its own time counts as free.",
+        "operationId": "day_availability_api_v1_profiles__profile_id__availability_day_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "service_id",
+            "required": true,
+            "schema": {
+              "title": "Service Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "day",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Day",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "party_size",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Party Size",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "nights",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 365,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Nights"
+            }
+          },
+          {
+            "in": "query",
+            "name": "resource_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "step_minutes",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 240,
+                  "minimum": 5,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Step Minutes"
+            }
+          },
+          {
+            "in": "query",
+            "name": "booking_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Booking Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DayOptionOut"
+                  },
+                  "title": "Response Day Availability Api V1 Profiles  Profile Id  Availability Day Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such profile or booking in your business"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Day Availability",
         "tags": [
           "bookings"
         ]
@@ -5475,6 +6377,61 @@
         "summary": "Booking History",
         "tags": [
           "bookings"
+        ]
+      }
+    },
+    "/api/v1/profiles/{profile_id}/calls/live": {
+      "get": {
+        "operationId": "live_calls_api_v1_profiles__profile_id__calls_live_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LiveCallOut"
+                  },
+                  "title": "Response Live Calls Api V1 Profiles  Profile Id  Calls Live Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such profile in your business"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Live Calls",
+        "tags": [
+          "conversations"
         ]
       }
     },
@@ -6058,7 +7015,8 @@
                     "confirmation",
                     "reminder",
                     "feedback",
-                    "escalation"
+                    "escalation",
+                    "cancellation"
                   ],
                   "type": "string"
                 },
@@ -6350,6 +7308,69 @@
         "summary": "Ask",
         "tags": [
           "knowledge"
+        ]
+      }
+    },
+    "/api/v1/profiles/{profile_id}/search": {
+      "get": {
+        "description": "Bookings (reference, name, phone), customers, conversations and document names.",
+        "operationId": "search_api_v1_profiles__profile_id__search_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 2,
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such profile in your business"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Search",
+        "tags": [
+          "search"
         ]
       }
     },

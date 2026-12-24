@@ -14,6 +14,7 @@ from app.api.v1.router import api_router
 from app.channels.email.mailbox import ImapMailbox
 from app.channels.email.service import EmailChannel, EmailPoller
 from app.channels.inbound import InboundHandler
+from app.channels.voice.pending import PendingReplies
 from app.channels.voice.service import TwilioRecordings
 from app.conversations.dependencies import build_orchestrator
 from app.core.clock import SystemClock
@@ -61,6 +62,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.speech_to_text = create_speech_to_text(settings)
         app.state.text_to_speech = create_text_to_speech(settings)
         app.state.twilio_recordings = _twilio_recordings(settings)
+        app.state.pending_replies = PendingReplies()
         # Confirmations, reminders and feedback requests (FR-07, ADR-0007).
         stop_worker = asyncio.Event()
         worker_task = None
@@ -79,6 +81,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             yield
         finally:
             stop_worker.set()
+            await app.state.pending_replies.aclose()
             for task in (worker_task, poller_task):
                 if task is not None:
                     await task

@@ -121,6 +121,17 @@ def test_extract_prefers_the_passage_sharing_most_words() -> None:
     assert extract_answer("parking?", passages) is None
 
 
+def test_extract_answers_about_the_subject_not_the_kind_of_answer() -> None:
+    passages = [
+        _passage("Check-in time is 14:00.", score=0.7),
+        _passage("A buffet breakfast is served from 06:30 to 10:30.", score=0.5),
+    ]
+    assert extract_answer("What time is breakfast?", passages) == (
+        "A buffet breakfast is served from 06:30 to 10:30."
+    )
+    assert extract_answer("What time?", passages) == "Check-in time is 14:00."
+
+
 def test_question_is_trimmed_and_required() -> None:
     assert KnowledgeSubtask(question="  hours?  ").question == "hours?"
     with pytest.raises(ValueError):

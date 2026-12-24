@@ -35,7 +35,8 @@ content (NFR03-02).
 The number's "A message comes in" webhook (`POST /api/v1/sms/incoming`) is signature-checked like
 the call webhooks (`app/channels/twilio.py`) and answers `<Message>` TwiML: one outgoing SMS and
 no extra API call. The same `phone_numbers` row routes calls and messages. Opt-out and help
-keywords (STOP, HELP...) get no reply, because Twilio handles them and blocks replies. A
+keywords (STOP, HELP...; not "yes" since ADR-0016) get no reply, because Twilio handles
+them and blocks replies. A
 media-only message is asked to type. Replies drop markdown and stay within 1,600 characters.
 
 ### 3. Email: one IMAP mailbox, plus addresses, SMTP replies

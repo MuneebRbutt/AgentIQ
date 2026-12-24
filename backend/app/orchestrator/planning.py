@@ -7,6 +7,7 @@ skipped and the reply explains what happened instead.
 
 from collections.abc import Mapping, Sequence
 
+from app.agents.booking.agent import BookingSubtask
 from app.agents.contracts import AgentResult, AgentStatus
 from app.orchestrator.memory import SessionMemory, merge_booking
 from app.orchestrator.understanding import Parsed, Task
@@ -15,62 +16,59 @@ MAX_KNOWLEDGE_TASKS = 3
 NOTE_DECLINED = "declined_confirmation"
 
 
-def plan(parsed: Parsed, memory: SessionMemory) -> tuple[list[Task], list[str]]:
-    """The tasks to run this turn, and notes for the reply. Updates `memory`'s draft."""
+def plan(
+    parsed: Parsed, memory: SessionMemory, *, agreed: bool = False
+) -> tuple[list[Task], list[str]]:
+    """The tasks to run this turn, and notes for the reply. Updates `memory`'s draft.
+
+    `agreed`: the customer's own words are a plain yes (`is_plain_yes`), whatever the model
+    made of them.
+    """
     notes: list[str] = []
     knowledge = [t for t in parsed.tasks if t.agent == "knowledge"][:MAX_KNOWLEDGE_TASKS]
     bookings = [t for t in parsed.tasks if t.agent == "booking"]
     tasks: list[Task] = list(knowledge)
 
     draft = memory.draft()
+    awaiting = memory.awaiting_confirmation and draft is not None
     confirmation = parsed.understanding.confirmation
-    if bookings and memory.awaiting_confirmation and draft is not None and confirmation != "no":
-        # FR-03-02: If the model emits a booking subtask while confirmation is pending, check
-        # whether it actually adds any new information.  If not (the customer just said
-        # something like "yes please"), treat the turn as an implicit confirmation so the
-        # booking is committed rather than re-asked.
-        merged_candidate = draft
-        for update in bookings:
-            if update.booking is not None:
-                merged_candidate = merge_booking(merged_candidate, update.booking)
-        if (
-            merged_candidate is not None
-            and merged_candidate.model_dump(exclude={"confirmed"})
-            == draft.model_dump(exclude={"confirmed"})
-        ):
-            # No new details added — this is a confirmation dressed as a subtask.
-            confirmed = draft.model_copy(update={"confirmed": True})
-            tasks.append(Task("confirm", "booking", booking=confirmed))
-            memory.awaiting_confirmation = False
-            known = {task.id for task in tasks}
-            return [_known_dependencies(task, known) for task in tasks], notes
-        # Genuinely new information: treat as a normal booking update.
-        for update in bookings:
-            if update.booking is not None:
-                draft = merge_booking(draft, update.booking)
-        depends = tuple(dict.fromkeys(d for t in bookings for d in t.depends_on))
-        if draft is not None:
-            memory.booking = draft.model_dump(mode="json", exclude={"confirmed"})
-            tasks.append(Task(bookings[-1].id, "booking", booking=draft, depends_on=depends))
-    elif bookings:
+    said_yes = confirmation == "yes" or (agreed and confirmation != "no")
+
+    merged = draft
+    for update in bookings:
         # Several booking subtasks in one turn describe one booking; fold them together.
-        for update in bookings:
-            if update.booking is not None:
-                draft = merge_booking(draft, update.booking)
+        if update.booking is not None:
+            merged = merge_booking(merged, update.booking)
+
+    if awaiting and draft is not None and said_yes and _same_booking(merged, draft):
+        # FR-04-03: the only way to commit. The previous reply read exactly this back and
+        # the customer said yes. Repeating a detail ("is that at ten?") is not a yes, so a
+        # booking subtask without one is read back again below.
+        tasks.append(
+            Task("confirm", "booking", booking=draft.model_copy(update={"confirmed": True}))
+        )
+    elif bookings and merged is not None:
         depends = tuple(dict.fromkeys(d for t in bookings for d in t.depends_on))
-        if draft is not None:
-            memory.booking = draft.model_dump(mode="json", exclude={"confirmed"})
-            tasks.append(Task(bookings[-1].id, "booking", booking=draft, depends_on=depends))
-    elif memory.awaiting_confirmation and draft is not None and confirmation == "yes":
-        # The customer agreed to exactly what was read back: now it may be committed.
-        confirmed = draft.model_copy(update={"confirmed": True})
-        tasks.append(Task("confirm", "booking", booking=confirmed))
-    elif memory.awaiting_confirmation and confirmation == "no":
+        memory.booking = merged.model_dump(mode="json", exclude={"confirmed"})
+        tasks.append(Task(bookings[-1].id, "booking", booking=merged, depends_on=depends))
+    elif awaiting and confirmation == "no":
         notes.append(NOTE_DECLINED)
+    elif awaiting and draft is not None:
+        # Something else was asked while the read-back waited for its yes: answer it, and
+        # read the booking back again so that a later "yes" still means this booking.
+        tasks.append(Task("pending", "booking", booking=draft))
 
     memory.awaiting_confirmation = False
     known = {task.id for task in tasks}
     return [_known_dependencies(task, known) for task in tasks], notes
+
+
+def _same_booking(merged: BookingSubtask | None, draft: BookingSubtask) -> bool:
+    """Whether this turn's booking details add nothing to what was read back."""
+    without = {"confirmed"}
+    return merged is not None and merged.model_dump(exclude=without) == draft.model_dump(
+        exclude=without
+    )
 
 
 def _known_dependencies(task: Task, known: set[str]) -> Task:

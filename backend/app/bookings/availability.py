@@ -6,7 +6,7 @@ suitable resource that still has a free unit for the whole period (ADR-0003).
 """
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 from enum import StrEnum
 from zoneinfo import ZoneInfo
@@ -18,6 +18,7 @@ ALTERNATIVE_SEARCH_DAYS = 7
 
 class Unavailable(StrEnum):
     UNKNOWN_SERVICE = "unknown_service"
+    UNKNOWN_RESOURCE = "unknown_resource"  # not one of theirs, or it doesn't offer the service
     PARTY_SIZE = "party_size"
     NIGHTS = "nights"
     TOO_SOON = "too_soon"
@@ -34,6 +35,8 @@ class BookingRequest:
     # Local wall-clock time at the business. For overnight bookings only the date counts.
     start: datetime
     nights: int | None = None
+    # A particular doctor, room type or table the customer asked for; None = any that fits.
+    resource_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,6 +64,15 @@ class Check:
         if self.period is None or self.resource_id is None:
             raise ValueError(f"not available: {self.reason}")
         return self.period, self.resource_id
+
+
+@dataclass(frozen=True, slots=True)
+class DayOption:
+    """One start time on a day: the resources free then, or why nobody is."""
+
+    period: Period
+    resource_ids: list[str]
+    reason: Unavailable | None = None
 
 
 class AvailabilityChecker:
@@ -95,12 +107,26 @@ class AvailabilityChecker:
         period = period_or_reason
 
         candidates = self._candidates(service, request.party_size)
+        if request.resource_id is not None:
+            offering = self._candidates(service, party_size=0)
+            if request.resource_id not in {resource.id for resource in offering}:
+                return Check(request, Unavailable.UNKNOWN_RESOURCE, period)
+            candidates = [r for r in candidates if r.id == request.resource_id]
         if not candidates:
             return Check(request, Unavailable.PARTY_SIZE, period)
         for resource in candidates:
             if self._free_units(resource, period) > 0:
                 return Check(request, None, period, resource.id)
         return Check(request, Unavailable.NO_CAPACITY, period)
+
+    def check_keeping(self, request: BookingRequest, resource_id: str | None) -> Check:
+        """Like `check`, but a booking being moved stays with the resource it is on when
+        that is possible: patients expect the same doctor after a time change."""
+        if request.resource_id is None and resource_id is not None:
+            kept = self.check(replace(request, resource_id=resource_id))
+            if kept.available:
+                return kept
+        return self.check(request)
 
     def period_for(self, request: BookingRequest, service: Service) -> Period | Unavailable:
         """The period a request would occupy, or why the rules don't allow it."""
@@ -129,8 +155,16 @@ class AvailabilityChecker:
         return period
 
     def alternatives(self, request: BookingRequest, limit: int = 3) -> list[Check]:
-        """The nearest bookable options to a request, closest in time first (UC-04)."""
+        """The nearest bookable options to a request, closest in time first (UC-04). When a
+        particular resource was asked for, someone else at the same time comes first."""
         found: list[Check] = []
+        if request.resource_id is not None:
+            anyone = replace(request, resource_id=None)
+            check = self.check(anyone)
+            if check.available:
+                found.append(check)
+            offered = self.check(request).reason is not Unavailable.UNKNOWN_RESOURCE
+            request = request if offered else anyone
         for candidate in self._nearby_requests(request):
             check = self.check(candidate)
             if check.available:
@@ -139,7 +173,61 @@ class AvailabilityChecker:
                     break
         return found
 
+    def day_options(
+        self, request: BookingRequest, step_minutes: int | None = None
+    ) -> list[DayOption]:
+        """The start times of the request's day, free or not, in order.
+
+        Times are `step_minutes` apart (rounded up to the business's slots), or as far apart
+        as the service is long. An overnight day has one option: that night.
+        """
+        service = next((s for s in self._profile.services if s.id == request.service_id), None)
+        if service is None:
+            return []
+        if self._rules.mode is BookingMode.OVERNIGHT:
+            starts = [request.start]
+        else:
+            starts = self._day_starts(request.start.date(), service, step_minutes)
+        options: list[DayOption] = []
+        for start in starts:
+            candidate = replace(request, start=start)
+            check = self.check(candidate)
+            if check.period is None:
+                # Too soon or too far ahead: shown as taken rather than left out.
+                if check.reason in {Unavailable.TOO_SOON, Unavailable.TOO_FAR_AHEAD}:
+                    end = start + timedelta(minutes=self._length_minutes(service, request))
+                    period = Period(self._aware(start), self._aware(end))
+                    options.append(DayOption(period, [], check.reason))
+                continue
+            free = [
+                resource.id
+                for resource in self._candidates(service, request.party_size)
+                if request.resource_id in {None, resource.id}
+                and self._free_units(resource, check.period) > 0
+            ]
+            options.append(DayOption(check.period, free, check.reason))
+        return options
+
     # -- helpers ---------------------------------------------------------------------------
+
+    def _length_minutes(self, service: Service, request: BookingRequest) -> int:
+        if self._rules.mode is BookingMode.OVERNIGHT:
+            return 24 * 60 * (request.nights or 1)
+        return self._duration_minutes(service)
+
+    def _day_starts(self, day: date, service: Service, step_minutes: int | None) -> list[datetime]:
+        slot, length = self._slot_minutes, self._duration_minutes(service)
+        step = timedelta(minutes=-(-(step_minutes or length) // slot) * slot)
+        starts: list[datetime] = []
+        for interval in self._profile.opening_hours.get(_weekday(day), []):
+            opens = datetime.combine(day, interval.opens)
+            closes_day = day + timedelta(days=1) if interval.crosses_midnight else day
+            last = datetime.combine(closes_day, interval.closes) - timedelta(minutes=length)
+            start = opens + timedelta(minutes=-self._minute_of_day(opens) % slot)
+            while start <= last:
+                starts.append(start)
+                start += step
+        return starts
 
     @property
     def _slot_minutes(self) -> int:
@@ -225,4 +313,4 @@ def _weekday(day: date) -> Weekday:
 
 
 def _replace_start(request: BookingRequest, start: datetime) -> BookingRequest:
-    return BookingRequest(request.service_id, request.party_size, start, request.nights)
+    return replace(request, start=start)

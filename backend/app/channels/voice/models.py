@@ -9,7 +9,7 @@ for the latency report (FR-02-06, NFR01-01).
 import uuid
 from typing import Any
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, String, text
+from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, String, Text, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -45,6 +45,13 @@ class VoiceCall(UUIDPrimaryKeyMixin, TenantOwnedMixin, CreatedAtMixin, Base):
     status: Mapped[str] = mapped_column(String(20))
     # Twilio's final status: completed, busy, no-answer, failed, canceled.
     end_reason: Mapped[str | None] = mapped_column(String(20))
+    # What is happening right now, for the operator watching the call: "listening" to the
+    # caller, "thinking" about the reply (then `heard` is what they said), "transferring".
+    activity: Mapped[str] = mapped_column(String(20), server_default=text("'listening'"))
+    heard: Mapped[str | None] = mapped_column(Text)
+    # After a hand-off with a transfer number: Twilio's outcome (completed, no-answer, busy,
+    # failed, canceled), or "ringing". Null when nobody was called.
+    transfer: Mapped[str | None] = mapped_column(String(20))
     # Prompts in a row that got no answer; reset when the caller speaks.
     silences: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     # One entry per answered turn: {"stt_ms", "orchestrator_ms", "tts_ms", "server_ms",

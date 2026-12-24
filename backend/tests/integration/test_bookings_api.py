@@ -195,16 +195,61 @@ async def test_simultaneous_requests_cannot_overbook(dashboard: Dashboard) -> No
     assert sorted(response.status_code for response in results) == [201, 409, 409, 409]
 
 
-async def test_same_phone_is_one_customer(dashboard: Dashboard) -> None:
-    first = (await dashboard.create(customer={"name": "Ali", "phone": "+92 300 1234567"})).json()
-    second = (
-        await dashboard.create(
-            start=f"{dashboard.day}T21:00", customer={"name": "Ali Raza", "phone": "0300-1234567"}
-        )
-    ).json()
+async def test_a_customer_is_a_phone_number_and_a_name(dashboard: Dashboard) -> None:
+    """Regression: a family shares one phone, and booking for the daughter used to rename
+    her father on all of his bookings (ADR-0016)."""
 
-    assert first["customer"]["id"] == second["customer"]["id"]
-    assert second["customer"]["name"] == "Ali Raza"
+    async def book(hour: int, name: str, phone: str) -> dict[str, Any]:
+        response = await dashboard.create(
+            start=f"{dashboard.day}T{hour}:00", customer={"name": name, "phone": phone}
+        )
+        assert response.status_code == 201, response.text
+        body: dict[str, Any] = response.json()
+        return body
+
+    father = await book(19, "Ali Raza", "+92 300 1234567")
+    again = await book(20, " ali  raza ", "0300-1234567")
+    daughter = await book(21, "Hina Ali", "+92 300 1234567")
+
+    assert father["customer"]["id"] == again["customer"]["id"]
+    assert again["customer"]["name"] == "Ali Raza"  # as first written
+    assert daughter["customer"]["id"] != father["customer"]["id"]
+    kept = (await dashboard.get(f"/bookings/{father['id']}")).json()
+    assert kept["customer"]["name"] == "Ali Raza"
+
+
+async def test_a_days_calendar_and_a_particular_table(dashboard: Dashboard) -> None:
+    """The booking screen: pick a day, see what is free, and take a particular one."""
+    for _ in range(8):  # take every table for two
+        assert (await dashboard.create(resource_id="table-2")).status_code == 201
+    refused = await dashboard.create(resource_id="table-2")
+    assert refused.status_code == 409
+
+    query = {"service_id": "dine-in", "day": str(dashboard.day), "party_size": 2}
+    day = await dashboard.get("/availability/day", **query, step_minutes=30)
+    assert day.status_code == 200, day.text
+    slots = {slot["starts_at"][11:16]: slot for slot in day.json()}
+    seven = next(s for s in day.json() if dt.datetime.fromisoformat(s["starts_at"]).hour == 19)
+    assert seven["available"] is True and "table-2" not in seven["resource_ids"]
+    assert len(slots) > 5
+
+    only = await dashboard.get("/availability/day", **query, resource_id="table-2", step_minutes=30)
+    taken = next(s for s in only.json() if s["starts_at"] == seven["starts_at"])
+    assert taken == {**taken, "available": False, "resource_ids": [], "reason": "no_capacity"}
+
+    unknown = await dashboard.create(resource_id="table-99")
+    assert unknown.status_code == 409
+
+
+async def test_moving_a_booking_keeps_its_table(dashboard: Dashboard) -> None:
+    booking = (await dashboard.create(resource_id="table-4")).json()
+    moved = await dashboard.client.patch(
+        f"{dashboard.base}/bookings/{booking['id']}",
+        json={"start": f"{dashboard.day}T20:30"},
+        headers=dashboard.headers,
+    )
+    # A table for two is free as well, but the guest was promised this one.
+    assert moved.json()["resource_id"] == "table-4"
 
 
 async def test_other_businesses_bookings_are_invisible(

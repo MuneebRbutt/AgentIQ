@@ -119,12 +119,35 @@ class Redirect:
 
 
 @dataclass(frozen=True, slots=True)
+class Dial:
+    """Connects the caller to a person's phone. When that call ends, or nobody picks up,
+    Twilio posts `DialCallStatus` to `action`. The caller's own number is shown, which is
+    Twilio's default when an incoming call is forwarded."""
+
+    number: str
+    action: str
+    ring_seconds: int = 25
+    limit_seconds: int = 3600
+
+    def xml(self) -> str:
+        attributes = _attributes(
+            {
+                "action": self.action,
+                "method": "POST",
+                "timeout": self.ring_seconds,
+                "timeLimit": self.limit_seconds,
+            }
+        )
+        return f"<Dial{attributes}><Number>{escape(self.number)}</Number></Dial>"
+
+
+@dataclass(frozen=True, slots=True)
 class Hangup:
     def xml(self) -> str:
         return "<Hangup/>"
 
 
-Verb = Say | Play | Gather | Record | Redirect | Hangup
+Verb = Say | Play | Gather | Record | Redirect | Dial | Hangup
 
 
 @dataclass

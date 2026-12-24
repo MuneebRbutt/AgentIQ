@@ -14,6 +14,7 @@ from app.orchestrator.understanding import (
     Task,
     Understanding,
     UnderstandingError,
+    is_plain_yes,
     parse_understanding,
 )
 
@@ -70,6 +71,38 @@ class TestParse:
 
 def _booking(**fields: object) -> BookingSubtask:
     return BookingSubtask.model_validate(fields)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Yes",
+        "yes please!",
+        "ok, go ahead",
+        "That\u2019s fine, thanks",
+        "Sure, sounds good",
+        "Book it",
+    ],
+)
+def test_plain_agreement(text: str) -> None:
+    assert is_plain_yes(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "yes but make it 8",
+        "is it ok",
+        "is that right?",
+        "thanks",
+        "great",
+        "yes at ten",
+        "okay and is there parking",
+        "",
+    ],
+)
+def test_anything_more_than_agreement_is_left_to_the_model(text: str) -> None:
+    assert not is_plain_yes(text)
 
 
 class TestMerge:
@@ -181,6 +214,39 @@ class TestPlan:
         tasks, notes = plan(_parsed(confirmation="no"), memory)
         assert tasks == [] and notes == [NOTE_DECLINED]
         assert memory.booking is not None and not memory.awaiting_confirmation
+
+    def test_repeating_a_detail_is_not_a_yes(self) -> None:
+        """Regression: "is that at seven?" comes back from the model as the same booking.
+        It used to commit it; now it is read back again (FR-04-03, ADR-0016)."""
+        memory = SessionMemory(
+            booking={"action": "create", "party_size": 2, "time": "19:00"},
+            awaiting_confirmation=True,
+        )
+        echo = Task("s1", "booking", booking=_booking(action="create", time="19:00"))
+        [task], _ = plan(_parsed(echo), memory)
+        assert task.booking is not None and not task.booking.confirmed
+
+    def test_a_yes_with_the_same_details_commits(self) -> None:
+        memory = SessionMemory(
+            booking={"action": "create", "party_size": 2}, awaiting_confirmation=True
+        )
+        echo = Task("s1", "booking", booking=_booking(action="create", party_size=2))
+        [task], _ = plan(_parsed(echo), memory, agreed=True)
+        assert task.booking is not None and task.booking.confirmed
+
+    def test_a_no_from_the_model_beats_a_plain_yes(self) -> None:
+        memory = SessionMemory(booking={"action": "create"}, awaiting_confirmation=True)
+        tasks, notes = plan(_parsed(confirmation="no"), memory, agreed=True)
+        assert tasks == [] and notes == [NOTE_DECLINED]
+
+    def test_another_question_is_answered_and_the_booking_read_back_again(self) -> None:
+        memory = SessionMemory(
+            booking={"action": "create", "party_size": 2}, awaiting_confirmation=True
+        )
+        [question, pending], _ = plan(_parsed(Task("k1", "knowledge")), memory)
+        assert question.agent == "knowledge"
+        assert pending.booking is not None and not pending.booking.confirmed
+        assert pending.booking.party_size == 2
 
     def test_several_booking_subtasks_become_one_and_unknown_dependencies_go(self) -> None:
         memory = SessionMemory()

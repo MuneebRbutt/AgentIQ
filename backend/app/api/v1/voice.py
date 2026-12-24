@@ -4,6 +4,8 @@ Twilio calls them, and each must carry a valid `X-Twilio-Signature`.
     POST /voice/incoming     a call starts (the number's "A call comes in" webhook)
     POST /voice/turn         the caller spoke
     POST /voice/silence      the caller said nothing
+    POST /voice/waiting      the reply wasn't ready in time; the caller is still waiting
+    POST /voice/transferred  the call to a person ended, or nobody picked up
     POST /voice/status       the call's status changed (the number's status callback)
     GET  /voice/audio/{t}    a synthesised reply for <Play>
 
@@ -54,6 +56,16 @@ async def turn(params: Params, service: Service) -> Response:
 @router.post("/silence")
 async def silence(params: Params, service: Service) -> Response:
     return await _twiml("silence", service.silence(params))
+
+
+@router.post("/waiting")
+async def waiting(params: Params, service: Service) -> Response:
+    return await _twiml("waiting", service.waiting(params))
+
+
+@router.post("/transferred")
+async def transferred(params: Params, service: Service) -> Response:
+    return await _twiml("transferred", service.transferred(params))
 
 
 @router.post("/status", status_code=status.HTTP_204_NO_CONTENT)

@@ -2,6 +2,7 @@
 ADR-0010). Requests are signed the way Twilio signs them; the model, Whisper and the voice
 are fakes, so no paid API is called."""
 
+import asyncio
 import uuid
 from collections.abc import AsyncIterator
 from typing import Any
@@ -17,9 +18,13 @@ from sqlalchemy.sql import text as sql
 from app.channels.twilio import twilio_signature
 from app.channels.voice.models import PhoneNumber, VoiceCall
 from app.channels.voice.service import (
+    CONNECTING,
     DIDNT_CATCH,
     GOODBYE,
+    NOBODY_ANSWERED,
     NOT_CONNECTED,
+    ONE_MOMENT,
+    STILL_CHECKING,
     STILL_THERE,
     TROUBLE,
     TwilioRecordings,
@@ -27,7 +32,7 @@ from app.channels.voice.service import (
 from app.conversations.dependencies import get_orchestrator
 from app.conversations.models import Interaction, Turn
 from app.core.clock import get_clock
-from app.core.config import Settings
+from app.core.config import Settings, get_settings
 from app.db.base import Base
 from app.knowledge.dependencies import get_llm
 from app.main import create_app
@@ -35,6 +40,7 @@ from app.profiles.examples import load_example
 from app.profiles.models import BusinessProfile
 from app.profiles.schema import Domain
 from app.profiles.service import ProfileService
+from app.providers.llm import ChatMessage
 from app.providers.speech import SpeechError
 from tests.fakes import FakeLLM
 from tests.integration.conftest import (
@@ -400,6 +406,193 @@ async def test_a_failing_turn_still_answers_with_an_apology(
     reply = await call.say("Hello?")
 
     assert TROUBLE in reply and reply.endswith("<Hangup/></Response>")
+
+
+class SlowLLM(FakeLLM):
+    """A model that doesn't answer until the test lets it."""
+
+    def __init__(self, **scripted: Any) -> None:
+        super().__init__(**scripted)
+        self.ready = asyncio.Event()
+
+    async def complete(self, messages: list[ChatMessage], **options: Any) -> str:
+        await self.ready.wait()
+        return await super().complete(messages, **options)
+
+
+def _impatient(app: FastAPI, settings: Settings, **waits: float) -> None:
+    """The same waiting, in milliseconds instead of seconds."""
+    app.dependency_overrides[get_settings] = lambda: settings.model_copy(update=waits)
+
+
+async def test_a_slow_reply_keeps_the_caller_company(
+    client: httpx.AsyncClient,
+    voice_app: FastAPI,
+    voice_settings: Settings,
+    restaurant: BusinessProfile,
+    db: AsyncSession,
+) -> None:
+    """Regression: Twilio ends a webhook after 15 seconds, so a slow model used to drop the
+    call with an error message (ADR-0016)."""
+    llm = SlowLLM(
+        understandings=[{"subtasks": [{"id": "k1", "agent": "knowledge", "question": "Halal?"}]}],
+        reply="Yes, all our food is halal.",
+    )
+    voice_app.dependency_overrides[get_llm] = lambda: llm
+    _impatient(voice_app, voice_settings, voice_reply_wait_seconds=0.05)
+    call = Call(client)
+    await call.start()
+
+    first = await call.say("Is your food halal?")
+    assert ONE_MOMENT in first
+    assert first.endswith(
+        f'<Redirect method="POST">{BASE}/api/v1/voice/waiting</Redirect></Response>'
+    )
+    watched = await _call(db)
+    assert (watched.activity, watched.heard) == ("thinking", "Is your food halal?")
+    assert STILL_CHECKING in await call.twiml("waiting")
+    # Twilio retrying the first webhook joins the same wait; the words aren't handled twice.
+    assert STILL_CHECKING in await call.say("Is your food halal?")
+
+    llm.ready.set()
+    _impatient(voice_app, voice_settings, voice_reply_wait_seconds=5)
+    reply = await call.twiml("waiting")
+
+    assert "Yes, all our food is halal." in reply and "<Gather " in reply
+    turns = list(await db.scalars(select(Turn).order_by(Turn.seq)))
+    assert [t.role for t in turns] == ["customer", "assistant"]
+    answered = await _call(db)
+    assert (answered.activity, answered.heard) == ("listening", None)
+    # Asking again after the reply was given (or after a restart) just listens again.
+    assert DIDNT_CATCH in await call.twiml("waiting")
+
+
+async def test_a_reply_nobody_waits_for_is_forgotten(
+    client: httpx.AsyncClient,
+    voice_app: FastAPI,
+    voice_settings: Settings,
+    restaurant: BusinessProfile,
+    db: AsyncSession,
+) -> None:
+    """The caller hung up while the reply was being prepared."""
+    llm = SlowLLM(
+        understandings=[{"subtasks": [{"id": "k1", "agent": "knowledge", "question": "Halal?"}]}],
+        reply="Yes, all our food is halal.",
+    )
+    voice_app.dependency_overrides[get_llm] = lambda: llm
+    _impatient(voice_app, voice_settings, voice_reply_wait_seconds=0.05)
+    call = Call(client)
+    await call.start()
+    assert ONE_MOMENT in await call.say("Is your food halal?")
+    assert voice_app.state.pending_replies.get(call.sid) is not None
+
+    # The reply holds the conversation until it is saved, so closing the call waits for it.
+    ended = asyncio.create_task(call.post("status", CallStatus="completed"))
+    await asyncio.wait({ended}, timeout=1)
+    assert voice_app.state.pending_replies.get(call.sid) is None
+    llm.ready.set()
+    async with asyncio.timeout(20):
+        await ended
+
+    assert (await _call(db)).status == "ended"
+    assert await db.scalar(select(Interaction.status)) == "closed"
+    assert len(list(await db.scalars(select(Turn)))) == 2  # the reply still finished
+
+
+async def test_a_reply_that_never_comes_ends_the_call_politely(
+    client: httpx.AsyncClient,
+    voice_app: FastAPI,
+    voice_settings: Settings,
+    restaurant: BusinessProfile,
+) -> None:
+    llm = SlowLLM()
+    voice_app.dependency_overrides[get_llm] = lambda: llm
+    _impatient(
+        voice_app, voice_settings, voice_reply_wait_seconds=0.05, voice_max_wait_seconds=0.08
+    )
+    call = Call(client)
+    await call.start()
+
+    assert ONE_MOMENT in await call.say("Hello?")
+    ended = await call.twiml("waiting")
+    assert TROUBLE in ended and ended.endswith("<Hangup/></Response>")
+    llm.ready.set()  # the turn still finishes in the background
+
+
+async def test_a_hand_off_rings_the_businesss_phone(
+    client: httpx.AsyncClient,
+    voice_app: FastAPI,
+    restaurant: BusinessProfile,
+    db: AsyncSession,
+) -> None:
+    """Regression: callers heard "connecting you now" and were cut off (ADR-0016)."""
+    escalation = {**restaurant.config["escalation"], "transfer_phone": "0300 7654321"}
+    restaurant.config = {**restaurant.config, "escalation": escalation}
+    await db.commit()
+    voice_app.dependency_overrides[get_llm] = lambda: FakeLLM(understandings=[{"subtasks": []}])
+    call = Call(client)
+    await call.start()
+
+    reply = await call.say("I want a refund, the food was terrible and I'm furious")
+
+    assert CONNECTING in reply
+    assert f'<Dial action="{BASE}/api/v1/voice/transferred"' in reply
+    assert "<Number>+923007654321</Number></Dial></Response>" in reply
+    assert (await _call(db)).transfer == "ringing"
+
+    # Nobody picks up: say so honestly. The escalation was already recorded and notified.
+    missed = await call.twiml("transferred", DialCallStatus="no-answer")
+    assert NOBODY_ANSWERED in missed and missed.endswith("<Hangup/></Response>")
+    assert (await _call(db)).transfer == "no-answer"
+
+    spoken = await call.twiml("transferred", DialCallStatus="completed", DialCallDuration="60")
+    assert "<Say " not in spoken and spoken.endswith("<Hangup/></Response>")
+
+
+async def test_live_calls_are_listed_for_their_own_business(
+    client: httpx.AsyncClient,
+    voice_app: FastAPI,
+    voice_settings: Settings,
+    factory: OperatorFactory,
+    db: AsyncSession,
+    clock: FakeClock,
+) -> None:
+    operator, profile = await _operator(client, factory, db, "owner@spice.example.com")
+    rival, _ = await _operator(client, factory, db, "owner@rival.example.com")
+    assert (await operator.add(NUMBER)).status_code == 201
+    live = f"/api/v1/profiles/{profile.id}/calls/live"
+    assert (await client.get(live, headers=operator.headers)).json() == []
+
+    llm = SlowLLM(understandings=[{"subtasks": [_book(customer_name="Ali Raza")]}], reply="When?")
+    voice_app.dependency_overrides[get_llm] = lambda: llm
+    call = Call(client)
+    await call.start()
+    [answered] = (await client.get(live, headers=operator.headers)).json()
+    assert answered["activity"] == "listening" and answered["latest_text"] is None
+    assert answered["customer_phone"] == CALLER
+
+    _impatient(voice_app, voice_settings, voice_reply_wait_seconds=0.05)
+    await call.say("A table please, my name is Ali Raza")
+    [thinking] = (await client.get(live, headers=operator.headers)).json()
+    assert thinking["activity"] == "thinking" and thinking["latest_role"] == "customer"
+    assert thinking["latest_text"] == "A table please, my name is Ali Raza"
+
+    llm.ready.set()
+    _impatient(voice_app, voice_settings, voice_reply_wait_seconds=5)
+    await call.twiml("waiting")
+    [replied] = (await client.get(live, headers=operator.headers)).json()
+    assert (replied["latest_role"], replied["latest_text"]) == ("assistant", "When?")
+    assert replied["customer_name"] == "Ali Raza"
+
+    # NFR03-02: another business can't see it, and a call that ended isn't live.
+    assert (await client.get(live, headers=rival.headers)).status_code == 404
+    clock.advance(hours=5)  # an "ended" message that never came doesn't keep a call live
+    login = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "owner@spice.example.com", "password": DEFAULT_PASSWORD},
+    )
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    assert (await client.get(live, headers=headers)).json() == []
 
 
 async def test_twilio_retrying_the_first_webhook_reuses_the_call(

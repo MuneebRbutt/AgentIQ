@@ -1,7 +1,6 @@
 """The turn graph with fake agents and a scripted model (FR-03; no database, no paid API)."""
 
 import asyncio
-import time
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -19,7 +18,7 @@ from app.orchestrator.understanding import Task
 from app.profiles.examples import load_example
 from app.profiles.models import BusinessProfile
 from app.profiles.schema import Domain
-from app.providers.llm import LLMError
+from app.providers.llm import ChatMessage, LLMError
 from tests.fakes import FakeLLM
 
 CONFIG = load_example(Domain.RESTAURANT)
@@ -27,15 +26,18 @@ CONFIG = load_example(Domain.RESTAURANT)
 
 @dataclass
 class FakeAgents:
-    """Answers each task from `answers` (by agent name), after an optional delay."""
+    """Answers each task from `answers` (by agent name)."""
 
     answers: dict[str, AgentResult | Exception]
-    delay: float = 0.0
+    # Agents that must be at work at the same time: each waits here for the others.
+    together: asyncio.Barrier | None = None
     seen: list[Task] = field(default_factory=list)
 
     async def run(self, task: Task, context: AgentContext) -> AgentResult:
         self.seen.append(task)
-        await asyncio.sleep(self.delay)
+        if self.together is not None:
+            async with asyncio.timeout(5):
+                await self.together.wait()
         answer = self.answers[task.agent]
         if isinstance(answer, Exception):
             raise answer
@@ -68,17 +70,40 @@ class FakeSentiment:
     """Returns a scripted reading (the data a SentimentAgent would report)."""
 
     data: dict[str, Any] | Exception
-    delay: float = 0.0
+    together: asyncio.Barrier | None = None
     seen: list[SentimentSubtask] = field(default_factory=list)
 
     async def run(self, context: AgentContext, task: SentimentSubtask) -> AgentResult:
         self.seen.append(task)
-        await asyncio.sleep(self.delay)
+        if self.together is not None:
+            async with asyncio.timeout(5):
+                await self.together.wait()
         if isinstance(self.data, Exception):
             raise self.data
         return AgentResult(
             agent="sentiment", status=AgentStatus.COMPLETED, message="", data=self.data
         )
+
+
+class SlowLLM(FakeLLM):
+    """Understanding a message waits at the barrier, like the sentiment reading does."""
+
+    def __init__(self, together: asyncio.Barrier, **scripted: Any) -> None:
+        super().__init__(**scripted)
+        self.together = together
+
+    async def complete(
+        self,
+        messages: list[ChatMessage],
+        *,
+        temperature: float = 0.0,
+        max_tokens: int = 400,
+        json_mode: bool = False,
+    ) -> str:
+        if json_mode:
+            async with asyncio.timeout(5):
+                await self.together.wait()
+        return await super().complete(messages, max_tokens=max_tokens, json_mode=json_mode)
 
 
 def _reading(
@@ -126,16 +151,14 @@ TWO_INTENTS = {
 
 
 async def test_tc03_independent_requests_run_in_parallel() -> None:
-    agents = FakeAgents({"knowledge": HOURS, "booking": NEEDS_NAME}, delay=0.3)
+    # Neither agent finishes until both have started; one after the other would time out.
+    agents = FakeAgents({"knowledge": HOURS, "booking": NEEDS_NAME}, together=asyncio.Barrier(2))
     llm = FakeLLM(
         reply="We're open 12 to 11:30. May I have your name?", understandings=[TWO_INTENTS]
     )
 
-    started = time.perf_counter()
     state = await _run(agents, llm, "When are you open? Book a table for 4 tomorrow at 7pm.")
-    elapsed = time.perf_counter() - started
 
-    assert elapsed < 0.55  # two 0.3 s agents side by side, not one after the other
     assert {t.agent for t in agents.seen} == {"knowledge", "booking"}
     assert state["reply"] == "We're open 12 to 11:30. May I have your name?"
     assert state["outcome"] == "answered"
@@ -269,14 +292,14 @@ async def test_reply_falls_back_to_a_template(reply: str | Exception) -> None:
 
 
 async def test_sentiment_runs_beside_understanding_on_every_message() -> None:
-    agents = FakeAgents({"knowledge": HOURS, "booking": NEEDS_NAME}, delay=0.2)
-    sentiment = FakeSentiment(_reading(), delay=0.2)
-    llm = FakeLLM(reply="Sure.", understandings=[TWO_INTENTS])
+    agents = FakeAgents({"knowledge": HOURS, "booking": NEEDS_NAME})
+    # The model and the sentiment reading each wait for the other to have started.
+    together = asyncio.Barrier(2)
+    sentiment = FakeSentiment(_reading(), together=together)
+    llm = SlowLLM(together, reply="Sure.", understandings=[TWO_INTENTS])
     memory = SessionMemory(negative_streak=1)
 
-    started = time.perf_counter()
     state = await _run(agents, llm, "When are you open?", memory=memory, sentiment=sentiment)
-    assert time.perf_counter() - started < 0.55  # 0.2 s sentiment overlapped the turn
 
     [task] = sentiment.seen
     assert task.text == "When are you open?" and task.negative_streak == 1
@@ -296,6 +319,69 @@ async def test_tc06_an_escalation_hands_over_before_any_agent_runs() -> None:
     assert state["reply"] == CONFIG.escalation.handoff_message
     assert state["escalation"] == ["negative_sentiment"]
     assert state["memory"].handed_off and state["memory"].negative_streak == 1
+    assert agents.seen == []
+
+
+async def test_illness_is_not_a_complaint() -> None:
+    """Regression: the sentiment model hears "terrible fever" as anger and used to end the
+    conversation. The model that understood the message knows better (ADR-0016)."""
+    agents = FakeAgents({"knowledge": HOURS})
+    sentiment = FakeSentiment(
+        _reading("negative", reasons=["negative_sentiment"], complaint=True, streak=2)
+    )
+    understanding = {
+        "subtasks": [{"id": "k1", "agent": "knowledge", "question": "Are you open now?"}],
+        "upset": False,
+    }
+    state = await _run(
+        agents,
+        FakeLLM(reply="We are open until 9 PM.", understandings=[understanding]),
+        "My son has a terrible fever, are you open now?",
+        sentiment=sentiment,
+    )
+    assert state["outcome"] == "answered" and state.get("escalation") is None
+    assert state["reply"] == "We are open until 9 PM."  # and no "sorry about your experience"
+    assert state["memory"].negative_streak == 0
+    reading = state["sentiment"]
+    assert reading is not None and reading.data["label"] == "negative"  # kept for the record
+
+
+async def test_the_owners_keywords_escalate_even_when_the_customer_is_calm() -> None:
+    sentiment = FakeSentiment(
+        _reading("negative", reasons=["negative_sentiment", "keyword"], complaint=True)
+    )
+    state = await _run(
+        FakeAgents({}),
+        FakeLLM(understandings=[{"upset": False}]),
+        "Could I speak to the manager please",
+        sentiment=sentiment,
+    )
+    assert state["outcome"] == "handoff" and state["escalation"] == ["keyword"]
+
+
+async def test_an_upset_customer_still_reaches_a_person() -> None:
+    for upset in (True, None):  # None: the model didn't say, so the reading stands
+        sentiment = FakeSentiment(_reading("negative", reasons=["negative_sentiment"]))
+        state = await _run(
+            FakeAgents({}),
+            FakeLLM(understandings=[{"upset": upset}]),
+            "This is the worst service ever",
+            sentiment=sentiment,
+        )
+        assert state["outcome"] == "handoff"
+
+
+async def test_yes_to_a_clarifying_question_books_nothing() -> None:
+    """The booking was read back, but the last thing asked was something else."""
+    waiting = SessionMemory(
+        booking={"action": "create", "party_size": 2}, awaiting_confirmation=True
+    )
+    unclear = {"clarification_question": "Did you mean Tuesday?", "confidence": 0.4}
+    asked = await _run(FakeAgents({}), FakeLLM(understandings=[unclear]), "umm tues", waiting)
+    assert asked["reply"] == "Did you mean Tuesday?"
+
+    agents = FakeAgents({})
+    await _run(agents, FakeLLM(understandings=[{"confirmation": "yes"}]), "yes", asked["memory"])
     assert agents.seen == []
 
 

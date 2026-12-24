@@ -89,6 +89,29 @@ def test_a_cancelled_booking_only_withdraws_pending_messages() -> None:
     assert late.messages == []
 
 
+def test_the_customer_is_told_when_the_business_cancels() -> None:
+    """Regression: the owner cancelled on the dashboard and the customer still turned up."""
+    cancelled = _booking(status="cancelled")
+    plan = agent.for_booking("cancelled", cancelled, _config(), NOW, by_business=True)
+
+    [message] = plan.messages
+    assert message.kind == "cancellation" and message.due_at == NOW
+    assert (message.channel, message.recipient) == ("sms", "+92 300 1234567")
+    assert message.body == (
+        "Spice Garden: we're sorry, your booking K7M2Q9 for Table reservation, Wed 21 Oct at "
+        "7:00 PM, has been cancelled. Call +92 42 3570 2200 to book another time."
+    )
+    assert plan.cancel_pending is True
+
+    off = agent.for_booking(
+        "cancelled", cancelled, _config(cancellation=False), NOW, by_business=True
+    )
+    assert off.messages == [] and off.cancel_pending is True
+    unreachable = _booking(status="cancelled", customer_phone=None, customer_email=None)
+    nobody = agent.for_booking("cancelled", unreachable, _config(), NOW, by_business=True)
+    assert nobody.messages == [] and nobody.skipped == ["no contact"]
+
+
 def test_reminders_follow_the_profile_rules() -> None:
     plan = agent.for_booking("created", _booking(), _config(reminder_hours_before=[48, 2]), NOW)
     due = [m.due_at for m in plan.messages if m.kind == "reminder"]

@@ -179,6 +179,9 @@ class EscalationRules(_Section):
     max_clarification_attempts: Annotated[int, Field(ge=1, le=10)] = 3
     notify_email: Email | None = None
     notify_phone: Phone | None = None
+    # On a phone call, ring this number and connect the customer (ADR-0016). Without it the
+    # call ends after the hand-off message, so that message must not promise a transfer.
+    transfer_phone: Phone | None = None
     handoff_message: LongText = (
         "I'm sorry about this. I've passed your request to our team and someone will "
         "contact you shortly."
@@ -213,6 +216,7 @@ class FollowUpRules(_Section):
     (FR-07, UC-07; ADR-0007). Every message has a default, so a profile can leave this out."""
 
     confirmation: bool = True  # FR-07-02: on every booking created or changed
+    cancellation: bool = True  # tell the customer when the business cancels (ADR-0016)
     # FR-07-03: one reminder per entry, this many hours before the booking starts.
     reminder_hours_before: Annotated[
         list[Annotated[int, Field(ge=1, le=336)]], Field(max_length=3)
@@ -235,6 +239,10 @@ class FollowUpRules(_Section):
         "Reminder from {business}: {service}, {when}, party of {party_size} "
         "(booking {reference}). Call {business_phone} if your plans change."
     )
+    cancellation_message: LongText = (
+        "{business}: we're sorry, your booking {reference} for {service}, {when}, has been "
+        "cancelled. Call {business_phone} to book another time."
+    )
     feedback_message: LongText = (
         "Thank you for contacting {business}. How did we do? Reply with a score from 1 "
         "to 5 and any comments."
@@ -247,7 +255,9 @@ class FollowUpRules(_Section):
             raise ValueError("each reminder needs a different number of hours")
         return sorted(value, reverse=True)
 
-    @field_validator("confirmation_message", "update_message", "reminder_message")
+    @field_validator(
+        "confirmation_message", "update_message", "reminder_message", "cancellation_message"
+    )
     @classmethod
     def _booking_placeholders(cls, value: str) -> str:
         return _check_placeholders(value, BOOKING_PLACEHOLDERS)

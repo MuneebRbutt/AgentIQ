@@ -7,6 +7,7 @@ from fastapi import Depends, Request
 from app.channels.twilio import public_base_url
 from app.channels.voice.audio import AudioStore
 from app.channels.voice.numbers import PhoneNumberService
+from app.channels.voice.pending import PendingReplies
 from app.channels.voice.service import TwilioRecordings, VoiceService, VoiceUrls
 from app.conversations.dependencies import get_orchestrator
 from app.core.clock import Clock, get_clock
@@ -31,6 +32,7 @@ def get_voice_service(
     speech_to_text: SpeechToText | None = state.speech_to_text
     text_to_speech: TextToSpeech | None = state.text_to_speech
     recordings: TwilioRecordings | None = state.twilio_recordings
+    pending: PendingReplies = state.pending_replies
     return VoiceService(
         state.session_factory,
         clock,
@@ -38,6 +40,7 @@ def get_voice_service(
         orchestrator,
         audio,
         VoiceUrls(public_base_url(request, settings)),
+        pending,
         speech_to_text=speech_to_text,
         text_to_speech=text_to_speech,
         recordings=recordings,

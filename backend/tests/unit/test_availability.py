@@ -1,5 +1,6 @@
 """Availability rules (FR-04-02) for all three example domains, without a database."""
 
+from dataclasses import replace
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -167,6 +168,70 @@ def test_checkout_day_can_be_rebooked() -> None:
     hotel = checker(Domain.HOTEL, {"family-suite": stays * 10})
 
     assert hotel.check(BookingRequest("room-stay", 5, TUESDAY, 1)).available
+
+
+def test_a_particular_doctor_can_be_asked_for() -> None:
+    clinic = checker(Domain.CLINIC, {"dr-ayesha": [booked(at(10), 10)]})
+    visit = BookingRequest("follow-up", 1, at(10))
+
+    anyone = clinic.check(visit)
+    ayesha = clinic.check(replace(visit, resource_id="dr-ayesha"))
+    hamza = clinic.check(replace(visit, resource_id="dr-hamza"))
+    wrong = clinic.check(BookingRequest("general-consultation", 1, at(10), None, "dr-hamza"))
+
+    assert anyone.resource_id == "dr-hamza"  # the free one
+    assert ayesha.reason is Unavailable.NO_CAPACITY
+    assert hamza.available and hamza.resource_id == "dr-hamza"
+    assert wrong.reason is Unavailable.UNKNOWN_RESOURCE  # doesn't offer that service
+
+
+def test_alternatives_to_a_busy_doctor() -> None:
+    """The other doctor at the same time first, then the asked-for doctor's next free times."""
+    clinic = checker(Domain.CLINIC, {"dr-ayesha": [booked(at(10), 10)]})
+    options = clinic.alternatives(BookingRequest("follow-up", 1, at(10), None, "dr-ayesha"))
+    first, *others = [(check.resource_id, check.request.start) for check in options]
+    assert first == ("dr-hamza", at(10))
+    assert others and {resource for resource, _ in others} == {"dr-ayesha"}
+
+
+def test_a_moved_booking_stays_with_its_doctor() -> None:
+    clinic = checker(Domain.CLINIC, {"dr-hamza": [booked(at(11), 10)]})
+    kept = clinic.check_keeping(BookingRequest("follow-up", 1, at(10)), "dr-hamza")
+    assert kept.resource_id == "dr-hamza"  # though Dr. Ayesha comes first in the profile
+    busy = clinic.check_keeping(BookingRequest("follow-up", 1, at(11)), "dr-hamza")
+    assert busy.resource_id == "dr-ayesha"
+
+
+def test_a_days_times_show_who_is_free() -> None:
+    clinic = checker(Domain.CLINIC, {"dr-ayesha": [booked(at(9, 30), 30)]})
+    day = clinic.day_options(BookingRequest("follow-up", 1, at(0)), step_minutes=30)
+    times = {option.period.starts_at.strftime("%H:%M"): option for option in day}
+
+    first, *_, last = times
+    assert (first, last) == ("09:00", "20:30")
+    assert "13:00" not in times and "17:00" in times  # closed between the two sessions
+    assert times["09:00"].resource_ids == ["dr-ayesha", "dr-hamza"]
+    assert times["09:30"].resource_ids == ["dr-hamza"]
+
+    only = clinic.day_options(BookingRequest("follow-up", 1, at(0), None, "dr-ayesha"), 30)
+    assert only[1].resource_ids == [] and only[1].reason is Unavailable.NO_CAPACITY
+    sunday = clinic.day_options(BookingRequest("follow-up", 1, datetime(2026, 10, 25)))
+    assert sunday == []
+
+
+def test_past_times_today_are_shown_as_gone() -> None:
+    monday = datetime(2026, 10, 19, 10, 0, tzinfo=KARACHI)
+    clinic = AvailabilityChecker(load_example(Domain.CLINIC), {}, monday)
+    options = clinic.day_options(BookingRequest("follow-up", 1, datetime(2026, 10, 19)), 30)
+    assert options[0].reason is Unavailable.TOO_SOON and options[0].resource_ids == []
+    assert options[-1].resource_ids
+
+
+def test_an_overnight_day_is_one_option() -> None:
+    hotel = load_example(Domain.HOTEL)
+    service = hotel.services[0].id
+    [night] = checker(Domain.HOTEL).day_options(BookingRequest(service, 1, at(0), 2))
+    assert night.resource_ids and night.period.ends_at - night.period.starts_at > timedelta(days=1)
 
 
 def test_alternatives_are_the_nearest_free_slots() -> None:
