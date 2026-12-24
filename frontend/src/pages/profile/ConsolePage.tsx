@@ -116,7 +116,7 @@ export function ConsolePage() {
             <div className="flex items-center gap-3 border-b border-line px-4 py-3">
               <span className="relative grid size-8 place-items-center rounded-full bg-brand-soft text-brand-ink dark:text-brand">
                 <Bot aria-hidden className="size-4" />
-                <span className={cx('absolute right-0 bottom-0 size-2.5 rounded-full ring-2 ring-surface', ended ? 'bg-ink-3' : 'bg-good')} />
+                <span className={cx('absolute inset-e-0 bottom-0 size-2.5 rounded-full ring-2 ring-surface', ended ? 'bg-ink-3' : 'bg-good')} />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[13px] font-semibold text-ink">{profile.name} assistant</p>
@@ -138,7 +138,7 @@ export function ConsolePage() {
               {send.isPending && (
                 <li className="flex items-end gap-2">
                   <Avatar role="assistant" />
-                  <span role="status" className="flex h-9 items-center gap-1 rounded-2xl rounded-bl-md border border-line bg-surface px-3.5">
+                  <span role="status" className="flex h-9 items-center gap-1 rounded-2xl rounded-es-md border border-line bg-surface px-3.5">
                     <span className="sr-only">The assistant is replying…</span>
                     {[0, 150, 300].map((delay) => (
                       <span key={delay} aria-hidden className="size-1.5 animate-bounce rounded-full bg-ink-3" style={{ animationDelay: `${delay}ms` }} />
@@ -229,7 +229,7 @@ function Bubble({ line, openTrace }: { line: Line; openTrace: boolean }) {
         <div
           className={cx(
             'rounded-2xl px-3.5 py-2.5 text-sm leading-6 shadow-card',
-            customer ? 'rounded-br-md bg-brand text-on-brand' : 'rounded-bl-md border border-line bg-surface text-ink',
+            customer ? 'rounded-ee-md bg-brand text-on-brand' : 'rounded-es-md border border-line bg-surface text-ink',
           )}
         >
           <span className="sr-only">{customer ? 'Customer: ' : 'Assistant: '}</span>
@@ -270,7 +270,7 @@ function StartPanel({
           You play the customer. Under each reply you can open its trace: which agents ran, what each did and how long every step took.
         </p>
         <form
-          className="mt-6 flex w-full flex-col items-stretch gap-3 text-left sm:flex-row sm:items-end"
+          className="mt-6 flex w-full flex-col items-stretch gap-3 text-start sm:flex-row sm:items-end"
           onSubmit={(e) => {
             e.preventDefault()
             onStart()
@@ -283,7 +283,7 @@ function StartPanel({
             Start a conversation
           </Button>
         </form>
-        {error != null && <Notice className="mt-2 w-full text-left">{errorText(error)}</Notice>}
+        {error != null && <Notice className="mt-2 w-full text-start">{errorText(error)}</Notice>}
       </div>
     </Card>
   )
@@ -321,7 +321,7 @@ function SessionPanel({ profileId, sessionId, phone, replies }: { profileId: str
               <li key={agent} className="flex items-center gap-2 text-[13px]">
                 <span aria-hidden className="size-2.5 rounded-sm" style={{ background: agentColor(agent) }} />
                 <span className="text-ink-2">{agentName(agent)}</span>
-                <span className="ml-auto font-medium tabular-nums">{count}×</span>
+                <span className="ms-auto font-medium tabular-nums">{count}×</span>
               </li>
             ))}
           </ul>

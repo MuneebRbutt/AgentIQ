@@ -60,8 +60,8 @@ export function ProfilesPage() {
           <WeekSummary profiles={profiles.data} />
           {profiles.data.length > 6 && (
             <div className="relative mb-4 max-w-xs">
-              <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3" />
-              <Input aria-label="Search profiles" placeholder="Search profiles" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
+              <Search aria-hidden className="pointer-events-none absolute top-1/2 inset-s-3 size-4 -translate-y-1/2 text-ink-3" />
+              <Input aria-label="Search profiles" placeholder="Search profiles" value={search} onChange={(e) => setSearch(e.target.value)} className="ps-9" />
             </div>
           )}
           <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -154,7 +154,7 @@ function WeekSummary({ profiles }: { profiles: ProfileSummary[] }) {
       <Figure label="conversations" value={sum((data) => data.conversations.total)} />
       <Figure label="bookings" value={sum((data) => data.bookings.confirmed)} />
       <Figure label="customer messages" value={sum((data) => data.customer_messages)} />
-      <span className="ml-auto">
+      <span className="ms-auto">
         {waiting.length > 0 ? (
           <StatusPill status="handed_off" label={`${formatNumber(sum((data) => data.escalations.open))} waiting for a call-back in ${waiting.length} profile${waiting.length === 1 ? '' : 's'}`} />
         ) : (

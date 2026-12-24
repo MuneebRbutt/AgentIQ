@@ -105,9 +105,9 @@ export function BookingsPage() {
             ]}
             onChange={setStatus}
           />
-          <div className="relative ml-auto w-full sm:w-64">
-            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3" />
-            <Input aria-label="Search bookings" placeholder="Reference, name or phone" value={search} onChange={(e) => setSearch(e.target.value)} className="h-9 pl-9" />
+          <div className="relative ms-auto w-full sm:w-64">
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 inset-s-3 size-4 -translate-y-1/2 text-ink-3" />
+            <Input aria-label="Search bookings" placeholder="Reference, name or phone" value={search} onChange={(e) => setSearch(e.target.value)} className="h-9 ps-9" />
           </div>
         </div>
         {bookings.isPending && <Loading className="p-5" rows={5} />}
@@ -147,7 +147,7 @@ export function BookingsPage() {
                 <td className={TD}>
                   <StatusPill status={booking.status} />
                 </td>
-                <td className={cx(TD, 'text-right')}>
+                <td className={cx(TD, 'text-end')}>
                   {booking.status === 'confirmed' && (
                     <Button size="sm" variant="ghost" icon={<CalendarX2 aria-hidden className="size-3.5" />} onClick={() => setCancelling(booking)} aria-label={`Cancel booking ${booking.reference}`}>
                       Cancel

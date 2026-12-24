@@ -54,7 +54,7 @@ export function TurnTrace({ data, defaultOpen = false }: { data: TurnData; defau
         aria-expanded={open}
         aria-controls={panel}
         onClick={() => setOpen((value) => !value)}
-        className="group flex w-full flex-wrap items-center gap-1.5 rounded-md py-1 text-left text-xs text-ink-3 hover:text-ink"
+        className="group flex w-full flex-wrap items-center gap-1.5 rounded-md py-1 text-start text-xs text-ink-3 hover:text-ink"
       >
         <ChevronDown aria-hidden className={cx('size-3.5 transition-transform', !open && '-rotate-90')} />
         <span className="font-medium">{open ? 'Hide trace' : 'Show trace'}</span>
@@ -66,7 +66,7 @@ export function TurnTrace({ data, defaultOpen = false }: { data: TurnData; defau
           </span>
         ))}
         {trace.total > 0 && (
-          <span className="ml-auto inline-flex items-center gap-1 tabular-nums">
+          <span className="ms-auto inline-flex items-center gap-1 tabular-nums">
             <Timer aria-hidden className="size-3" />
             {formatMs(trace.total)} in total
           </span>
@@ -111,7 +111,7 @@ function TraceHeader({ trace }: { trace: ReturnType<typeof buildTrace> }) {
         </span>
       )}
       {trace.escalation.length > 0 && <Badge tone="bad">Escalated: {trace.escalation.map((reason) => REASONS[reason] ?? humanize(reason)).join(', ')}</Badge>}
-      <span className="ml-auto text-xs text-ink-3">
+      <span className="ms-auto text-xs text-ink-3">
         Total <strong className="font-semibold text-ink tabular-nums">{formatMs(trace.total)}</strong>
       </span>
     </div>
@@ -134,13 +134,13 @@ function Waterfall({ lanes, total }: { lanes: Lane[]; total: number }) {
             </span>
             <span className="relative h-5 rounded bg-surface-2">
               {ticks.slice(1, -1).map((tick) => (
-                <span key={tick} aria-hidden className="absolute inset-y-0 w-px bg-line" style={{ left: `${tick * 100}%` }} />
+                <span key={tick} aria-hidden className="absolute inset-y-0 w-px bg-line" style={{ insetInlineStart: `${tick * 100}%` }} />
               ))}
               {lane.duration > 0 && (
                 <span
-                  className={cx('absolute inset-y-1 origin-left animate-grow-x rounded-[3px]', lane.kind === 'other' && 'bg-[repeating-linear-gradient(135deg,var(--line-strong)_0_3px,transparent_3px_6px)]')}
+                  className={cx('absolute inset-y-1 origin-left animate-grow-x rtl:origin-right rounded-[3px]', lane.kind === 'other' && 'bg-[repeating-linear-gradient(135deg,var(--line-strong)_0_3px,transparent_3px_6px)]')}
                   style={{
-                    left: `${(lane.start / scale) * 100}%`,
+                    insetInlineStart: `${(lane.start / scale) * 100}%`,
                     width: `max(${(lane.duration / scale) * 100}%, 3px)`,
                     background: lane.kind === 'other' ? undefined : laneColor(lane),
                     animationDelay: `${Math.min(index * 70, 600)}ms`,
@@ -149,9 +149,9 @@ function Waterfall({ lanes, total }: { lanes: Lane[]; total: number }) {
                 />
               )}
             </span>
-            <span className="text-right text-xs font-medium text-ink tabular-nums">{lane.duration > 0 ? formatMs(lane.duration) : '—'}</span>
+            <span className="text-end text-xs font-medium text-ink tabular-nums">{lane.duration > 0 ? formatMs(lane.duration) : '—'}</span>
             {lane.kind === 'agent' && (lane.status || lane.message) && (
-              <p className="col-span-3 mb-1.5 ml-6.5 flex flex-wrap items-baseline gap-1.5 text-xs text-ink-2">
+              <p className="col-span-3 mb-1.5 ms-6.5 flex flex-wrap items-baseline gap-1.5 text-xs text-ink-2">
                 {lane.status && <StatusPill status={lane.status} label={labelFor(lane.status)} />}
                 {lane.message && <span>{lane.message}</span>}
               </p>

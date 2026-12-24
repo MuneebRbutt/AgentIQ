@@ -57,6 +57,8 @@ agentiq/
 │   │   ├── escalations/        # FR-06-04 escalation records, notification, operator handling
 │   │   ├── followups/          # FR-07 follow-up queue (follow_up_tasks), operator API service
 │   │   ├── analytics/          # FR-08-03 overview figures (SQL aggregates)
+│   │   ├── search/             # FR-08-03 the dashboard's search box (ADR-0016)
+│   │   ├── demo_requests/      # demo requests from the landing page, read by admins (ADR-0016)
 │   │   ├── evaluation/         # FR-10 harness: scenarios, baselines (single_agent, ivr), scoring, metrics, report
 │   │   ├── providers/          # adapters: llm (M4), sentiment (M7), notifications: Twilio SMS + SMTP (M8), speech: Whisper STT + TTS (M11)
 │   │   ├── workers/            # background jobs: the Follow-Up worker (M8)
@@ -66,7 +68,7 @@ agentiq/
 │       ├── integration/        # real Postgres/Redis/Chroma via docker
 │       └── fixtures/           # profiles, documents, fake LLM transcripts
 ├── frontend/                   # React + Vite + Tailwind (TypeScript; ADR-0008)
-│   └── src/{api,components,lib,pages,test}
+│   └── src/{api,components,i18n,lib,pages,test}
 ├── eval/                       # FR-10 data (code in backend/app/evaluation, ADR-0009)
 │   ├── scenarios/{hotel,restaurant,clinic}.yaml   # scenarios with their ground truth
 │   ├── documents/<domain>/     # uploaded to each run's profile
@@ -131,6 +133,9 @@ Dashboard (React) ⇄ FastAPI REST (JWT) · Eval harness ⇄ same orchestrator e
 - Customers change or cancel with reference + matching phone; the cancellation-notice rule applies to customers, operators may override.
 - Agents take `AgentContext` + a typed subtask and return `AgentResult` (`completed`, `needs_info`, `needs_confirmation`, `unavailable`, `rejected`, and `no_answer` from M4). Nothing is booked without `confirmed=true` (FR-04-03). Trusted facts (tenant, profile, caller phone) come from the context, never from the model.
 
+- A customer is a phone number **and** a name (`name_key`), because families share phones. Never rename a customer; a stored email changes only when `CustomerDetails.phone_verified` (ADR-0016).
+- `resource_id` (a particular doctor, room or table) is optional everywhere a booking is checked, made or changed; a moved booking keeps its resource when it can (`check_keeping`). `GET /profiles/{id}/availability/day` is the calendar.
+
 **Knowledge base (M4, in force; ADR-0004):**
 - Documents live in `knowledge_documents` (Postgres keeps the extracted text); passages live in ChromaDB, **embedded** in the API process (`CHROMA_PATH`, default `backend/data/chroma`), one collection per tenant, every query also filtered by `profile_id`.
 - All Chroma access goes through `ChromaVectorStore`; embeddings through an `Embedder` (`minilm` for real use, `hashing` for tests). Changing the embedder or chunking means running `python -m app.cli reindex-knowledge`.
@@ -142,7 +147,8 @@ Dashboard (React) ⇄ FastAPI REST (JWT) · Eval harness ⇄ same orchestrator e
 **Orchestrator (M5, in force; ADR-0005):**
 - Every channel calls `Orchestrator.handle(NormalizedRequest)`; tenant and profile come from the channel, never the conversation.
 - Conversation state is our own: `interactions.memory` (booking draft, awaiting confirmation, clarification count) and `turns`. No LangGraph checkpointer (it needs async psycopg).
-- Booking confirmation is enforced in `orchestrator/memory.py` + `planning.py`: commit only after a read-back and an unchanged "yes". The model can never set `confirmed`.
+- Booking confirmation is enforced in `orchestrator/memory.py` + `planning.py`: commit only when the read-back was the last thing asked, the customer said yes (`confirmation` or `is_plain_yes`) and nothing changed. Repeating a detail is not a yes. The model can never set `confirmed`.
+- `interactions.customer_name` and `summary` (`conversations/summary.py`) are set after every turn from what the agents did, as facts the dashboard words. No model writes them (ADR-0016).
 - Without a model, messages go to the Knowledge agent and replies come from templates (`phrasing.py`); every failure path still produces a reply.
 - Agents run in parallel, each with its own DB session; `depends_on` tasks run after, and only if their dependencies completed.
 
@@ -154,12 +160,14 @@ Dashboard (React) ⇄ FastAPI REST (JWT) · Eval harness ⇄ same orchestrator e
 **Sentiment & escalation (M7, in force; ADR-0006):**
 - The Sentiment agent (`app/agents/sentiment/agent.py`) runs on every customer message in parallel with understanding; `decide` in the graph applies its verdict first. Escalation rules are code (`assess`); their numbers live in the profile's `escalation` section (threshold, keywords, `negative_turns_in_a_row`).
 - Classifiers sit behind `SentimentClassifier` (`app/providers/sentiment.py`): `model` (DistilBERT three-class via ONNX, downloaded once, falls back to the lexicon) or `lexicon` (tests). Check with `python -m app.cli check-sentiment`.
+- The understand step says whether the customer is `upset` with the business; `false` overrules the classifier (illness is not a complaint, ADR-0016), but never the owner's keywords.
 - Uncertain readings (< `SENTIMENT_MIN_CONFIDENCE`) never escalate on sentiment; they set `interactions.needs_review`.
 - Escalating = conversation `handed_off` + `escalations` row + `Notifier` call after commit (retried once by the Follow-Up worker if it fails) + the profile's hand-off message. Every customer message gets a `sentiment_records` row.
 
 **Follow-ups (M8, in force; ADR-0007):**
 - Event-driven, never inside a turn: the worker (`app/workers/followups.py`) consumes `booking_events` and ended interactions (rows with `followed_up_at` null), asks the pure `FollowUpAgent` what to send, and queues rows in `follow_up_tasks`. Postgres is the queue (`FOR UPDATE SKIP LOCKED`); don't add a Redis job queue.
 - Timing, channel and wording come from the profile's `follow_up` section (templates with a fixed placeholder list, checked on save). No model writes these messages.
+- A booking cancelled by the business sends the customer a `cancellation` message; one the customer cancelled doesn't (`BookingEvent.actor`, ADR-0016).
 - Every send goes through `Notifier` (`create_notifier`: Twilio SMS and/or SMTP email from settings, else `LogNotifier` → status `logged`). A failure is retried once after `FOLLOWUP_RETRY_MINUTES`, then `failed`.
 - The API runs the worker in the background (`FOLLOWUP_WORKER_ENABLED`); `python -m app.cli run-followups [--once]` runs it alone. Conversations quiet for `CONVERSATION_IDLE_MINUTES` are closed. Tests disable the background worker and call `run_once()` with the fake clock.
 
@@ -168,6 +176,8 @@ Dashboard (React) ⇄ FastAPI REST (JWT) · Eval harness ⇄ same orchestrator e
 - The profile editor never copies schema rules: it validates the draft with `POST /profiles/validate` and shows each error under its field (`lib/errors.ts` turns pydantic errors into plain words, NFR02-02). Add a profile setting by adding its field to `components/editor/ProfileEditor.tsx`.
 - Shared look lives in `components/ui/` (design system, ADR-0013) on semantic tokens defined in `src/index.css` (`bg-surface`, `text-ink-2`, `bg-brand`...; never raw palette colours); status colours and labels in `lib/status.ts`. Dark mode is the `dark` class on `<html>` (`lib/theme.ts`). Files that export components export only components (oxlint `only-export-components`); hooks and helpers go in their own modules.
 - Page tests render the whole app with `renderApp` against `fakeApi` (`src/test/`); don't mock modules.
+- Words live in `src/i18n/en.ts` and are read with `t('…')` / `tn('…', n)` (ADR-0017); move a page's own words there when you rebuild it. Use start/end classes (`ms-`, `pe-`, `text-start`, `inset-s-`), never left/right: a test fails otherwise.
+- The new dashboard's data: `GET /profiles/{id}/calls/live`, `/search?q=`, `customer_name` and `summary` on sessions; `/admin/demo-requests` for the public `POST /demo-requests` (ADR-0016).
 - `GET /profiles/{id}/analytics?days=` (`app/analytics/service.py`) computes the overview from existing tables.
 
 **Evaluation (M10, in force; ADR-0009):**
@@ -177,14 +187,16 @@ Dashboard (React) ⇄ FastAPI REST (JWT) · Eval harness ⇄ same orchestrator e
 - The single agent shares AgentIQ's model, retrieval and Booking agent on purpose; keep it that way so the comparison isolates the architecture. Metric definitions and the human-baseline protocol: `eval/README.md`.
 
 **Voice (M11, in force; ADR-0010):**
-- Turn-based Twilio calls: `/api/v1/voice/{incoming,turn,silence,status}` webhooks answer TwiML built in `channels/voice/twiml.py`; `VoiceService` (`channels/voice/service.py`) does the work and hands each utterance to `Orchestrator.handle` with `channel="voice"`. Streaming only if profiling demands it (Q-4).
+- Turn-based Twilio calls: `/api/v1/voice/{incoming,turn,waiting,silence,transferred,status}` webhooks answer TwiML built in `channels/voice/twiml.py`; `VoiceService` (`channels/voice/service.py`) does the work and hands each utterance to `Orchestrator.handle` with `channel="voice"`. Streaming only if profiling demands it (Q-4).
 - A call's tenant and profile come from the dialled number (`phone_numbers`, managed on the dashboard's Calls, SMS & email tab), never from the call's content. Every webhook needs a valid `X-Twilio-Signature` checked against `PUBLIC_BASE_URL`; production refuses to turn that off.
 - Speech is pluggable (`app/providers/speech.py`): Twilio's recogniser and `<Say>` by default, Whisper (`STT_PROVIDER=whisper`) and an OpenAI-compatible voice (`TTS_PROVIDER=openai`, audio served from Redis) when configured. A failing speech service falls back to Twilio's; a failing webhook still answers 200 with a spoken apology.
+- A turn runs in `PendingReplies` (`channels/voice/pending.py`, in memory): a webhook never waits longer than `VOICE_REPLY_WAIT_SECONDS`, because Twilio gives up after 15 s; meanwhile the caller hears "One moment please" (ADR-0016).
+- A hand-off rings `escalation.transfer_phone` when the profile has one. Without it the call ends, so hand-off messages must not promise a transfer.
 - Per-stage timings live on `voice_calls.timings` and the assistant turn (`stt`, `tts`); `python -m app.cli voice-latency` reports them. Replies pass through `speakable()` (no markdown, codes spelled out).
 
 **Text messages and email (M12, in force; ADR-0011):**
 - Both go through `InboundHandler` (`channels/inbound.py`): recorded once per provider id in `inbound_messages` (retries are never answered twice), rate-limited per sender (`INBOUND_MAX_MESSAGES_PER_HOUR`), continued in the sender's open conversation (`customer_phone` for SMS, `customer_email` for email) or a new one, then `Orchestrator.handle` with `channel="sms"|"email"`.
-- SMS: `/api/v1/sms/incoming`, signature-checked like the voice webhooks (`channels/twilio.py`), routed by the same `phone_numbers`, answered with `<Message>` TwiML; carrier keywords (STOP, HELP) get no reply.
+- SMS: `/api/v1/sms/incoming`, signature-checked like the voice webhooks (`channels/twilio.py`), routed by the same `phone_numbers`, answered with `<Message>` TwiML; carrier keywords (STOP, HELP; not "yes", which confirms bookings) get no reply.
 - Email: `EmailPoller` reads one IMAP mailbox in the API process when `IMAP_*` and `SMTP_*` are set; `email_addresses` (often plus addresses) route messages to profiles. Only new text reaches the assistant (quotes and signatures cut); automatic mail and AgentIQ's own addresses are never answered; replies thread and carry `Auto-Submitted: auto-replied`.
 - Operators manage numbers and addresses on the dashboard's **Calls, SMS & email** tab.
 
@@ -192,7 +204,7 @@ Dashboard (React) ⇄ FastAPI REST (JWT) · Eval harness ⇄ same orchestrator e
 - One image, one process: the API serves the dashboard when `FRONTEND_DIST` is set (`core/spa.py`; `/api/...` never falls back to `index.html`). `backend/docker/start.sh` migrates, runs `app.cli prepare`, then uvicorn. Keep a single process while Chroma is embedded and the workers run in it.
 - The Chroma index is disposable: `prepare` rebuilds it from Postgres when missing. Models are baked into the image (`prefetch-models`).
 
-**Core domain entities** (profile and resources settled in ADR-0002, bookings in ADR-0003; the rest as their milestones land): `Operator`, `Tenant`, `BusinessProfile` (versioned), `Resource` (room type / table / practitioner), `Slot`/capacity rules, `Customer`, `Booking` + `BookingEvent`, `Interaction` (session) + `Turn`, `SentimentRecord`, `Escalation`, `KnowledgeDocument` + chunks, `FollowUpTask`, `PhoneNumber` and `EmailAddress`→profile mappings, `InboundMessage`, `EvalRun`/`EvalResult`.
+**Core domain entities** (profile and resources settled in ADR-0002, bookings in ADR-0003; the rest as their milestones land): `Operator`, `Tenant`, `BusinessProfile` (versioned), `Resource` (room type / table / practitioner), `Slot`/capacity rules, `Customer`, `Booking` + `BookingEvent`, `Interaction` (session) + `Turn`, `SentimentRecord`, `Escalation`, `KnowledgeDocument` + chunks, `FollowUpTask`, `PhoneNumber` and `EmailAddress`→profile mappings, `InboundMessage`, `DemoRequest` (platform-level, no tenant), `EvalRun`/`EvalResult`.
 
 ## 4. Coding standards
 

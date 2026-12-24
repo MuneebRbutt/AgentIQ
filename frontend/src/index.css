@@ -142,8 +142,37 @@
 }
 @keyframes slide-in {
   from {
-    transform: translateX(100%);
+    transform: translateX(var(--slide-from, 100%));
   }
+}
+/* Right-to-left languages. Classes use start/end instead of left/right, so the layout
+   mirrors by itself; these are the few things that need saying. */
+[dir='rtl'] {
+  --slide-from: -100%;
+}
+/* Icons that point along the line point the other way. */
+[dir='rtl']
+  :is(
+    .lucide-chevron-left,
+    .lucide-chevron-right,
+    .lucide-arrow-left,
+    .lucide-arrow-right,
+    .lucide-arrow-up-right,
+    .lucide-corner-down-left
+  ) {
+  scale: -1 1;
+}
+/* Diagrams keep their drawn direction, or their labels leave their boxes. */
+[dir='rtl'] svg {
+  direction: ltr;
+}
+/* Addresses, numbers and code read left to right in every language. */
+[dir='rtl'] :is(kbd, code, input[type='email'], input[type='tel'], input[type='url']) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+[dir='rtl'] :is(input[type='email'], input[type='tel'], input[type='url']) {
+  text-align: right;
 }
 @keyframes shimmer {
   0%,
@@ -206,6 +235,8 @@
     radial-gradient(ellipse 68% 55% at 78% 18%, rgb(58 200 178 / 0.16), transparent 62%),
     radial-gradient(ellipse 52% 48% at 14% 72%, rgb(37 125 224 / 0.1), transparent 60%),
     linear-gradient(180deg, #051311 0%, #071b18 56%, #061412 100%);
+  /* .stage-grid replaces the images above; without this the light text loses its dark ground. */
+  background-color: #051311;
   color: #e9f6f3;
 }
 

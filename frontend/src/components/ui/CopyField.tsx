@@ -36,7 +36,7 @@ export function CopyField({ label, value, className }: { label: string; value: s
           onClick={() => void copy()}
           aria-label={`Copy ${label}`}
           className={cx(
-            'flex items-center gap-1.5 border-l border-line px-3 text-xs font-medium transition-colors',
+            'flex items-center gap-1.5 border-s border-line px-3 text-xs font-medium transition-colors',
             copied ? 'bg-good-soft text-good' : 'bg-surface text-ink-2 hover:text-ink',
           )}
         >

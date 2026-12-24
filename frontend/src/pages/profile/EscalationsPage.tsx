@@ -125,13 +125,13 @@ function EscalationItem({ escalation, profileId }: { escalation: Escalation; pro
             <span className="text-xs text-ink-3" title={formatDateTime(escalation.created_at)}>
               {formatRelative(escalation.created_at)}
             </span>
-            <Link to={`/app/profiles/${profileId}/conversations/${escalation.session_id}`} className="ml-auto inline-flex items-center gap-1.5 text-[13px] font-medium text-brand-ink hover:underline dark:text-brand">
+            <Link to={`/app/profiles/${profileId}/conversations/${escalation.session_id}`} className="ms-auto inline-flex items-center gap-1.5 text-[13px] font-medium text-brand-ink hover:underline dark:text-brand">
               <MessagesSquare aria-hidden className="size-3.5" />
               Read the conversation
             </Link>
           </div>
           <p className="mt-3 text-sm font-semibold text-ink">{escalation.reasons.map((reason) => REASONS[reason] ?? humanize(reason)).join('. ')}.</p>
-          <blockquote className="mt-2 border-l-2 border-line-strong pl-3 text-sm text-ink-2 italic">“{escalation.customer_message}”</blockquote>
+          <blockquote className="mt-2 border-s-2 border-line-strong ps-3 text-sm text-ink-2 italic">“{escalation.customer_message}”</blockquote>
           {notification && (
             <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-3">
               {notification.icon}

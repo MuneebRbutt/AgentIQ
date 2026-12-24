@@ -95,7 +95,7 @@ export function Modal({ open, onClose, title, description, footer, children, siz
               </p>
             )}
           </div>
-          <IconButton label="Close" size="sm" onClick={onClose} className="-mr-2 -mt-1">
+          <IconButton label="Close" size="sm" onClick={onClose} className="-me-2 -mt-1">
             <X aria-hidden className="size-4" />
           </IconButton>
         </div>
@@ -151,7 +151,7 @@ export function ConfirmDialog({
   )
 }
 
-/** A panel that slides in from the right, for details beside a list. */
+/** A panel that slides in from the end of the line, for details beside a list. */
 export function Drawer({ open, onClose, title, description, footer, children }: DialogProps) {
   const panel = useDialogFocus(open, onClose)
   const id = useId()
@@ -164,7 +164,7 @@ export function Drawer({ open, onClose, title, description, footer, children }: 
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${id}-title`}
-        className="absolute inset-y-0 right-0 flex w-full max-w-lg animate-slide-in flex-col border-l border-line bg-surface shadow-pop"
+        className="absolute inset-y-0 inset-e-0 flex w-full max-w-lg animate-slide-in flex-col border-s border-line bg-surface shadow-pop"
       >
         <div className="flex items-start justify-between gap-3 border-b border-line px-6 py-4">
           <div>
@@ -173,7 +173,7 @@ export function Drawer({ open, onClose, title, description, footer, children }: 
             </h2>
             {description && <p className="mt-0.5 text-[13px] text-ink-3">{description}</p>}
           </div>
-          <IconButton label="Close" size="sm" onClick={onClose} className="-mr-2">
+          <IconButton label="Close" size="sm" onClick={onClose} className="-me-2">
             <X aria-hidden className="size-4" />
           </IconButton>
         </div>

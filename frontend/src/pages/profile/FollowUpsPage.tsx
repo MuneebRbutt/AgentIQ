@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { TriangleAlert, BellRing, CalendarCheck, Mail, MessageSquareHeart, Search, Send, Siren, Smartphone, CircleX } from 'lucide-react'
+import { TriangleAlert, BellRing, CalendarCheck, CalendarX, Mail, MessageSquareHeart, Search, Send, Siren, Smartphone, CircleX } from 'lucide-react'
 import { useDeferredValue, useState } from 'react'
 import type { ReactNode } from 'react'
 
@@ -11,11 +11,12 @@ import { useProfile } from './useProfile'
 
 type FollowUp = Schemas['FollowUpOut']
 type Status = 'pending' | 'sent' | 'logged' | 'failed' | 'cancelled' | ''
-type Kind = 'confirmation' | 'reminder' | 'feedback' | 'escalation' | ''
+type Kind = FollowUp['kind'] | ''
 const PAGE_SIZE = 25
 
 const KINDS: Record<string, { label: string; icon: ReactNode }> = {
   confirmation: { label: 'Confirmation', icon: <CalendarCheck aria-hidden className="size-3.5" /> },
+  cancellation: { label: 'Cancellation', icon: <CalendarX aria-hidden className="size-3.5" /> },
   reminder: { label: 'Reminder', icon: <BellRing aria-hidden className="size-3.5" /> },
   feedback: { label: 'Feedback request', icon: <MessageSquareHeart aria-hidden className="size-3.5" /> },
   escalation: { label: 'Team alert', icon: <Siren aria-hidden className="size-3.5" /> },
@@ -107,9 +108,9 @@ export function FollowUpsPage() {
               </option>
             ))}
           </Select>
-          <div className="relative ml-auto w-full sm:w-60">
-            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3" />
-            <Input aria-label="Search follow-ups" placeholder="Recipient or text" value={search} onChange={(e) => setSearch(e.target.value)} className="h-9 pl-9" />
+          <div className="relative ms-auto w-full sm:w-60">
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 inset-s-3 size-4 -translate-y-1/2 text-ink-3" />
+            <Input aria-label="Search follow-ups" placeholder="Recipient or text" value={search} onChange={(e) => setSearch(e.target.value)} className="h-9 ps-9" />
           </div>
         </div>
         {followUps.isPending && <Loading className="p-5" rows={5} />}
@@ -152,7 +153,7 @@ export function FollowUpsPage() {
                   <td className={TD}>
                     <StatusPill status={item.status} />
                   </td>
-                  <td className={cx(TD, 'text-right')}>
+                  <td className={cx(TD, 'text-end')}>
                     {item.status === 'pending' && (
                       <Button size="sm" variant="ghost" icon={<CircleX aria-hidden className="size-3.5" />} onClick={() => setCancelling(item)} aria-label={`Cancel ${KINDS[item.kind]?.label ?? item.kind} to ${item.recipient}`}>
                         Cancel

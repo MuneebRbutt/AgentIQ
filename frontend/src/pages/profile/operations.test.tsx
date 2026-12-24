@@ -119,7 +119,8 @@ describe('the dashboard shell', () => {
 
     const name = await screen.findByLabelText('Business name')
     await user.clear(name)
-    await user.type(name, 'Spice Garden Gulberg')
+    // Pasted, not typed: every key redraws this very large form.
+    await user.paste('Spice Garden Gulberg')
     await user.click(screen.getByRole('link', { name: 'Conversations' }))
 
     const dialog = screen.getByRole('dialog', { name: 'Leave without saving?' })

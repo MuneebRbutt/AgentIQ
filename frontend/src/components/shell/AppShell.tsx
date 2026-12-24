@@ -4,6 +4,8 @@ import { Link, Navigate, Outlet, useLocation, useMatch } from 'react-router'
 
 import { useAuth } from '../../api/auth-context'
 import { useProfileQuery } from '../../api/profiles'
+import { t } from '../../i18n'
+import { PROFILE_PAGES } from '../../lib/profilePages'
 import { useShortcuts } from '../../lib/useShortcuts'
 import { IconButton, Loading, cx } from '../ui'
 import { CommandPalette } from './CommandPalette'
@@ -15,17 +17,6 @@ import { Sidebar } from './Sidebar'
 import { ThemeToggle } from './ThemeToggle'
 
 const noop = () => {}
-
-const SECTIONS: Record<string, string> = {
-  settings: 'Settings',
-  knowledge: 'Knowledge',
-  channels: 'Calls, SMS & email',
-  console: 'Test console',
-  conversations: 'Conversations',
-  escalations: 'Escalations',
-  bookings: 'Bookings',
-  'follow-ups': 'Follow-ups',
-}
 
 /** Every page after login: the sidebar, the top bar, then the page. */
 export function AppShell() {
@@ -56,7 +47,7 @@ export function AppShell() {
       <div role="status" className="grid min-h-screen place-items-center">
         <span className="flex items-center gap-3 text-sm text-ink-3">
           <LogoMark className="animate-shimmer" />
-          Checking your login…
+          {t('account.checking')}
         </span>
       </div>
     )
@@ -69,35 +60,35 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[17rem_1fr]">
-      <a href="#main" className="sr-only z-[70] rounded-md bg-surface px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
-        Skip to content
+      <a href="#main" className="sr-only z-[70] rounded-md bg-surface px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:inset-s-2">
+        {t('nav.skip')}
       </a>
       {menuOpen && <div aria-hidden className="fixed inset-0 z-30 animate-fade-in bg-[#0b0e13]/40 lg:hidden" onClick={() => setMenuOpen(false)} />}
       <aside
         id="sidebar"
         className={cx(
-          'fixed inset-y-0 left-0 z-40 w-[17rem] border-r border-line bg-surface-2 transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0',
-          menuOpen ? 'visible translate-x-0 shadow-pop' : 'invisible -translate-x-full lg:visible',
+          'fixed inset-y-0 inset-s-0 z-40 w-[17rem] border-e border-line bg-surface-2 transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0',
+          menuOpen ? 'visible translate-x-0 shadow-pop' : 'invisible -translate-x-full max-lg:rtl:translate-x-full lg:visible',
         )}
       >
         <Sidebar profileId={profileId} onNavigate={() => setMenuOpen(false)} />
       </aside>
       <div className="min-w-0">
         <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-line bg-canvas/85 px-4 backdrop-blur-md sm:px-6">
-          <IconButton label="Open menu" className="lg:hidden" aria-controls="sidebar" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
+          <IconButton label={t('nav.openMenu')} className="lg:hidden" aria-controls="sidebar" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
             <Menu aria-hidden className="size-5" />
           </IconButton>
           <Breadcrumbs profileId={profileId} section={match?.params['*']?.split('/')[0] ?? ''} />
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ms-auto flex items-center gap-1">
             <button
               type="button"
               onClick={openPalette}
-              aria-label="Search and jump (Ctrl+K)"
-              className="mr-1 flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-[13px] text-ink-3 shadow-card transition-colors hover:border-line-strong hover:text-ink-2 md:w-56"
+              aria-label={t('palette.button')}
+              className="me-1 flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-[13px] text-ink-3 shadow-card transition-colors hover:border-line-strong hover:text-ink-2 md:w-56"
             >
               <Search aria-hidden className="size-4" />
-              <span className="hidden md:inline">Jump to…</span>
-              <kbd className="ml-auto hidden rounded border border-line bg-surface-2 px-1.5 font-mono text-[10px] md:inline">Ctrl K</kbd>
+              <span className="hidden md:inline">{t('palette.jumpTo')}</span>
+              <kbd className="ms-auto hidden rounded border border-line bg-surface-2 px-1.5 font-mono text-[10px] md:inline">Ctrl K</kbd>
             </button>
             <HealthIndicator />
             <ThemeToggle />
@@ -106,7 +97,7 @@ export function AppShell() {
           </div>
         </header>
         <main id="main" className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <Suspense fallback={<Loading label="Loading the page…" />}>
+          <Suspense fallback={<Loading label={t('common.loadingPage')} />}>
             <div key={location.pathname} className="animate-page-in">
               <Outlet />
             </div>
@@ -122,15 +113,15 @@ export function AppShell() {
 function Breadcrumbs({ profileId, section }: { profileId: string | null; section: string }) {
   const profile = useProfileQuery(profileId)
   const location = useLocation()
-  const crumbs: { to?: string; label: string }[] = [{ to: '/app', label: 'Profiles' }]
-  if (location.pathname === '/app/profiles/new') crumbs.push({ label: 'New profile' })
+  const crumbs: { to?: string; label: string }[] = [{ to: '/app', label: t('profiles.title') }]
+  if (location.pathname === '/app/profiles/new') crumbs.push({ label: t('profiles.new') })
   if (profileId) {
     crumbs.push({ to: section ? `/app/profiles/${profileId}` : undefined, label: profile.data?.name ?? '…' })
-    if (section) crumbs.push({ label: SECTIONS[section] ?? section })
+    if (section) crumbs.push({ label: PROFILE_PAGES.find((page) => page.segment === section)?.label ?? section })
   }
-  if (crumbs.length === 1) crumbs[0] = { label: 'Profiles' }
+  if (crumbs.length === 1) crumbs[0] = { label: t('profiles.title') }
   return (
-    <nav aria-label="Breadcrumb" className="hidden min-w-0 sm:block">
+    <nav aria-label={t('nav.breadcrumb')} className="hidden min-w-0 sm:block">
       <ol className="flex items-center gap-1 text-[13px]">
         {crumbs.map((crumb, index) => (
           <li key={index} className="flex min-w-0 items-center gap-1">

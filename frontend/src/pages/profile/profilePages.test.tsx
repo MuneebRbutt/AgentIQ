@@ -20,6 +20,9 @@ const SESSION = {
   profile_id: 'p1',
   channel: 'text',
   customer_phone: '+92 300 1234567',
+  customer_email: null,
+  customer_name: 'Ali Raza',
+  summary: { kind: 'booked', service_id: 'dine-in', starts_at: '2026-10-21T14:00:00Z', booking_id: 'b1', question: null },
   status: 'closed',
   turn_count: 2,
   needs_review: false,
@@ -57,7 +60,9 @@ describe('conversation logs (TC-08 step 3)', () => {
     const { user } = renderApp('/app/profiles/p1/conversations')
 
     const table = await screen.findByRole('table')
-    expect(within(table).getByText('+92 300 1234567')).toBeInTheDocument()
+    expect(within(table).getByText('Ali Raza')).toBeInTheDocument()
+    // What it was about, on the business's clock (Lahore, UTC+5).
+    expect(within(table).getByText(/^Booked .*7:00/)).toBeInTheDocument()
     await user.click(within(table).getAllByRole('link')[0])
 
     expect(await screen.findByText('Table for 4 on Wednesday at 7pm')).toBeInTheDocument()

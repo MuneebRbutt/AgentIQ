@@ -1,13 +1,14 @@
 import { Check, Monitor, Moon, Sun } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { t } from '../../i18n'
 import { useTheme, type ThemeChoice } from '../../lib/theme'
 import { Popover, cx } from '../ui'
 
 const OPTIONS: { value: ThemeChoice; label: string; icon: ReactNode }[] = [
-  { value: 'light', label: 'Light', icon: <Sun aria-hidden className="size-4" /> },
-  { value: 'dark', label: 'Dark', icon: <Moon aria-hidden className="size-4" /> },
-  { value: 'system', label: 'Match system', icon: <Monitor aria-hidden className="size-4" /> },
+  { value: 'light', label: t('theme.light'), icon: <Sun aria-hidden className="size-4" /> },
+  { value: 'dark', label: t('theme.dark'), icon: <Moon aria-hidden className="size-4" /> },
+  { value: 'system', label: t('theme.system'), icon: <Monitor aria-hidden className="size-4" /> },
 ]
 
 export function ThemeToggle() {
@@ -15,13 +16,13 @@ export function ThemeToggle() {
   const current = OPTIONS.find((option) => option.value === choice) ?? OPTIONS[2]
   return (
     <Popover
-      label={`Theme: ${current.label}`}
+      label={t('theme.current', { choice: current.label })}
       triggerClassName="grid size-9 place-items-center rounded-lg text-ink-2 hover:bg-surface-2 hover:text-ink"
       className="w-48"
       trigger={current.icon}
     >
       {(close) => (
-        <div role="menu" aria-label="Theme">
+        <div role="menu" aria-label={t('theme.title')}>
           {OPTIONS.map((option) => (
             <button
               key={option.value}
@@ -36,7 +37,7 @@ export function ThemeToggle() {
             >
               {option.icon}
               {option.label}
-              {option.value === choice && <Check aria-hidden className="ml-auto size-4 text-brand" />}
+              {option.value === choice && <Check aria-hidden className="ms-auto size-4 text-brand" />}
             </button>
           ))}
         </div>

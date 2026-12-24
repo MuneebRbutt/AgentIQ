@@ -8,6 +8,7 @@ import { ChannelIcon } from '../../components/ChannelIcon'
 import { TurnTrace } from '../../components/trace/TurnTrace'
 import { Card, Detail, EmptyState, ErrorState, Loading, Notice, StatusPill, cx } from '../../components/ui'
 import { channelLabel } from '../../lib/channels'
+import { customerLabel } from '../../lib/conversations'
 import { formatDateTime, formatTime, humanize } from '../../lib/format'
 import { buildTrace } from '../../lib/trace'
 import { useProfile } from './useProfile'
@@ -43,7 +44,7 @@ export function ConversationDetailPage() {
   if (detail.isError) return <>{back}<ErrorState error={detail.error} onRetry={() => void detail.refetch()} /></>
   const session = detail.data
   const sentimentBySeq = new Map(session.sentiment.map((item) => [item.turn_seq, item]))
-  const customer = session.customer_phone ?? session.customer_email ?? 'Unknown customer'
+  const customer = customerLabel(session)
 
   return (
     <>
@@ -197,7 +198,7 @@ function Timeline({ session }: { session: Session }) {
   events.sort((a, b) => a.at.localeCompare(b.at))
 
   return (
-    <ol className="relative space-y-4 before:absolute before:top-2 before:bottom-2 before:left-[9px] before:w-px before:bg-line">
+    <ol className="relative space-y-4 before:absolute before:top-2 before:bottom-2 before:inset-s-[9px] before:w-px before:bg-line">
       {events.map((event, index) => (
         <li key={index} className="relative flex gap-3">
           <span

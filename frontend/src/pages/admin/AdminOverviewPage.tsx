@@ -16,6 +16,7 @@ const COUNTS: { key: CountKey; label: string }[] = [
   { key: 'conversations_last_7_days', label: 'Conversations, last 7 days' },
   { key: 'open_escalations', label: 'Open escalations' },
   { key: 'failed_follow_ups', label: 'Failed follow-ups' },
+  { key: 'new_demo_requests', label: 'New demo requests' },
 ]
 type CountKey =
   | 'businesses'
@@ -26,6 +27,7 @@ type CountKey =
   | 'conversations_last_7_days'
   | 'open_escalations'
   | 'failed_follow_ups'
+  | 'new_demo_requests'
 
 /** Platform health at a glance: usage counts and which shared services are set up. */
 export function AdminOverviewPage() {

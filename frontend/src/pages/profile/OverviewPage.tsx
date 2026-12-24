@@ -142,7 +142,7 @@ function Figures({ data, profileId }: { data: Analytics; profileId: string }) {
                   <li key={`${row.agent}-${row.status}`} className="flex items-center gap-2">
                     <span className="text-ink-2">{agentName(row.agent)}</span>
                     <StatusPill status={row.status} />
-                    <span className="ml-auto font-medium tabular-nums">{row.count}</span>
+                    <span className="ms-auto font-medium tabular-nums">{row.count}</span>
                   </li>
                 ))}
               </ul>
@@ -191,7 +191,7 @@ function Kpi({
       <div className="flex items-center gap-2 text-[13px] text-ink-2">
         <span className="grid size-7 place-items-center rounded-lg bg-surface-2 text-ink-3 transition-colors group-hover:bg-brand-soft group-hover:text-brand [&>svg]:size-4">{icon}</span>
         {label}
-        <ArrowUpRight aria-hidden className="ml-auto size-4 text-ink-3 opacity-0 transition-opacity group-hover:opacity-100" />
+        <ArrowUpRight aria-hidden className="ms-auto size-4 text-ink-3 opacity-0 transition-opacity group-hover:opacity-100" />
       </div>
       <p className="mt-3 text-[28px] leading-none font-semibold tracking-[-0.02em] text-ink tabular-nums">
         {value === null ? format(null) : format(Math.round(shown))}

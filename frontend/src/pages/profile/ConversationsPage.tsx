@@ -7,6 +7,7 @@ import { api, unwrap, type Schemas } from '../../api/client'
 import { ChannelIcon } from '../../components/ChannelIcon'
 import { Badge, ButtonLink, Card, EmptyState, ErrorState, Input, Loading, PageHeader, Pagination, Segmented, StatusPill, TD, Table, cx } from '../../components/ui'
 import { channelLabel } from '../../lib/channels'
+import { customerLabel, summaryLine } from '../../lib/conversations'
 import { formatDateTime, formatRelative } from '../../lib/format'
 import { useProfile } from './useProfile'
 
@@ -41,8 +42,9 @@ export function ConversationsPage() {
     placeholderData: keepPreviousData,
   })
 
+  const timeZone = profile.config.timezone
   const rows = (sessions.data ?? []).slice(0, PAGE_SIZE)
-  const shown = query ? rows.filter((session) => `${session.customer_phone ?? ''} ${session.customer_email ?? ''}`.toLowerCase().includes(query)) : rows
+  const shown = query ? rows.filter((session) => `${session.customer_name ?? ''} ${session.customer_phone ?? ''} ${session.customer_email ?? ''}`.toLowerCase().includes(query)) : rows
 
   return (
     <>
@@ -58,9 +60,9 @@ export function ConversationsPage() {
               setPage(0)
             }}
           />
-          <div className="relative ml-auto w-full sm:w-64">
-            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3" />
-            <Input aria-label="Search this page by phone or email" placeholder="Search by phone or email" value={search} onChange={(e) => setSearch(e.target.value)} className="h-9 pl-9" />
+          <div className="relative ms-auto w-full sm:w-64">
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 inset-s-3 size-4 -translate-y-1/2 text-ink-3" />
+            <Input aria-label="Search this page by name, phone or email" placeholder="Name, phone or email" value={search} onChange={(e) => setSearch(e.target.value)} className="h-9 ps-9" />
           </div>
         </div>
         {sessions.isPending && <Loading className="p-5" rows={5} />}
@@ -94,13 +96,14 @@ export function ConversationsPage() {
                 >
                   <td className={TD}>
                     <Link to={session.id} className="font-medium text-ink hover:text-brand-ink dark:hover:text-brand">
-                      {session.customer_phone ?? session.customer_email ?? 'Unknown customer'}
+                      {customerLabel(session)}
                     </Link>
                     {session.needs_review && (
-                      <Badge tone="warn" className="ml-2" icon={<CircleAlert aria-hidden className="size-3" />}>
+                      <Badge tone="warn" className="ms-2" icon={<CircleAlert aria-hidden className="size-3" />}>
                         Needs review
                       </Badge>
                     )}
+                    <span className="block max-w-sm truncate text-xs text-ink-3">{summaryLine(session, timeZone)}</span>
                   </td>
                   <td className={cx(TD, 'text-ink-2')}>
                     <span className="inline-flex items-center gap-1.5">

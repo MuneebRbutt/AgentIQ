@@ -1,6 +1,7 @@
 import { TriangleAlert, CircleCheck, Info, RotateCw } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { t } from '../../i18n'
 import { errorText } from '../../lib/status'
 import { Button } from './Button'
 import { cx } from './styles'
@@ -46,11 +47,11 @@ export function ErrorState({ error, onRetry, className }: { error: unknown; onRe
   return (
     <Notice
       className={className}
-      title="This couldn't be loaded"
+      title={t('common.loadFailed')}
       action={
         onRetry && (
           <Button size="sm" variant="secondary" icon={<RotateCw aria-hidden className="size-3.5" />} onClick={onRetry}>
-            Try again
+            {t('common.tryAgain')}
           </Button>
         )
       }
@@ -93,7 +94,7 @@ export function Skeleton({ className }: { className?: string }) {
 }
 
 /** Placeholder rows while a list or table loads. */
-export function Loading({ label = 'Loading…', rows = 3, className }: { label?: string; rows?: number; className?: string }) {
+export function Loading({ label = t('common.loading'), rows = 3, className }: { label?: string; rows?: number; className?: string }) {
   return (
     <div role="status" aria-live="polite" className={cx('space-y-3 py-2', className)}>
       <span className="sr-only">{label}</span>

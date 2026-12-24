@@ -23,11 +23,11 @@ export function BarList({ data, unit, empty = 'Nothing yet.' }: { data: Datum[];
           <span className="truncate text-[13px] text-ink-2">{item.label}</span>
           <span className="relative h-2 overflow-hidden rounded-full bg-surface-2">
             <span
-              className="absolute inset-y-0 left-0 origin-left animate-grow-x rounded-full transition-[filter] group-hover:brightness-110"
+              className="absolute inset-y-0 inset-s-0 origin-left animate-grow-x rounded-full transition-[filter] rtl:origin-right group-hover:brightness-110"
               style={{ width: `${Math.max(percent(item.value, max), 2)}%`, background: item.color ?? 'var(--brand)' }}
             />
           </span>
-          <span className="min-w-8 text-right text-[13px] font-medium text-ink tabular-nums">{formatNumber(item.value)}</span>
+          <span className="min-w-8 text-end text-[13px] font-medium text-ink tabular-nums">{formatNumber(item.value)}</span>
         </li>
       ))}
     </ul>
@@ -49,7 +49,7 @@ export function StackedBar({ data, label, empty = 'Nothing yet.' }: { data: Datu
             onPointerEnter={() => setActive(item.key)}
             onPointerLeave={() => setActive(null)}
             title={`${item.label}: ${item.value}`}
-            className={cx('h-full origin-left animate-grow-x transition-opacity first:rounded-l-full last:rounded-r-full', active && active !== item.key && 'opacity-35')}
+            className={cx('h-full origin-left animate-grow-x rtl:origin-right transition-opacity first:rounded-s-full last:rounded-e-full', active && active !== item.key && 'opacity-35')}
             style={{ width: `${percent(item.value, sum)}%`, background: item.color }}
           />
         ))}
@@ -64,7 +64,7 @@ export function StackedBar({ data, label, empty = 'Nothing yet.' }: { data: Datu
           >
             <span aria-hidden className="size-2.5 shrink-0 rounded-sm" style={{ background: item.color }} />
             <span className="truncate text-ink-2">{item.label}</span>
-            <span className="ml-auto font-medium text-ink tabular-nums">{formatNumber(item.value)}</span>
+            <span className="ms-auto font-medium text-ink tabular-nums">{formatNumber(item.value)}</span>
           </li>
         ))}
       </ul>
@@ -134,8 +134,8 @@ export function Donut({ data, label, centerLabel, empty = 'Nothing yet.' }: { da
           >
             <span aria-hidden className="size-2.5 rounded-sm" style={{ background: item.color }} />
             <span className="text-ink-2">{item.label}</span>
-            <span className="ml-auto font-medium text-ink tabular-nums">{formatNumber(item.value)}</span>
-            <span className="w-10 text-right text-xs text-ink-3 tabular-nums">{Math.round(percent(item.value, sum))}%</span>
+            <span className="ms-auto font-medium text-ink tabular-nums">{formatNumber(item.value)}</span>
+            <span className="w-10 text-end text-xs text-ink-3 tabular-nums">{Math.round(percent(item.value, sum))}%</span>
           </li>
         ))}
       </ul>
@@ -158,11 +158,11 @@ export function LatencyRuler({ average, median, p95 }: { average: number | null;
     <div>
       <div className="relative mt-8 mb-2 h-2 rounded-full bg-surface-2">
         {median !== null && (
-          <span className="absolute inset-y-0 left-0 origin-left animate-grow-x rounded-full bg-brand/25" style={{ width: `${(median / max) * 100}%` }} />
+          <span className="absolute inset-y-0 inset-s-0 origin-left animate-grow-x rounded-full bg-brand/25 rtl:origin-right" style={{ width: `${(median / max) * 100}%` }} />
         )}
         {marks.map((mark) =>
           mark.value === null ? null : (
-            <span key={mark.key} className="absolute -top-7 flex -translate-x-1/2 flex-col items-center" style={{ left: `${(mark.value / max) * 100}%` }}>
+            <span key={mark.key} className="absolute -top-7 flex -translate-x-1/2 flex-col items-center rtl:translate-x-1/2" style={{ insetInlineStart: `${(mark.value / max) * 100}%` }}>
               <span className="rounded bg-surface px-1 text-2xs font-semibold whitespace-nowrap text-ink tabular-nums">{formatMs(mark.value)}</span>
               <span className="mt-0.5 h-5 w-0.5 rounded-full" style={{ background: mark.tone }} />
             </span>

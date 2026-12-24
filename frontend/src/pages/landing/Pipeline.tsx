@@ -79,7 +79,7 @@ export function Pipeline() {
       onClick={() => setSelected(id)}
       onPointerEnter={() => setSelected(id)}
       className={cx(
-        'group relative w-full rounded-xl border bg-surface px-3.5 py-3 text-left transition-[border-color,box-shadow,background-color] duration-200',
+        'group relative w-full rounded-xl border bg-surface px-3.5 py-3 text-start transition-[border-color,box-shadow,background-color] duration-200',
         selected === id ? 'border-brand shadow-pop' : 'border-line shadow-card hover:border-line-strong',
       )}
     >
@@ -167,7 +167,7 @@ export function Pipeline() {
             <h3 className="text-lg font-semibold tracking-[-0.01em] text-ink">{detail.title}</h3>
             <p className="mt-2 max-w-[62ch] text-[15px] leading-6 text-ink-2">{detail.body}</p>
           </div>
-          <dl className="space-y-3 border-line text-[13px] md:border-l md:pl-5">
+          <dl className="space-y-3 border-line text-[13px] md:border-s md:ps-5">
             <div>
               <dt className="text-xs text-ink-3">Built with</dt>
               <dd className="mt-0.5 text-ink-2">{detail.tech}</dd>

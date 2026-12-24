@@ -107,6 +107,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/demo-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Demo Requests */
+        get: operations["list_demo_requests_api_v1_admin_demo_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/demo-requests/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Demo Request */
+        patch: operations["update_demo_request_api_v1_admin_demo_requests__request_id__patch"];
+        trace?: never;
+    };
     "/api/v1/admin/operators/{operator_id}": {
         parameters: {
             query?: never;
@@ -256,6 +290,23 @@ export interface paths {
         get: operations["me_api_v1_auth_me_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/demo-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request Demo */
+        post: operations["request_demo_api_v1_demo_requests_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -462,6 +513,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profiles/{profile_id}/availability/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Day Availability
+         * @description Every start time of a day, free or taken, for the booking calendar. Give `booking_id`
+         *     when moving a booking, so that its own time counts as free.
+         */
+        get: operations["day_availability_api_v1_profiles__profile_id__availability_day_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profiles/{profile_id}/bookings": {
         parameters: {
             query?: never;
@@ -524,6 +596,23 @@ export interface paths {
         };
         /** Booking History */
         get: operations["booking_history_api_v1_profiles__profile_id__bookings__booking_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/calls/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Live Calls */
+        get: operations["live_calls_api_v1_profiles__profile_id__calls_live_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -688,6 +777,26 @@ export interface paths {
         put?: never;
         /** Ask */
         post: operations["ask_api_v1_profiles__profile_id__knowledge_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search
+         * @description Bookings (reference, name, phone), customers, conversations and document names.
+         */
+        get: operations["search_api_v1_profiles__profile_id__search_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -954,6 +1063,8 @@ export interface components {
             notes?: string | null;
             /** Party Size */
             party_size: number;
+            /** Resource Id */
+            resource_id?: string | null;
             /** Service Id */
             service_id: string;
             /**
@@ -1036,6 +1147,8 @@ export interface components {
             notes?: string | null;
             /** Party Size */
             party_size?: number | null;
+            /** Resource Id */
+            resource_id?: string | null;
             /** Service Id */
             service_id?: string | null;
             /** Start */
@@ -1217,6 +1330,22 @@ export interface components {
             /** Website */
             website?: string | null;
         };
+        /** ConversationSummary */
+        ConversationSummary: {
+            /** Booking Id */
+            booking_id?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "booked" | "changed" | "cancelled" | "asked_booking" | "asked" | "message";
+            /** Question */
+            question?: string | null;
+            /** Service Id */
+            service_id?: string | null;
+            /** Starts At */
+            starts_at?: string | null;
+        };
         /**
          * CustomField
          * @description Extra detail to collect with a booking, e.g. a clinic's "reason for visit".
@@ -1254,6 +1383,97 @@ export interface components {
             name: string;
             /** Phone */
             phone: string;
+        };
+        /**
+         * DayOptionOut
+         * @description One start time of a day in the booking calendar.
+         */
+        DayOptionOut: {
+            /** Available */
+            available: boolean;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Reason */
+            reason: string | null;
+            /** Resource Ids */
+            resource_ids: string[];
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+        };
+        /** DemoRequestIn */
+        DemoRequestIn: {
+            /** Business Name */
+            business_name: string;
+            /**
+             * Business Type
+             * @enum {string}
+             */
+            business_type: "clinic" | "hotel" | "restaurant" | "other";
+            /** Contact */
+            contact: string;
+            /** Message */
+            message?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Website
+             * @default
+             */
+            website: string;
+        };
+        /** DemoRequestOut */
+        DemoRequestOut: {
+            /** Business Name */
+            business_name: string;
+            /** Business Type */
+            business_type: string;
+            /** Contact */
+            contact: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Handled At */
+            handled_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Message */
+            message: string | null;
+            /** Name */
+            name: string;
+            /** Note */
+            note: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "handled";
+        };
+        /** DemoRequestReceived */
+        DemoRequestReceived: {
+            /**
+             * Received
+             * @default true
+             * @constant
+             */
+            received: true;
+        };
+        /** DemoRequestUpdate */
+        DemoRequestUpdate: {
+            /** Note */
+            note?: string | null;
+            /** Status */
+            status?: ("new" | "handled") | null;
         };
         /** DocumentOut */
         DocumentOut: {
@@ -1444,6 +1664,8 @@ export interface components {
             notify_email?: string | null;
             /** Notify Phone */
             notify_phone?: string | null;
+            /** Transfer Phone */
+            transfer_phone?: string | null;
         };
         /** EscalationUpdate */
         EscalationUpdate: {
@@ -1502,7 +1724,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "confirmation" | "reminder" | "feedback" | "escalation";
+            kind: "confirmation" | "reminder" | "feedback" | "escalation" | "cancellation";
             /** Last Error */
             last_error: string | null;
             /**
@@ -1535,6 +1757,16 @@ export interface components {
          *     (FR-07, UC-07; ADR-0007). Every message has a default, so a profile can leave this out.
          */
         FollowUpRules: {
+            /**
+             * Cancellation
+             * @default true
+             */
+            cancellation: boolean;
+            /**
+             * Cancellation Message
+             * @default {business}: we're sorry, your booking {reference} for {service}, {when}, has been cancelled. Call {business_phone} to book another time.
+             */
+            cancellation_message: string;
             /**
              * Channel
              * @default sms
@@ -1612,6 +1844,34 @@ export interface components {
             p95_ms: number | null;
             /** Replies */
             replies: number;
+        };
+        /** LiveCallOut */
+        LiveCallOut: {
+            /**
+             * Activity
+             * @enum {string}
+             */
+            activity: "listening" | "thinking" | "transferring";
+            /** Customer Name */
+            customer_name: string | null;
+            /** Customer Phone */
+            customer_phone: string | null;
+            /** Latest Role */
+            latest_role: ("customer" | "assistant") | null;
+            /** Latest Text */
+            latest_text: string | null;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Turn Count */
+            turn_count: number;
         };
         /** LiveResponse */
         LiveResponse: {
@@ -1774,6 +2034,8 @@ export interface components {
             email_addresses: number;
             /** Failed Follow Ups */
             failed_follow_ups: number;
+            /** New Demo Requests */
+            new_demo_requests: number;
             /** Open Escalations */
             open_escalations: number;
             /** Operators */
@@ -1905,6 +2167,17 @@ export interface components {
             /** Service Ids */
             service_ids?: string[];
         };
+        /** SearchOut */
+        SearchOut: {
+            /** Bookings */
+            bookings: components["schemas"]["BookingOut"][];
+            /** Conversations */
+            conversations: components["schemas"]["SessionOut"][];
+            /** Customers */
+            customers: components["schemas"]["CustomerOut"][];
+            /** Documents */
+            documents: components["schemas"]["DocumentOut"][];
+        };
         /**
          * SentimentOut
          * @description How one customer message sounded (FR-06-03/05).
@@ -1988,6 +2261,8 @@ export interface components {
             created_at: string;
             /** Customer Email */
             customer_email: string | null;
+            /** Customer Name */
+            customer_name: string | null;
             /** Customer Phone */
             customer_phone: string | null;
             /** Escalations */
@@ -2011,6 +2286,7 @@ export interface components {
              * @enum {string}
              */
             status: "open" | "handed_off" | "closed";
+            summary: components["schemas"]["ConversationSummary"] | null;
             /** Turn Count */
             turn_count: number;
             /** Turns */
@@ -2032,6 +2308,8 @@ export interface components {
             created_at: string;
             /** Customer Email */
             customer_email: string | null;
+            /** Customer Name */
+            customer_name: string | null;
             /** Customer Phone */
             customer_phone: string | null;
             /**
@@ -2051,6 +2329,7 @@ export interface components {
              * @enum {string}
              */
             status: "open" | "handed_off" | "closed";
+            summary: components["schemas"]["ConversationSummary"] | null;
             /** Turn Count */
             turn_count: number;
             /**
@@ -2085,6 +2364,8 @@ export interface components {
             created_at: string;
             /** Customer Email */
             customer_email: string | null;
+            /** Customer Name */
+            customer_name: string | null;
             /** Customer Phone */
             customer_phone: string | null;
             /** Greeting */
@@ -2106,6 +2387,7 @@ export interface components {
              * @enum {string}
              */
             status: "open" | "handed_off" | "closed";
+            summary: components["schemas"]["ConversationSummary"] | null;
             /** Turn Count */
             turn_count: number;
             /**
@@ -2475,6 +2757,80 @@ export interface operations {
             };
             /** @description The email has an account already */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_demo_requests_api_v1_admin_demo_requests_get: {
+        parameters: {
+            query?: {
+                status?: ("new" | "handled") | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoRequestOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_demo_request_api_v1_admin_demo_requests__request_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoRequestUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoRequestOut"];
+                };
+            };
+            /** @description No such demo request */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2907,6 +3263,46 @@ export interface operations {
             };
         };
     };
+    request_demo_api_v1_demo_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoRequestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoRequestReceived"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     health_api_v1_health_get: {
         parameters: {
             query?: never;
@@ -3323,6 +3719,7 @@ export interface operations {
                 start: string;
                 party_size?: number;
                 nights?: number | null;
+                resource_id?: string | null;
             };
             header?: never;
             path: {
@@ -3339,6 +3736,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AvailabilityOut"];
+                };
+            };
+            /** @description No such profile or booking in your business */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    day_availability_api_v1_profiles__profile_id__availability_day_get: {
+        parameters: {
+            query: {
+                service_id: string;
+                day: string;
+                party_size?: number;
+                nights?: number | null;
+                resource_id?: string | null;
+                step_minutes?: number | null;
+                booking_id?: string | null;
+            };
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayOptionOut"][];
                 };
             };
             /** @description No such profile or booking in your business */
@@ -3607,6 +4050,44 @@ export interface operations {
                 };
             };
             /** @description No such profile or booking in your business */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    live_calls_api_v1_profiles__profile_id__calls_live_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveCallOut"][];
+                };
+            };
+            /** @description No such profile in your business */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3961,7 +4442,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: ("pending" | "sent" | "logged" | "failed" | "cancelled") | null;
-                kind?: ("confirmation" | "reminder" | "feedback" | "escalation") | null;
+                kind?: ("confirmation" | "reminder" | "feedback" | "escalation" | "cancellation") | null;
                 booking_id?: string | null;
                 session_id?: string | null;
                 limit?: number;
@@ -4112,6 +4593,46 @@ export interface operations {
                 };
             };
             /** @description No such profile or document in your business */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_api_v1_profiles__profile_id__search_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchOut"];
+                };
+            };
+            /** @description No such profile in your business */
             404: {
                 headers: {
                     [name: string]: unknown;

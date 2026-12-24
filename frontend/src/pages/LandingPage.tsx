@@ -38,7 +38,7 @@ export function LandingPage() {
 
   return (
     <div className="min-h-screen bg-canvas">
-      <a href="#call" className="sr-only z-[70] rounded-md bg-surface px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
+      <a href="#call" className="sr-only z-[70] rounded-md bg-surface px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:inset-s-2">
         Skip to content
       </a>
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#051311]/90 backdrop-blur-md">
@@ -121,7 +121,7 @@ function ThemeSwitch() {
       type="button"
       onClick={() => choose(dark ? 'light' : 'dark')}
       aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
-      className="ml-auto grid size-9 place-items-center rounded-lg text-[#a9c9c2] transition-colors hover:bg-white/5 hover:text-[#e6f4f1]"
+      className="ms-auto grid size-9 place-items-center rounded-lg text-[#a9c9c2] transition-colors hover:bg-white/5 hover:text-[#e6f4f1]"
     >
       {dark ? <Sun aria-hidden className="size-4" /> : <Moon aria-hidden className="size-4" />}
     </button>
@@ -180,7 +180,7 @@ function OperatorSection() {
               <span className="size-2.5 rounded-full bg-line-strong" />
               <span className="size-2.5 rounded-full bg-line-strong" />
               <span className="size-2.5 rounded-full bg-line-strong" />
-              <span className="ml-3 text-xs text-ink-3">Grand Lahore Hotel · Escalations</span>
+              <span className="ms-3 text-xs text-ink-3">Grand Lahore Hotel · Escalations</span>
             </div>
             <div className="flex items-center justify-between px-5 pt-4 pb-3">
               <p className="text-[15px] font-semibold text-ink">Waiting for a call-back</p>
@@ -190,13 +190,13 @@ function OperatorSection() {
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-sm font-semibold text-ink">Ahmed Raza</p>
                 <StatusPill status="open" />
-                <span className="ml-auto text-xs text-ink-3">Phone call · just now</span>
+                <span className="ms-auto text-xs text-ink-3">Phone call · just now</span>
               </div>
               <p className="mt-2 text-sm leading-6 text-ink-2">“Last time your airport shuttle never showed up. I waited an hour.”</p>
               <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
                 <span className="rounded-md bg-bad-soft px-1.5 py-0.5 font-medium text-bad">negative 0.93</span>
                 <span className="rounded-md bg-warn-soft px-1.5 py-0.5 font-medium text-warn">complaint</span>
-                <span className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-md bg-brand px-2.5 font-medium text-on-brand">
+                <span className="ms-auto inline-flex h-8 items-center gap-1.5 rounded-md bg-brand px-2.5 font-medium text-on-brand">
                   <PhoneCall aria-hidden className="size-3.5" />
                   Call back
                 </span>
@@ -207,7 +207,7 @@ function OperatorSection() {
               <p className="text-sm text-ink-2">
                 <span className="font-medium text-ink">GLH-4821</span> · Deluxe room, Fri to Sun
               </p>
-              <span className="ml-auto">
+              <span className="ms-auto">
                 <StatusPill status="confirmed" />
               </span>
             </div>

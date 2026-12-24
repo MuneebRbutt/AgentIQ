@@ -161,6 +161,14 @@ export function ProfileEditor({ draft, errors, onChange }: Props) {
             <ListField path={['escalation', 'keywords']} label="Keywords" hint='Words that always hand over, e.g. "manager, refund".' />
             <TextField path={['escalation', 'notify_phone']} label="Notify phone" type="tel" optional />
             <TextField path={['escalation', 'notify_email']} label="Notify email" type="email" optional />
+            <TextField
+              path={['escalation', 'transfer_phone']}
+              label="Connect calls to"
+              type="tel"
+              optional
+              hint="On a phone call, ring this number and connect the customer. Leave empty to end the call after the message below."
+              className="sm:col-span-2"
+            />
             <TextField path={['escalation', 'handoff_message']} label="What the customer hears" multiline className="sm:col-span-2" />
           </div>
         </Section>
@@ -168,6 +176,7 @@ export function ProfileEditor({ draft, errors, onChange }: Props) {
         <Section id="follow-up" title="Follow-ups" hint="Messages sent automatically after bookings and conversations.">
           <div className="grid gap-4 sm:grid-cols-2">
             <CheckboxField path={['follow_up', 'confirmation']} label="Send booking confirmations" />
+            <CheckboxField path={['follow_up', 'cancellation']} label="Tell the customer when you cancel" />
             <CheckboxField path={['follow_up', 'feedback']} label="Ask for feedback after conversations" />
             <ListField path={['follow_up', 'reminder_hours_before']} label="Reminders (hours before)" numbers hint="Up to three, e.g. 24, 2." />
             <NumberField path={['follow_up', 'feedback_delay_minutes']} label="Ask for feedback after (minutes)" />
@@ -185,6 +194,7 @@ export function ProfileEditor({ draft, errors, onChange }: Props) {
             </p>
             <TextField path={['follow_up', 'confirmation_message']} label="Confirmation" multiline className="sm:col-span-2" />
             <TextField path={['follow_up', 'update_message']} label="Booking changed" multiline className="sm:col-span-2" />
+            <TextField path={['follow_up', 'cancellation_message']} label="Booking cancelled by you" multiline className="sm:col-span-2" />
             <TextField path={['follow_up', 'reminder_message']} label="Reminder" multiline className="sm:col-span-2" />
             <TextField path={['follow_up', 'feedback_message']} label="Feedback request" multiline className="sm:col-span-2" />
           </div>
@@ -251,7 +261,7 @@ function SectionNav({ errors }: { errors: ErrorMap }) {
               >
                 {section.title}
                 {count > 0 ? (
-                  <Badge tone="bad" className="ml-auto h-5 px-1.5">
+                  <Badge tone="bad" className="ms-auto h-5 px-1.5">
                     {count}
                     <span className="sr-only"> problems</span>
                   </Badge>

@@ -1,19 +1,20 @@
 import { Compass } from 'lucide-react'
 
 import { ButtonLink, EmptyState } from '../components/ui'
+import { t } from '../i18n'
 
 export function NotFoundPage() {
   return (
     <EmptyState
       icon={<Compass />}
-      title="This page doesn't exist"
+      title={t('notFound.title')}
       action={
         <ButtonLink to="/app" variant="secondary">
-          Go to your profiles
+          {t('notFound.action')}
         </ButtonLink>
       }
     >
-      The link may be old, or the profile was deleted.
+      {t('notFound.detail')}
     </EmptyState>
   )
 }

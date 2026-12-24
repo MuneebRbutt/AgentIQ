@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router'
 
 import { useAuth } from '../../api/auth-context'
 import { useProfilesQuery } from '../../api/profiles'
+import { t } from '../../i18n'
 import { humanize } from '../../lib/format'
 import { PROFILE_PAGES, profilePath } from '../../lib/profilePages'
 import { useTheme } from '../../lib/theme'
@@ -45,7 +46,7 @@ function Palette({ onClose, profileId, onShowShortcuts }: { onClose: () => void;
     const pages: Command[] = profileId
       ? PROFILE_PAGES.map((page) => ({
           id: `page-${page.segment}`,
-          group: current ? current.name : 'This profile',
+          group: current ? current.name : t('profiles.this'),
           label: page.label,
           hint: page.hint,
           icon: <ArrowRight aria-hidden />,
@@ -57,7 +58,7 @@ function Palette({ onClose, profileId, onShowShortcuts }: { onClose: () => void;
       .filter((profile) => profile.id !== profileId)
       .map((profile) => ({
         id: `profile-${profile.id}`,
-        group: 'Business profiles',
+        group: t('profiles.business'),
         label: profile.name,
         hint: humanize(profile.domain),
         icon: <DomainIcon domain={profile.domain} size="sm" />,
@@ -66,13 +67,13 @@ function Palette({ onClose, profileId, onShowShortcuts }: { onClose: () => void;
     return [
       ...pages,
       ...switchTo,
-      { id: 'all', group: 'Business profiles', label: 'All profiles', icon: <LayoutGrid aria-hidden />, keys: ['G', 'P'], run: go('/') },
-      { id: 'new', group: 'Business profiles', label: 'New profile', hint: 'Start from an example or a blank form', icon: <Plus aria-hidden />, run: go('/app/profiles/new') },
-      { id: 'light', group: 'Preferences', label: 'Light theme', icon: <Sun aria-hidden />, run: () => choose('light') },
-      { id: 'dark', group: 'Preferences', label: 'Dark theme', icon: <Moon aria-hidden />, run: () => choose('dark') },
-      { id: 'system', group: 'Preferences', label: 'Match system theme', icon: <Monitor aria-hidden />, run: () => choose('system') },
-      { id: 'keys', group: 'Preferences', label: 'Keyboard shortcuts', icon: <Keyboard aria-hidden />, keys: ['?'], run: onShowShortcuts },
-      { id: 'logout', group: 'Account', label: 'Log out', icon: <LogOut aria-hidden />, run: () => void logout() },
+      { id: 'all', group: t('profiles.business'), label: t('profiles.all'), icon: <LayoutGrid aria-hidden />, keys: ['G', 'P'], run: go('/app') },
+      { id: 'new', group: t('profiles.business'), label: t('profiles.new'), hint: t('profiles.newHint'), icon: <Plus aria-hidden />, run: go('/app/profiles/new') },
+      { id: 'light', group: t('palette.preferences'), label: t('theme.lightTheme'), icon: <Sun aria-hidden />, run: () => choose('light') },
+      { id: 'dark', group: t('palette.preferences'), label: t('theme.darkTheme'), icon: <Moon aria-hidden />, run: () => choose('dark') },
+      { id: 'system', group: t('palette.preferences'), label: t('theme.systemTheme'), icon: <Monitor aria-hidden />, run: () => choose('system') },
+      { id: 'keys', group: t('palette.preferences'), label: t('shortcuts.title'), icon: <Keyboard aria-hidden />, keys: ['?'], run: onShowShortcuts },
+      { id: 'logout', group: t('account.menu'), label: t('account.logOut'), icon: <LogOut aria-hidden />, run: () => void logout() },
     ]
   }, [profiles.data, profileId, navigate, choose, logout, onShowShortcuts])
 
@@ -129,7 +130,7 @@ function Palette({ onClose, profileId, onShowShortcuts }: { onClose: () => void;
   return (
     <div className="fixed inset-0 z-[80] flex items-start justify-center px-4 pt-[12vh]">
       <div aria-hidden className="absolute inset-0 animate-fade-in bg-[#0b0e13]/45 backdrop-blur-[2px]" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-label="Command palette" onKeyDown={onKeyDown} className="relative w-full max-w-[36rem] animate-pop-in overflow-hidden rounded-2xl border border-line bg-surface shadow-pop">
+      <div role="dialog" aria-modal="true" aria-label={t('palette.title')} onKeyDown={onKeyDown} className="relative w-full max-w-[36rem] animate-pop-in overflow-hidden rounded-2xl border border-line bg-surface shadow-pop">
         <div className="flex items-center gap-3 border-b border-line px-4">
           <Search aria-hidden className="size-4 shrink-0 text-ink-3" />
           <input
@@ -144,16 +145,16 @@ function Palette({ onClose, profileId, onShowShortcuts }: { onClose: () => void;
               setQuery(event.target.value)
               setActive(0)
             }}
-            placeholder="Jump to a page, a profile or an action…"
+            placeholder={t('palette.placeholder')}
             className="h-13 w-full bg-transparent text-[15px] text-ink outline-none placeholder:text-ink-3"
           />
           <kbd className="rounded border border-line px-1.5 py-0.5 font-mono text-[10px] text-ink-3">Esc</kbd>
         </div>
-        <ul ref={list} id={listId} role="listbox" aria-label="Commands" className="max-h-[min(26rem,60vh)] overflow-y-auto p-2">
+        <ul ref={list} id={listId} role="listbox" aria-label={t('palette.commands')} className="max-h-[min(26rem,60vh)] overflow-y-auto p-2">
           {shown.length === 0 && (
             <li className="flex flex-col items-center gap-2 px-4 py-10 text-center text-[13px] text-ink-3">
               <Building2 aria-hidden className="size-5" />
-              Nothing matches “{query}”.
+              {t('palette.nothing', { query })}
             </li>
           )}
           {shown.map((command, position) => {
@@ -176,7 +177,7 @@ function Palette({ onClose, profileId, onShowShortcuts }: { onClose: () => void;
                   {command.icon}
                   <span className="min-w-0 flex-1 truncate">
                     <span className="font-medium text-ink">{command.label}</span>
-                    {command.hint && <span className="ml-2 text-ink-3">{command.hint}</span>}
+                    {command.hint && <span className="ms-2 text-ink-3">{command.hint}</span>}
                   </span>
                   {command.keys && (
                     <span className="flex gap-1">

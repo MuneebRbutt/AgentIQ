@@ -6,6 +6,7 @@ import { AdminAuthProvider } from './api/admin-auth'
 import { AdminShell } from './components/admin/AdminShell'
 import { AppShell } from './components/shell/AppShell'
 import { Loading } from './components/ui'
+import { t } from './i18n'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 
@@ -39,7 +40,7 @@ const FollowUpsPage = page(() => import('./pages/profile/FollowUpsPage'), 'Follo
 //   /admin    the admin console, for the AgentIQ team (login at /admin/login)
 export function AppRoutes() {
   return (
-    <Suspense fallback={<Loading label="Loading the page…" className="p-6" />}>
+    <Suspense fallback={<Loading label={t('common.loadingPage')} className="p-6" />}>
       <Routes>
         <Route index element={<LandingPage />} />
 

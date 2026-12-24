@@ -42,7 +42,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed right-4 bottom-4 z-[60] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2">
+      <div aria-live="polite" className="pointer-events-none fixed inset-e-4 bottom-4 z-[60] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2">
         {toasts.map((toast) => (
           <div
             key={toast.id}
@@ -54,7 +54,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <p className="text-[13px] font-medium text-ink">{toast.title}</p>
               {toast.description && <p className="mt-0.5 text-xs text-ink-2">{toast.description}</p>}
             </div>
-            <button type="button" aria-label="Dismiss" onClick={() => dismiss(toast.id)} className="-mr-1 grid size-6 place-items-center rounded text-ink-3 hover:bg-surface-2 hover:text-ink">
+            <button type="button" aria-label="Dismiss" onClick={() => dismiss(toast.id)} className="-me-1 grid size-6 place-items-center rounded text-ink-3 hover:bg-surface-2 hover:text-ink">
               <X aria-hidden className="size-3.5" />
             </button>
           </div>

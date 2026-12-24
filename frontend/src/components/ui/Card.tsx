@@ -59,7 +59,7 @@ export function Detail({ label, children }: { label: string; children: ReactNode
   return (
     <div className="flex items-baseline justify-between gap-4 py-2">
       <dt className="text-[13px] text-ink-3">{label}</dt>
-      <dd className="min-w-0 text-right text-[13px] font-medium break-words text-ink">{children}</dd>
+      <dd className="min-w-0 text-end text-[13px] font-medium break-words text-ink">{children}</dd>
     </div>
   )
 }

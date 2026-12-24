@@ -178,7 +178,7 @@ export function CallStage() {
               <p className="text-[15px] font-semibold">Grand Lahore Hotel</p>
               <p className="text-xs text-[#8fb5ae]">Incoming call, answered by AgentIQ</p>
             </div>
-            <span className="ml-auto rounded-full border border-white/15 px-2.5 py-1 text-xs text-[#a9c9c2]">Sample call · synthetic data</span>
+            <span className="ms-auto rounded-full border border-white/15 px-2.5 py-1 text-xs text-[#a9c9c2]">Sample call · synthetic data</span>
           </div>
 
           <ol className="mt-6 space-y-6 md:mt-8 md:space-y-8">
@@ -208,7 +208,7 @@ export function CallStage() {
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-white/10 px-5 py-3">
               <p className="text-[13px] font-semibold">After the call, on the operator dashboard</p>
               <span className="text-xs text-[#8fb5ae]">Grand Lahore Hotel</span>
-              <Link to="/login" className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-[#3cc4ae] underline-offset-4 hover:underline">
+              <Link to="/login" className="ms-auto inline-flex items-center gap-1 text-xs font-medium text-[#3cc4ae] underline-offset-4 hover:underline">
                 Log in to see the real screens
                 <ArrowRight aria-hidden className="size-3.5" />
               </Link>
@@ -359,7 +359,7 @@ function StepRow({
       <div className={cx('flex flex-col', caller ? 'items-start' : 'items-end')}>
         <p className={cx('mb-1.5 text-xs font-medium tracking-wide transition-colors', reached ? 'text-[#8fb5ae]' : 'text-[#5d7f78]')}>{caller ? 'Caller' : 'AgentIQ'}</p>
         {typing ? (
-          <span role="status" className="flex h-12 items-center gap-1.5 rounded-2xl rounded-tr-md bg-[#3cc4ae]/20 px-5">
+          <span role="status" className="flex h-12 items-center gap-1.5 rounded-2xl rounded-se-md bg-[#3cc4ae]/20 px-5">
             <span className="sr-only">AgentIQ is replying</span>
             {[0, 1, 2].map((dot) => (
               <span key={dot} aria-hidden className="size-1.5 animate-shimmer rounded-full bg-[#3cc4ae]" style={{ animationDelay: `${dot * 140}ms` }} />
@@ -369,7 +369,7 @@ function StepRow({
           <p
             className={cx(
               'max-w-[32rem] rounded-2xl px-4.5 py-3.5 text-[15px] leading-6 transition-[opacity,background-color,color,transform] duration-500',
-              caller ? 'rounded-tl-md border border-white/12 bg-white/[0.06]' : 'rounded-tr-md',
+              caller ? 'rounded-ss-md border border-white/12 bg-white/[0.06]' : 'rounded-se-md',
               !caller && (reached ? 'bg-[#3cc4ae] text-[#06231e]' : 'bg-[#3cc4ae]/15 text-[#e6f4f1]'),
               reached ? 'opacity-100' : 'opacity-40',
               focused && 'scale-[1.01]',
@@ -390,7 +390,7 @@ function Annotation({ note, reached, focused }: { note: Note; reached: boolean; 
       aria-label={`What happened: ${note.title}`}
       className={cx(
         'relative self-start rounded-xl border p-4 transition-[border-color,background-color,opacity] duration-500 md:mt-6',
-        'md:before:absolute md:before:top-5 md:before:-left-8 md:before:w-6 md:before:border-t md:before:border-dashed md:before:border-white/20',
+        'md:before:absolute md:before:top-5 md:before:-inset-s-8 md:before:w-6 md:before:border-t md:before:border-dashed md:before:border-white/20',
         focused ? 'border-[#3cc4ae]/45 bg-[#0f302b]' : 'border-white/10 bg-white/[0.025]',
         reached ? 'opacity-100' : 'opacity-50',
       )}
@@ -399,7 +399,7 @@ function Annotation({ note, reached, focused }: { note: Note; reached: boolean; 
         {note.agents.map((agent) => (
           <span key={agent} aria-hidden className="size-2 rounded-full" style={{ background: colorOf(agent) }} />
         ))}
-        <p className="ml-1 text-[13px] leading-5 font-semibold text-[#e6f4f1]">{note.title}</p>
+        <p className="ms-1 text-[13px] leading-5 font-semibold text-[#e6f4f1]">{note.title}</p>
       </div>
       <div className={cx('grid transition-[grid-template-rows] duration-500', reached ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
         <div className="overflow-hidden">
@@ -436,9 +436,9 @@ function MiniTrace({ lanes }: { lanes: TraceLane[] }) {
             <span className="truncate text-[11px] text-[#8fb5ae]">{lane.label}</span>
             <span className="relative h-2">
               <span
-                className="absolute inset-y-0 origin-left animate-grow-x rounded-full"
+                className="absolute inset-y-0 origin-left animate-grow-x rtl:origin-right rounded-full"
                 style={{
-                  left: `${(lane.start / total) * 100}%`,
+                  insetInlineStart: `${(lane.start / total) * 100}%`,
                   width: `${(lane.duration / total) * 100}%`,
                   background: colorOf(lane.agent),
                   animationDelay: `${index * 90}ms`,

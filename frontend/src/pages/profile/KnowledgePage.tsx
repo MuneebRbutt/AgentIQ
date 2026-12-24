@@ -104,7 +104,7 @@ export function KnowledgePage() {
                 {documents.data.map((document) => (
                   <tr key={document.id} className="hover:bg-surface-2/50">
                     <td className={TD}>
-                      <button type="button" onClick={() => setViewing(document)} className="flex items-center gap-2.5 text-left font-medium text-ink hover:text-brand-ink dark:hover:text-brand">
+                      <button type="button" onClick={() => setViewing(document)} className="flex items-center gap-2.5 text-start font-medium text-ink hover:text-brand-ink dark:hover:text-brand">
                         <FileTypeIcon name={document.filename} />
                         {document.filename}
                       </button>
@@ -114,7 +114,7 @@ export function KnowledgePage() {
                     </td>
                     <td className={cx(TD, 'text-ink-2 tabular-nums')}>{formatBytes(document.size_bytes)}</td>
                     <td className={cx(TD, 'text-ink-2')}>{formatRelative(document.updated_at)}</td>
-                    <td className={cx(TD, 'text-right')}>
+                    <td className={cx(TD, 'text-end')}>
                       <IconButton label={`Delete ${document.filename}`} size="sm" onClick={() => setDeleting(document)}>
                         <Trash2 aria-hidden className="size-4" />
                       </IconButton>

@@ -26,7 +26,7 @@ describe('the admin console', () => {
       'POST /api/v1/admin/auth/login': () => ({ access_token: 'admin-token', token_type: 'bearer', expires_at: '2026-12-31T00:00:00Z', admin: ADMIN }),
       'GET /api/v1/admin/overview': () => ({
         environment: 'development',
-        counts: { businesses: 2, operators: 3, profiles: 4, phone_numbers: 1, email_addresses: 0, conversations_last_7_days: 9, open_escalations: 1, failed_follow_ups: 0 },
+        counts: { businesses: 2, operators: 3, profiles: 4, phone_numbers: 1, email_addresses: 0, conversations_last_7_days: 9, open_escalations: 1, failed_follow_ups: 0, new_demo_requests: 0 },
         services: [{ key: 'llm', name: 'Language model', configured: false, detail: 'gpt-4o-mini at api.openai.com' }],
       }),
     })

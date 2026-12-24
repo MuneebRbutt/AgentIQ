@@ -1,3 +1,4 @@
+import { lookup, t } from '../i18n'
 import { humanize } from './format'
 
 export type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'info' | 'brand'
@@ -16,24 +17,12 @@ export function toneFor(status: string): Tone {
   return 'neutral'
 }
 
-// Words the operator sees where the API's own word would read oddly (NFR02).
-const LABELS: Record<string, string> = {
-  pending: 'Scheduled',
-  handoff: 'Handed off',
-  needs_info: 'Needs info',
-  needs_confirmation: 'Awaiting yes',
-  no_answer: 'No answer',
-  follow_up: 'Follow-up',
-  ok: 'Healthy',
-  unavailable: 'Down',
-}
-
-/** "handed_off" → "Handed off"; a few words get a friendlier label. */
+/** The word for a status from the API; one we have no word for is made readable. */
 export function labelFor(status: string): string {
-  return LABELS[status] ?? humanize(status)
+  return lookup('status', status) ?? humanize(status)
 }
 
 /** A message fit to show the operator for any failure. */
 export function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
+  return error instanceof Error ? error.message : t('common.somethingWrong')
 }

@@ -1,8 +1,10 @@
-const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-const dateOnly = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
-const timeOnly = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' })
-const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
-const number = new Intl.NumberFormat()
+import { locale, t } from '../i18n'
+
+const dateTime = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
+const dateOnly = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
+const timeOnly = new Intl.DateTimeFormat(locale, { timeStyle: 'short' })
+const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+const number = new Intl.NumberFormat(locale)
 
 export function formatDateTime(value: string | null | undefined): string {
   if (!value) return '—'
@@ -17,6 +19,12 @@ export function formatDate(value: string | null | undefined): string {
 export function formatTime(value: string | null | undefined): string {
   if (!value) return '—'
   return timeOnly.format(new Date(value))
+}
+
+/** "Thu 22 Oct, 10:00" on the business's own clock, wherever the operator is. */
+export function formatBookingTime(value: string, timeZone: string): string {
+  const options: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone }
+  return new Intl.DateTimeFormat(locale, options).format(new Date(value))
 }
 
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
@@ -35,7 +43,7 @@ export function formatRelative(value: string | null | undefined, now: number = D
   for (const [unit, size] of UNITS) {
     if (Math.abs(seconds) >= size) return relative.format(Math.round(seconds / size), unit)
   }
-  return 'just now'
+  return t('common.justNow')
 }
 
 export function formatNumber(value: number | null | undefined): string {

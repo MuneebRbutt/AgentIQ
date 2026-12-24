@@ -36,7 +36,8 @@ describe('creating a business profile (TC-08)', () => {
     await user.click(await screen.findByRole('button', { name: 'Use this template' }))
     expect(await screen.findByLabelText('Business name')).toHaveValue('Spice Garden')
     await user.clear(screen.getByLabelText('Business name'))
-    await user.type(screen.getByLabelText('Business name'), 'Spice Garden Gulberg')
+    // Pasted, not typed: every key redraws this very large form.
+    await user.paste('Spice Garden Gulberg')
     await user.click(screen.getByRole('button', { name: 'Create profile' }))
 
     expect(await screen.findByRole('heading', { name: 'Spice Garden' })).toBeInTheDocument()
