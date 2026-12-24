@@ -89,7 +89,10 @@ export function DayCalendar({
             {ranges.flatMap((range, index) =>
               hoursIn(range).map((minute) => (
                 <div key={minute} className="absolute inset-x-0 border-t border-line" style={{ top: tops[index] + (minute - range[0]) * scale }}>
-                  <span className="absolute inset-s-0 -top-[9px] w-[52px] bg-surface font-mono text-xs text-ink-3">{clock(minute)}</span>
+                  {/* The red "now" label takes the place of an hour it would cover. */}
+                  {(nowY === null || Math.abs(nowY - tops[index] - (minute - range[0]) * scale) > 18) && (
+                    <span className="absolute inset-s-0 -top-[9px] w-[52px] bg-surface font-mono text-xs text-ink-3">{clock(minute)}</span>
+                  )}
                 </div>
               )),
             )}

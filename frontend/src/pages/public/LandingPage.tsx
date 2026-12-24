@@ -231,7 +231,7 @@ function Product() {
               ))}
             </dl>
           </Tile>
-          <Tile className="bg-[#0b1020] text-white lg:col-span-2" soft="text-[#aeb6cf]" title={t('landing.hands.title')} text={t('landing.hands.text')}>
+          <Tile className="bg-[#0b1020] text-white lg:col-span-2 dark:ring-1 dark:ring-line dark:ring-inset" soft="text-[#aeb6cf]" title={t('landing.hands.title')} text={t('landing.hands.text')}>
             <div className="landing-toast flex items-start gap-3.5 rounded-2xl bg-white px-5 py-[18px] text-[#101828]">
               <span aria-hidden className="landing-ping mt-1.5 size-3 shrink-0 rounded-full bg-[#d92d20]" />
               <div>

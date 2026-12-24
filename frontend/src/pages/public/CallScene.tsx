@@ -34,7 +34,8 @@ export function CallScene({ speaking, working }: SceneState) {
   }, [still])
 
   return (
-    <div role="img" aria-label={t('landing.sceneLabel')} className="relative h-[300px] w-full overflow-hidden sm:h-[420px]">
+    // Drawn from the left in every language, so the names are placed from the left too.
+    <div dir="ltr" role="img" aria-label={t('landing.sceneLabel')} className="relative h-[300px] w-full overflow-hidden sm:h-[420px]">
       <canvas ref={canvas} className="block size-full" />
       {AGENTS.map((agent, index) => (
         <span
@@ -42,7 +43,7 @@ export function CallScene({ speaking, working }: SceneState) {
           ref={(node) => {
             labels.current[index] = node
           }}
-          className="pointer-events-none absolute inset-s-0 top-0 text-[13px] font-semibold text-white rtl:left-0"
+          className="pointer-events-none absolute inset-s-0 top-0 text-[13px] font-semibold text-white"
         >
           {t(`landing.agents.${agent}`)}
         </span>

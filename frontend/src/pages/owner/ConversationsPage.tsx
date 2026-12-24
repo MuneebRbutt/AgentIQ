@@ -106,7 +106,7 @@ function Person({ session, to, open, chosen, timeZone }: { session: Session; to:
         </span>
         <span className="mt-0.5 mb-2 line-clamp-2 block text-[13.5px] text-ink-2">{summaryLine(session, timeZone) ?? t('conversations.noMessages')}</span>
         <span className="flex items-center gap-2">
-          <Badge tone={tag.tone}>{tag.label}</Badge>
+          <Badge tone={tag.tone} className={cx(open && tag.tone === 'brand' && 'lg:bg-surface')}>{tag.label}</Badge>
           <span className="text-xs text-ink-3">{channelLabel(session.channel)}</span>
         </span>
       </Link>

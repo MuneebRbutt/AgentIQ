@@ -11,10 +11,10 @@ export function WeekBar({ day, today, note, onDay }: { day: string; today: strin
     <div className="mb-5">
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <IconButton label={t('bookings.weekBefore')} onClick={() => onDay(addDays(day, -7))}>
-          <ChevronLeft aria-hidden className="size-4 rtl:rotate-180" />
+          <ChevronLeft aria-hidden className="size-4" />
         </IconButton>
         <IconButton label={t('bookings.weekAfter')} onClick={() => onDay(addDays(day, 7))}>
-          <ChevronRight aria-hidden className="size-4 rtl:rotate-180" />
+          <ChevronRight aria-hidden className="size-4" />
         </IconButton>
         <strong aria-live="polite" className="font-display text-lg">
           {weekName(week)}
