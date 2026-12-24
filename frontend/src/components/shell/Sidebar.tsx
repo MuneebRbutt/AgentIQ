@@ -14,6 +14,7 @@ import {
   Settings2,
   Siren,
 } from 'lucide-react'
+import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router'
 
@@ -51,34 +52,34 @@ export function Sidebar({ profileId, onNavigate }: { profileId: string | null; o
         {
           title: 'Monitor',
           items: [
-            { to: `/profiles/${profileId}`, label: 'Overview', icon: <LayoutDashboard aria-hidden />, end: true },
-            { to: `/profiles/${profileId}/conversations`, label: 'Conversations', icon: <MessagesSquare aria-hidden /> },
-            { to: `/profiles/${profileId}/escalations`, label: 'Escalations', icon: <Siren aria-hidden />, badge: open || undefined },
+            { to: `/app/profiles/${profileId}`, label: 'Overview', icon: <LayoutDashboard aria-hidden />, end: true },
+            { to: `/app/profiles/${profileId}/conversations`, label: 'Conversations', icon: <MessagesSquare aria-hidden /> },
+            { to: `/app/profiles/${profileId}/escalations`, label: 'Escalations', icon: <Siren aria-hidden />, badge: open || undefined },
           ],
         },
         {
           title: 'Operate',
           items: [
-            { to: `/profiles/${profileId}/bookings`, label: 'Bookings', icon: <CalendarDays aria-hidden /> },
-            { to: `/profiles/${profileId}/follow-ups`, label: 'Follow-ups', icon: <Send aria-hidden /> },
-            { to: `/profiles/${profileId}/console`, label: 'Test console', icon: <MessageCircleMore aria-hidden /> },
+            { to: `/app/profiles/${profileId}/bookings`, label: 'Bookings', icon: <CalendarDays aria-hidden /> },
+            { to: `/app/profiles/${profileId}/follow-ups`, label: 'Follow-ups', icon: <Send aria-hidden /> },
+            { to: `/app/profiles/${profileId}/console`, label: 'Test console', icon: <MessageCircleMore aria-hidden /> },
           ],
         },
         {
           title: 'Configure',
           items: [
-            { to: `/profiles/${profileId}/settings`, label: 'Settings', icon: <Settings2 aria-hidden /> },
-            { to: `/profiles/${profileId}/knowledge`, label: 'Knowledge', icon: <BookOpen aria-hidden /> },
-            { to: `/profiles/${profileId}/channels`, label: 'Calls, SMS & email', icon: <PhoneCall aria-hidden /> },
+            { to: `/app/profiles/${profileId}/settings`, label: 'Settings', icon: <Settings2 aria-hidden /> },
+            { to: `/app/profiles/${profileId}/knowledge`, label: 'Knowledge', icon: <BookOpen aria-hidden /> },
+            { to: `/app/profiles/${profileId}/channels`, label: 'Calls, SMS & email', icon: <PhoneCall aria-hidden /> },
           ],
         },
       ]
-    : [{ title: 'Workspace', items: [{ to: '/', label: 'Business profiles', icon: <LayoutGrid aria-hidden />, end: true }] }]
+    : [{ title: 'Workspace', items: [{ to: '/app', label: 'Business profiles', icon: <LayoutGrid aria-hidden />, end: true }] }]
 
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-14 items-center px-4">
-        <Link to="/" onClick={onNavigate} className="rounded-lg">
+        <Link to="/app" onClick={onNavigate} className="rounded-lg">
           <Logo />
         </Link>
       </div>
@@ -105,7 +106,14 @@ export function Sidebar({ profileId, onNavigate }: { profileId: string | null; o
                   >
                     {({ isActive }) => (
                       <>
-                        {isActive && <span aria-hidden className="absolute top-2 bottom-2 -left-3 w-[3px] rounded-r-full bg-brand" />}
+                        {isActive && (
+                          <motion.span
+                            layoutId="sidebar-active-bar"
+                            transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                            aria-hidden
+                            className="absolute top-2 bottom-2 -left-3 w-[3px] rounded-r-full bg-brand"
+                          />
+                        )}
                         <span className={cx('[&>svg]:size-4', isActive ? 'text-brand' : 'text-ink-3 group-hover:text-ink-2')}>{item.icon}</span>
                         {item.label}
                         {item.badge !== undefined && (
@@ -161,7 +169,7 @@ function ProfileSwitcher({ profileId, onNavigate }: { profileId: string | null; 
             {profiles.data?.map((profile) => (
               <li key={profile.id}>
                 <Link
-                  to={`/profiles/${profile.id}`}
+                  to={`/app/profiles/${profile.id}`}
                   onClick={() => {
                     close()
                     onNavigate()
@@ -176,11 +184,11 @@ function ProfileSwitcher({ profileId, onNavigate }: { profileId: string | null; 
             ))}
           </ul>
           <div className="mt-1 border-t border-line pt-1">
-            <Link to="/" onClick={() => { close(); onNavigate() }} className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] text-ink-2 hover:bg-surface-2 hover:text-ink">
+            <Link to="/app" onClick={() => { close(); onNavigate() }} className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] text-ink-2 hover:bg-surface-2 hover:text-ink">
               <LayoutGrid aria-hidden className="size-4" />
               All profiles
             </Link>
-            <Link to="/profiles/new" onClick={() => { close(); onNavigate() }} className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] text-ink-2 hover:bg-surface-2 hover:text-ink">
+            <Link to="/app/profiles/new" onClick={() => { close(); onNavigate() }} className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] text-ink-2 hover:bg-surface-2 hover:text-ink">
               <Plus aria-hidden className="size-4" />
               New profile
             </Link>

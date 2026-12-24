@@ -4,6 +4,7 @@ Every module that defines models is imported here so that `Base.metadata` is com
 for Alembic autogenerate. Add new model modules to this list.
 """
 
+from app.admin import models as admin_models
 from app.auth import models as auth_models
 from app.bookings import models as booking_models
 from app.channels import models as channel_models
@@ -19,6 +20,7 @@ from app.tenancy import models as tenancy_models
 
 __all__ = [
     "Base",
+    "admin_models",
     "auth_models",
     "booking_models",
     "channel_models",

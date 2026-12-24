@@ -71,7 +71,7 @@ export function ConversationsPage() {
             title={status ? 'No conversations with this status' : 'No conversations yet'}
             action={
               !status && (
-                <ButtonLink to={`/profiles/${profile.id}/console`} variant="secondary">
+                <ButtonLink to={`/app/profiles/${profile.id}/console`} variant="secondary">
                   Try the test console
                 </ButtonLink>
               )

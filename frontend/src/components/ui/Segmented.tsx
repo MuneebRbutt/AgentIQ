@@ -1,4 +1,5 @@
-import { useRef } from 'react'
+import { motion } from 'motion/react'
+import { useId, useRef } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 
 import { cx } from './styles'
@@ -21,6 +22,7 @@ export function Segmented<T extends string | number>({
   size?: 'sm' | 'md'
 }) {
   const group = useRef<HTMLDivElement>(null)
+  const pillId = useId()
 
   function onKeyDown(event: KeyboardEvent) {
     const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0
@@ -51,17 +53,27 @@ export function Segmented<T extends string | number>({
             tabIndex={checked ? 0 : -1}
             onClick={() => onChange(option.value)}
             className={cx(
-              'inline-flex items-center gap-1.5 rounded-md font-medium whitespace-nowrap transition-colors',
+              'relative inline-flex items-center gap-1.5 rounded-md font-medium whitespace-nowrap transition-colors',
               size === 'sm' ? 'h-7 px-2.5 text-xs' : 'h-8 px-3 text-[13px]',
-              checked ? 'bg-surface text-ink shadow-[0_1px_2px_rgb(0_0_0/0.08)] ring-1 ring-line' : 'text-ink-3 hover:text-ink',
+              checked ? 'text-ink' : 'text-ink-3 hover:text-ink',
             )}
           >
-            {option.label}
-            {option.count !== undefined && (
-              <span className={cx('rounded px-1 text-2xs tabular-nums', checked ? 'bg-brand-soft text-brand-ink dark:text-brand' : 'bg-surface-3 text-ink-3')}>
-                {option.count}
-              </span>
+            {checked && (
+              <motion.span
+                layoutId={pillId}
+                transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                aria-hidden
+                className="absolute inset-0 rounded-md bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.08)] ring-1 ring-line"
+              />
             )}
+            <span className="relative z-10 inline-flex items-center gap-1.5">
+              {option.label}
+              {option.count !== undefined && (
+                <span className={cx('rounded px-1 text-2xs tabular-nums', checked ? 'bg-brand-soft text-brand-ink dark:text-brand' : 'bg-surface-3 text-ink-3')}>
+                  {option.count}
+                </span>
+              )}
+            </span>
           </button>
         )
       })}

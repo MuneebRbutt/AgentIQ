@@ -1,9 +1,11 @@
 from fastapi import APIRouter
 
 from app.api.v1 import (
+    admin,
     analytics,
     auth,
     bookings,
+    channels,
     email_addresses,
     escalations,
     followups,
@@ -28,6 +30,9 @@ api_router.include_router(sessions.router)
 api_router.include_router(escalations.router)
 api_router.include_router(followups.router)
 api_router.include_router(analytics.router)
+api_router.include_router(channels.router)
+# The admin console API (ADR-0015): administrator tokens only.
+api_router.include_router(admin.router)
 api_router.include_router(phone_numbers.router)
 api_router.include_router(email_addresses.router)
 api_router.include_router(voice.router)

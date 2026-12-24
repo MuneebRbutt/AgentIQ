@@ -32,7 +32,7 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false)
 
   if (operator) {
-    const from = (location.state as { from?: string } | null)?.from ?? '/'
+    const from = (location.state as { from?: string } | null)?.from ?? '/app'
     return <Navigate to={from} replace />
   }
 
@@ -108,7 +108,7 @@ export function LoginPage() {
             </Button>
           </form>
           <p className="mt-6 text-xs leading-5 text-ink-3">
-            No account yet? Your administrator creates one with <code className="rounded bg-surface-2 px-1 py-0.5 font-mono text-[11px] text-ink-2">python -m app.cli create-operator</code>.
+            No account yet? The AgentIQ team sets up your business and sends you a login.
           </p>
         </div>
         <p className="text-xs text-ink-3">Multi-agent customer support for hotels, restaurants and clinics.</p>

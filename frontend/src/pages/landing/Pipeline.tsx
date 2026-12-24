@@ -1,4 +1,5 @@
 import { Mail, MessageSquare, MonitorSmartphone, Phone } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 
@@ -92,6 +93,17 @@ export function Pipeline() {
 
   return (
     <div>
+      {/* Animated signal-flow ribbon across the four stages */}
+      <div className="mb-6 hidden overflow-hidden sm:block" aria-hidden>
+        <svg viewBox="0 0 920 26" className="h-6 w-full">
+          <path d="M 32 13 L 888 13" stroke="var(--line-strong)" strokeWidth="1.5" fill="none" />
+          <path d="M 32 13 L 888 13" stroke="var(--brand)" strokeWidth="2" fill="none" className="flow-dash" />
+          <circle cx="110" cy="13" r="4" fill="var(--brand)" />
+          <circle cx="345" cy="13" r="4" fill="var(--series-3)" />
+          <circle cx="575" cy="13" r="4" fill="var(--series-1)" />
+          <circle cx="810" cy="13" r="4" fill="var(--series-4)" />
+        </svg>
+      </div>
       <div className="relative grid gap-4 lg:grid-cols-[1fr_1.1fr_1.1fr_1fr] lg:gap-0">
         <Column title="1 · Arrives">
           <div className="space-y-2">
@@ -141,22 +153,32 @@ export function Pipeline() {
         </Column>
       </div>
 
-      <div key={selected} className="mt-6 grid animate-fade-in gap-4 rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-6 md:grid-cols-[1fr_16rem]" aria-live="polite">
-        <div>
-          <h3 className="text-lg font-semibold tracking-[-0.01em] text-ink">{detail.title}</h3>
-          <p className="mt-2 max-w-[62ch] text-[15px] leading-6 text-ink-2">{detail.body}</p>
-        </div>
-        <dl className="space-y-3 border-line text-[13px] md:border-l md:pl-5">
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={selected}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          className="mt-6 grid gap-4 rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-6 md:grid-cols-[1fr_16rem]"
+          aria-live="polite"
+        >
           <div>
-            <dt className="text-xs text-ink-3">Built with</dt>
-            <dd className="mt-0.5 text-ink-2">{detail.tech}</dd>
+            <h3 className="text-lg font-semibold tracking-[-0.01em] text-ink">{detail.title}</h3>
+            <p className="mt-2 max-w-[62ch] text-[15px] leading-6 text-ink-2">{detail.body}</p>
           </div>
-          <div>
-            <dt className="text-xs text-ink-3">Decision record</dt>
-            <dd className="mt-0.5 font-mono text-xs text-ink-2">{detail.adr}</dd>
-          </div>
-        </dl>
-      </div>
+          <dl className="space-y-3 border-line text-[13px] md:border-l md:pl-5">
+            <div>
+              <dt className="text-xs text-ink-3">Built with</dt>
+              <dd className="mt-0.5 text-ink-2">{detail.tech}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-ink-3">Decision record</dt>
+              <dd className="mt-0.5 font-mono text-xs text-brand">{detail.adr}</dd>
+            </div>
+          </dl>
+        </motion.div>
+      </AnimatePresence>
     </div>
   )
 }

@@ -116,7 +116,7 @@ Dashboard (React) ⇄ FastAPI REST (JWT) · Eval harness ⇄ same orchestrator e
 - Tenant-owned models inherit `TenantOwnedMixin`; every query on them goes through `scoped(select(Model), Model, auth.tenant_id)` (`app/tenancy/scoping.py`). Another tenant's row is answered with 404, exactly like a missing one.
 - Tokens are HS256 JWTs (`sub` operator, `sid` session) backed by an `operator_sessions` row; logout revokes the row, and deactivating an operator ends their sessions at once (FR-01-04).
 - Every login failure (unknown email, wrong password, inactive, locked) returns the same 401 "Invalid email or password." (FR-01-03). 5 wrong passwords lock the account for 15 minutes (configurable).
-- Accounts are created with `python -m app.cli create-operator`; there is no public sign-up (analysis AS-4).
+- Three surfaces (ADR-0015): landing page `/`, operator dashboard `/app` (login `/login`), admin console `/admin` (login `/admin/login`). Administrators are a separate account type (`platform_admins`, admin-audience tokens) created with `python -m app.cli create-admin`; they onboard businesses and assign phone numbers and email addresses. Operators see their channels read-only. There is no public sign-up (analysis AS-4).
 - Time comes from the injectable `Clock` (`app/core/clock.py`), never `datetime.now()` in services; tests override `get_clock`.
 
 **Business profiles (M2, in force; ADR-0002):**

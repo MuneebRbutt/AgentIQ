@@ -17,7 +17,7 @@ describe('logging in (FR-01, TC-01 on the dashboard)', () => {
 
   it('sends a logged-out visitor on a dashboard page to the login page', async () => {
     fakeApi({})
-    renderApp('/profiles/p1', { loggedIn: false })
+    renderApp('/app/profiles/p1', { loggedIn: false })
 
     expect(await screen.findByRole('button', { name: 'Log in' })).toBeInTheDocument()
   })
@@ -60,7 +60,7 @@ describe('logging in (FR-01, TC-01 on the dashboard)', () => {
       'GET /api/v1/profiles': () => reply(401, { title: 'Unauthorized', status: 401, detail: 'Session expired' }),
       'GET /api/v1/health': () => ({ status: 'ok', version: '0.1.0', checks: {} }),
     })
-    renderApp('/')
+    renderApp('/app')
 
     expect(await screen.findByText('Your session has ended. Please log in again.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Log in' })).toBeInTheDocument()

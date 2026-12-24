@@ -1,5 +1,5 @@
 import { ChevronRight, Menu, Search } from 'lucide-react'
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useState } from 'react'
 import { Link, Navigate, Outlet, useLocation, useMatch } from 'react-router'
 
 import { useAuth } from '../../api/auth-context'
@@ -13,9 +13,6 @@ import { OperatorMenu } from './OperatorMenu'
 import { ShortcutsDialog } from './ShortcutsDialog'
 import { Sidebar } from './Sidebar'
 import { ThemeToggle } from './ThemeToggle'
-
-// Visitors who open `/` get the public landing page instead of the login screen.
-const LandingPage = lazy(async () => ({ default: (await import('../../pages/LandingPage')).LandingPage }))
 
 const noop = () => {}
 
@@ -32,10 +29,10 @@ const SECTIONS: Record<string, string> = {
 
 /** Every page after login: the sidebar, the top bar, then the page. */
 export function AppShell() {
-  const { operator, checking, notice } = useAuth()
+  const { operator, checking } = useAuth()
   const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
-  const match = useMatch('/profiles/:profileId/*')
+  const match = useMatch('/app/profiles/:profileId/*')
   const profileId = match && match.params.profileId !== 'new' ? (match.params.profileId ?? null) : null
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
@@ -65,14 +62,8 @@ export function AppShell() {
     )
   }
   if (!operator) {
-    // A session that just ended goes to the login page with its notice, wherever it was.
-    if (location.pathname === '/' && !notice) {
-      return (
-        <Suspense fallback={<Loading label="Loading…" className="p-6" />}>
-          <LandingPage />
-        </Suspense>
-      )
-    }
+    // Every page of the operator dashboard needs a login; a session that just ended goes
+    // to the login page with its notice, wherever it was.
     return <Navigate to="/login" replace state={{ from: location.pathname }} />
   }
 
@@ -131,10 +122,10 @@ export function AppShell() {
 function Breadcrumbs({ profileId, section }: { profileId: string | null; section: string }) {
   const profile = useProfileQuery(profileId)
   const location = useLocation()
-  const crumbs: { to?: string; label: string }[] = [{ to: '/', label: 'Profiles' }]
-  if (location.pathname === '/profiles/new') crumbs.push({ label: 'New profile' })
+  const crumbs: { to?: string; label: string }[] = [{ to: '/app', label: 'Profiles' }]
+  if (location.pathname === '/app/profiles/new') crumbs.push({ label: 'New profile' })
   if (profileId) {
-    crumbs.push({ to: section ? `/profiles/${profileId}` : undefined, label: profile.data?.name ?? '…' })
+    crumbs.push({ to: section ? `/app/profiles/${profileId}` : undefined, label: profile.data?.name ?? '…' })
     if (section) crumbs.push({ label: SECTIONS[section] ?? section })
   }
   if (crumbs.length === 1) crumbs[0] = { label: 'Profiles' }

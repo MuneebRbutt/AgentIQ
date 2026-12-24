@@ -2,6 +2,7 @@
 
 Run from backend/ with the venv active:
 
+    python -m app.cli create-admin --email team@agentiq.test --name "Abdul Haseeb"   # admin console
     python -m app.cli create-operator --business "Grand Hotel" --email sara@grand.test --name "Sara"
     python -m app.cli create-operator --tenant-id <uuid> --email staff@grand.test --name "Ali Raza"
     python -m app.cli list-tenants
@@ -40,6 +41,7 @@ from pathlib import Path
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.admin.auth import AdminAuthService
 from app.agents.sentiment.agent import SentimentAgent
 from app.auth.models import Operator
 from app.auth.schemas import validate_new_email, validate_new_password
@@ -49,7 +51,7 @@ from app.core.clock import SystemClock
 from app.core.config import PROJECT_ROOT, Settings, get_settings
 from app.core.errors import AppError
 from app.db.session import create_engine, create_session_factory
-from app.deployment import index_is_missing, prefetch_models, setup_demo
+from app.deployment import ensure_admin, index_is_missing, prefetch_models, setup_demo
 from app.evaluation import command as evaluate_command
 from app.evaluation import sus
 from app.evaluation.runner import RunOptions
@@ -112,6 +114,20 @@ async def create_operator(settings: Settings, args: argparse.Namespace, password
             )
             print(f"Created operator {operator.email} ({operator.id})")
             print(f"Business: {tenant.name} (tenant id {tenant.id})")
+    finally:
+        await engine.dispose()
+
+
+async def create_admin(settings: Settings, args: argparse.Namespace, password: str) -> None:
+    """A platform administrator for the admin console (ADR-0015). Not possible over HTTP."""
+    engine = create_engine(settings)
+    try:
+        async with create_session_factory(engine)() as db:
+            service = AdminAuthService(db, settings, SystemClock())
+            admin = await service.create_admin(
+                email=args.email, full_name=args.name, password=password
+            )
+            print(f"Created administrator {admin.email} ({admin.id})")
     finally:
         await engine.dispose()
 
@@ -380,11 +396,21 @@ async def prepare(settings: Settings) -> None:
     email, password = settings.demo_operator_email, settings.demo_operator_password
     if email and password:
         await demo(settings, email, password.get_secret_value(), settings.demo_business_name)
+    admin_email, admin_password = settings.demo_admin_email, settings.demo_admin_password
+    if admin_email and admin_password:
+        created = await ensure_admin(settings, admin_email, admin_password.get_secret_value())
+        print(f"Administrator {admin_email} {'created' if created else 'already exists'}.")
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m app.cli", description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
+
+    admin = commands.add_parser(
+        "create-admin", help="Create a platform administrator (admin console)"
+    )
+    admin.add_argument("--email", required=True)
+    admin.add_argument("--name", required=True, help="Administrator's full name")
 
     create = commands.add_parser("create-operator", help="Create an operator account")
     owner = create.add_mutually_exclusive_group(required=True)
@@ -509,7 +535,14 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     settings = get_settings()
     try:
-        if args.command == "create-operator":
+        if args.command == "create-admin":
+            try:
+                validate_new_email(args.email)
+            except ValueError as exc:
+                print(f"Error: {exc}", file=sys.stderr)
+                return 1
+            asyncio.run(create_admin(settings, args, _prompt_password()))
+        elif args.command == "create-operator":
             try:
                 validate_new_email(args.email)  # fail before asking for a password
             except ValueError as exc:

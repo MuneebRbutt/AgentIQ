@@ -125,7 +125,7 @@ function EscalationItem({ escalation, profileId }: { escalation: Escalation; pro
             <span className="text-xs text-ink-3" title={formatDateTime(escalation.created_at)}>
               {formatRelative(escalation.created_at)}
             </span>
-            <Link to={`/profiles/${profileId}/conversations/${escalation.session_id}`} className="ml-auto inline-flex items-center gap-1.5 text-[13px] font-medium text-brand-ink hover:underline dark:text-brand">
+            <Link to={`/app/profiles/${profileId}/conversations/${escalation.session_id}`} className="ml-auto inline-flex items-center gap-1.5 text-[13px] font-medium text-brand-ink hover:underline dark:text-brand">
               <MessagesSquare aria-hidden className="size-3.5" />
               Read the conversation
             </Link>

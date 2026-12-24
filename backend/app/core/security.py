@@ -21,6 +21,9 @@ BCRYPT_MAX_PASSWORD_BYTES = 72
 _JWT_ALGORITHM = "HS256"
 _JWT_ISSUER = "agentiq"
 _JWT_AUDIENCE = "agentiq-dashboard"
+# Platform administrators get tokens for a different audience, so an operator's token is
+# rejected by the admin console's API and an admin's token by the operator dashboard's.
+ADMIN_AUDIENCE = "agentiq-admin"
 
 # Verified against when the email is unknown, so a failed login takes the same time
 # whether or not the account exists (FR-01-03: don't reveal which part was wrong).
@@ -62,13 +65,14 @@ def create_access_token(
     operator_id: uuid.UUID,
     session_id: uuid.UUID,
     issued_at: datetime,
+    audience: str = _JWT_AUDIENCE,
 ) -> tuple[str, datetime]:
     expires_at = issued_at + timedelta(minutes=settings.access_token_ttl_minutes)
     claims = {
         "sub": str(operator_id),
         "sid": str(session_id),
         "iss": _JWT_ISSUER,
-        "aud": _JWT_AUDIENCE,
+        "aud": audience,
         "iat": int(issued_at.timestamp()),
         "exp": int(expires_at.timestamp()),
     }
@@ -76,14 +80,16 @@ def create_access_token(
     return token, expires_at
 
 
-def decode_access_token(settings: Settings, token: str, *, now: datetime) -> AccessTokenClaims:
+def decode_access_token(
+    settings: Settings, token: str, *, now: datetime, audience: str = _JWT_AUDIENCE
+) -> AccessTokenClaims:
     try:
         claims = jwt.decode(
             token,
             settings.jwt_secret_key.get_secret_value(),
             algorithms=[_JWT_ALGORITHM],
             issuer=_JWT_ISSUER,
-            audience=_JWT_AUDIENCE,
+            audience=audience,
             # Time claims are checked against the injected clock below, not the wall clock.
             options={
                 "require": ["sub", "sid", "exp", "iat"],

@@ -25,6 +25,8 @@ from fastapi import FastAPI
 from sqlalchemy import make_url, text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
+from app.admin.auth import AdminAuthService
+from app.admin.models import PlatformAdmin
 from app.auth.models import Operator
 from app.auth.service import AuthService
 from app.core.clock import get_clock
@@ -197,6 +199,25 @@ class OperatorFactory:
         return await service.create_operator(
             tenant=tenant, email=email, full_name=full_name, password=password
         )
+
+    async def admin(
+        self, email: str = "team@agentiq.example.com", *, password: str = DEFAULT_PASSWORD
+    ) -> PlatformAdmin:
+        """A platform administrator for the admin console API (ADR-0015)."""
+        service = AdminAuthService(self.db, self.settings, self.clock)
+        return await service.create_admin(email=email, full_name="Test Admin", password=password)
+
+
+async def admin_headers(
+    client: httpx.AsyncClient, factory: OperatorFactory, email: str = "team@agentiq.example.com"
+) -> dict[str, str]:
+    """Create an administrator and log in; the Authorization header for the admin API."""
+    await factory.admin(email)
+    login = await client.post(
+        "/api/v1/admin/auth/login", json={"email": email, "password": DEFAULT_PASSWORD}
+    )
+    assert login.status_code == 200, login.text
+    return {"Authorization": f"Bearer {login.json()['access_token']}"}
 
 
 @pytest.fixture

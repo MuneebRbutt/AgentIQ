@@ -16,7 +16,7 @@ export const PROFILE_PAGES: ProfilePage[] = [
 ]
 
 export function profilePath(profileId: string, segment: string): string {
-  return segment ? `/profiles/${profileId}/${segment}` : `/profiles/${profileId}`
+  return segment ? `/app/profiles/${profileId}/${segment}` : `/app/profiles/${profileId}`
 }
 
 /** True when the key press happened while typing, so shortcuts stay out of the way. */

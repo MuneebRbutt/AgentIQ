@@ -27,7 +27,7 @@ export function OperatorMenu() {
             <p className="text-[13px] font-medium text-ink">{operator.full_name}</p>
             <p className="truncate text-xs text-ink-3">{operator.email}</p>
           </div>
-          <Link role="menuitem" to="/" onClick={close} className="mt-1 flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] text-ink-2 hover:bg-surface-2 hover:text-ink">
+          <Link role="menuitem" to="/app" onClick={close} className="mt-1 flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] text-ink-2 hover:bg-surface-2 hover:text-ink">
             <LayoutGrid aria-hidden className="size-4" />
             All profiles
           </Link>

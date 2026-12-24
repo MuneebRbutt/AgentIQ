@@ -1,8 +1,11 @@
-"""Email addresses that reach one of the caller's business profiles (FR-02-03; ADR-0011).
+"""Email addresses that reach a business profile (FR-02-03; ADR-0011, ADR-0015).
 
-GET    /profiles/{id}/email-addresses          addresses and the mailbox status
-POST   /profiles/{id}/email-addresses          connect an address
-DELETE /profiles/{id}/email-addresses/{aid}    disconnect it
+Administrators assign addresses; operators see them read-only through
+GET /profiles/{id}/channels.
+
+GET    /admin/profiles/{id}/email-addresses          addresses and the mailbox status
+POST   /admin/profiles/{id}/email-addresses          connect an address
+DELETE /admin/profiles/{id}/email-addresses/{aid}    disconnect it
 """
 
 import uuid
@@ -10,14 +13,14 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Response, status
 
-from app.api.v1.profiles import CurrentProfile
+from app.admin.dependencies import AdminProfile
 from app.channels.email.addresses import EmailAddressService
 from app.channels.email.api_schemas import EmailAddressIn, EmailAddressOut, EmailSetupOut
 from app.channels.email.models import EmailAddress
 from app.core.config import Settings, get_settings
 from app.db.session import DbSession
 
-router = APIRouter(prefix="/profiles/{profile_id}/email-addresses", tags=["email addresses"])
+router = APIRouter(prefix="/admin/profiles/{profile_id}/email-addresses", tags=["admin"])
 
 
 def get_email_address_service(db: DbSession) -> EmailAddressService:
@@ -27,13 +30,13 @@ def get_email_address_service(db: DbSession) -> EmailAddressService:
 Service = Annotated[EmailAddressService, Depends(get_email_address_service)]
 
 _NOT_FOUND: dict[int | str, dict[str, Any]] = {
-    status.HTTP_404_NOT_FOUND: {"description": "No such profile or address in your business"}
+    status.HTTP_404_NOT_FOUND: {"description": "No such profile or address"}
 }
 
 
 @router.get("", response_model=EmailSetupOut, responses=_NOT_FOUND)
 async def list_email_addresses(
-    profile: CurrentProfile,
+    profile: AdminProfile,
     service: Service,
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> EmailSetupOut:
@@ -55,14 +58,14 @@ async def list_email_addresses(
     },
 )
 async def add_email_address(
-    profile: CurrentProfile, body: EmailAddressIn, service: Service
+    profile: AdminProfile, body: EmailAddressIn, service: Service
 ) -> EmailAddress:
     return await service.add(profile, body.address)
 
 
 @router.delete("/{address_id}", status_code=status.HTTP_204_NO_CONTENT, responses=_NOT_FOUND)
 async def remove_email_address(
-    profile: CurrentProfile, address_id: uuid.UUID, service: Service
+    profile: AdminProfile, address_id: uuid.UUID, service: Service
 ) -> Response:
     await service.remove(profile, address_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

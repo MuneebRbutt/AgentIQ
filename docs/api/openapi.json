@@ -1,6 +1,72 @@
 {
   "components": {
     "schemas": {
+      "AdminOut": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_login_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Login At"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "full_name",
+          "last_login_at"
+        ],
+        "title": "AdminOut",
+        "type": "object"
+      },
+      "AdminTokenResponse": {
+        "properties": {
+          "access_token": {
+            "title": "Access Token",
+            "type": "string"
+          },
+          "admin": {
+            "$ref": "#/components/schemas/AdminOut"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "token_type": {
+            "const": "bearer",
+            "default": "bearer",
+            "title": "Token Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "access_token",
+          "expires_at",
+          "admin"
+        ],
+        "title": "AdminTokenResponse",
+        "type": "object"
+      },
       "AgentOutcome": {
         "properties": {
           "agent": {
@@ -683,6 +749,47 @@
         "title": "BookingRules",
         "type": "object"
       },
+      "BusinessDetail": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "operators": {
+            "items": {
+              "$ref": "#/components/schemas/OperatorOut"
+            },
+            "title": "Operators",
+            "type": "array"
+          },
+          "profiles": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileChannels"
+            },
+            "title": "Profiles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "created_at",
+          "operators",
+          "profiles"
+        ],
+        "title": "BusinessDetail",
+        "type": "object"
+      },
       "BusinessProfileConfig-Input": {
         "additionalProperties": false,
         "description": "Everything an operator configures for one business line (FR-08-04).\n\nMandatory (FR-08-05): name, domain, timezone, opening hours, at least one service,\nat least one resource, booking rules and the assistant greeting.",
@@ -903,6 +1010,56 @@
           "assistant"
         ],
         "title": "BusinessProfileConfig",
+        "type": "object"
+      },
+      "BusinessSummary": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "email_addresses": {
+            "title": "Email Addresses",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "open_escalations": {
+            "title": "Open Escalations",
+            "type": "integer"
+          },
+          "operators": {
+            "title": "Operators",
+            "type": "integer"
+          },
+          "phone_numbers": {
+            "title": "Phone Numbers",
+            "type": "integer"
+          },
+          "profiles": {
+            "title": "Profiles",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "created_at",
+          "operators",
+          "profiles",
+          "phone_numbers",
+          "email_addresses",
+          "open_escalations"
+        ],
+        "title": "BusinessSummary",
         "type": "object"
       },
       "CheckStatus": {
@@ -2047,6 +2204,54 @@
         "title": "MessageOut",
         "type": "object"
       },
+      "NewBusiness": {
+        "properties": {
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/NewOperator"
+          }
+        },
+        "required": [
+          "name",
+          "owner"
+        ],
+        "title": "NewBusiness",
+        "type": "object"
+      },
+      "NewOperator": {
+        "properties": {
+          "email": {
+            "maxLength": 320,
+            "minLength": 3,
+            "title": "Email",
+            "type": "string"
+          },
+          "full_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Full Name",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "full_name",
+          "password"
+        ],
+        "title": "NewOperator",
+        "type": "object"
+      },
       "OpeningInterval": {
         "additionalProperties": false,
         "description": "`closes` earlier than `opens` means the interval runs past midnight.",
@@ -2115,6 +2320,29 @@
           "last_login_at"
         ],
         "title": "OperatorOut",
+        "type": "object"
+      },
+      "OperatorUpdate": {
+        "description": "Deactivating an operator also ends every session they have open.",
+        "properties": {
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          },
+          "unlock": {
+            "default": false,
+            "title": "Unlock",
+            "type": "boolean"
+          }
+        },
+        "title": "OperatorUpdate",
         "type": "object"
       },
       "OverallStatus": {
@@ -2205,6 +2433,79 @@
         "title": "PhoneSetupOut",
         "type": "object"
       },
+      "PlatformCounts": {
+        "properties": {
+          "businesses": {
+            "title": "Businesses",
+            "type": "integer"
+          },
+          "conversations_last_7_days": {
+            "title": "Conversations Last 7 Days",
+            "type": "integer"
+          },
+          "email_addresses": {
+            "title": "Email Addresses",
+            "type": "integer"
+          },
+          "failed_follow_ups": {
+            "title": "Failed Follow Ups",
+            "type": "integer"
+          },
+          "open_escalations": {
+            "title": "Open Escalations",
+            "type": "integer"
+          },
+          "operators": {
+            "title": "Operators",
+            "type": "integer"
+          },
+          "phone_numbers": {
+            "title": "Phone Numbers",
+            "type": "integer"
+          },
+          "profiles": {
+            "title": "Profiles",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "businesses",
+          "operators",
+          "profiles",
+          "phone_numbers",
+          "email_addresses",
+          "conversations_last_7_days",
+          "open_escalations",
+          "failed_follow_ups"
+        ],
+        "title": "PlatformCounts",
+        "type": "object"
+      },
+      "PlatformOverview": {
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/PlatformCounts"
+          },
+          "environment": {
+            "title": "Environment",
+            "type": "string"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceStatus"
+            },
+            "title": "Services",
+            "type": "array"
+          }
+        },
+        "required": [
+          "environment",
+          "counts",
+          "services"
+        ],
+        "title": "PlatformOverview",
+        "type": "object"
+      },
       "Policy": {
         "additionalProperties": false,
         "properties": {
@@ -2226,6 +2527,80 @@
           "text"
         ],
         "title": "Policy",
+        "type": "object"
+      },
+      "ProfileChannels": {
+        "properties": {
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "email_addresses": {
+            "items": {
+              "$ref": "#/components/schemas/EmailAddressOut"
+            },
+            "title": "Email Addresses",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "phone_numbers": {
+            "items": {
+              "$ref": "#/components/schemas/PhoneNumberOut"
+            },
+            "title": "Phone Numbers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "domain",
+          "phone_numbers",
+          "email_addresses"
+        ],
+        "title": "ProfileChannels",
+        "type": "object"
+      },
+      "ProfileChannelsOut": {
+        "properties": {
+          "calls_enabled": {
+            "title": "Calls Enabled",
+            "type": "boolean"
+          },
+          "email_addresses": {
+            "items": {
+              "$ref": "#/components/schemas/EmailAddressOut"
+            },
+            "title": "Email Addresses",
+            "type": "array"
+          },
+          "email_enabled": {
+            "title": "Email Enabled",
+            "type": "boolean"
+          },
+          "phone_numbers": {
+            "items": {
+              "$ref": "#/components/schemas/PhoneNumberOut"
+            },
+            "title": "Phone Numbers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "phone_numbers",
+          "email_addresses",
+          "calls_enabled",
+          "email_enabled"
+        ],
+        "title": "ProfileChannelsOut",
         "type": "object"
       },
       "ProfileOut": {
@@ -2606,6 +2981,35 @@
           "name"
         ],
         "title": "Service",
+        "type": "object"
+      },
+      "ServiceStatus": {
+        "description": "One shared service the platform depends on. Never carries a key or password.",
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "configured",
+          "detail"
+        ],
+        "title": "ServiceStatus",
         "type": "object"
       },
       "SessionCreate": {
@@ -3156,7 +3560,7 @@
     },
     "securitySchemes": {
       "HTTPBearer": {
-        "description": "Access token from POST /api/v1/auth/login",
+        "description": "Access token from POST /api/v1/admin/auth/login",
         "scheme": "bearer",
         "type": "http"
       }
@@ -3168,6 +3572,732 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/admin/auth/login": {
+      "post": {
+        "operationId": "admin_login_api_v1_admin_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Invalid email or password"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Login",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/auth/logout": {
+      "post": {
+        "operationId": "admin_logout_api_v1_admin_auth_logout_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not logged in as an administrator"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Admin Logout",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/auth/me": {
+      "get": {
+        "operationId": "admin_me_api_v1_admin_auth_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not logged in as an administrator"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Admin Me",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/businesses": {
+      "get": {
+        "operationId": "list_businesses_api_v1_admin_businesses_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BusinessSummary"
+                  },
+                  "title": "Response List Businesses Api V1 Admin Businesses Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not logged in as an administrator"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Businesses",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "operationId": "create_business_api_v1_admin_businesses_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewBusiness"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not logged in as an administrator"
+          },
+          "409": {
+            "description": "The owner's email has an account already"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Business",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/businesses/{business_id}": {
+      "get": {
+        "operationId": "get_business_api_v1_admin_businesses__business_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "business_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Business Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not logged in as an administrator"
+          },
+          "404": {
+            "description": "No such business or operator"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Business",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/businesses/{business_id}/operators": {
+      "post": {
+        "operationId": "add_operator_api_v1_admin_businesses__business_id__operators_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "business_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Business Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewOperator"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not logged in as an administrator"
+          },
+          "404": {
+            "description": "No such business or operator"
+          },
+          "409": {
+            "description": "The email has an account already"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add Operator",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/operators/{operator_id}": {
+      "patch": {
+        "operationId": "update_operator_api_v1_admin_operators__operator_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "operator_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Operator Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperatorUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not logged in as an administrator"
+          },
+          "404": {
+            "description": "No such business or operator"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Operator",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/overview": {
+      "get": {
+        "operationId": "overview_api_v1_admin_overview_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformOverview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not logged in as an administrator"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Overview",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/profiles/{profile_id}/email-addresses": {
+      "get": {
+        "operationId": "list_email_addresses_api_v1_admin_profiles__profile_id__email_addresses_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailSetupOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such profile or address"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Email Addresses",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "operationId": "add_email_address_api_v1_admin_profiles__profile_id__email_addresses_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailAddressIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailAddressOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such profile or address"
+          },
+          "409": {
+            "description": "The address is connected to a profile already"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add Email Address",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/profiles/{profile_id}/email-addresses/{address_id}": {
+      "delete": {
+        "operationId": "remove_email_address_api_v1_admin_profiles__profile_id__email_addresses__address_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "address_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Address Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such profile or address"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Remove Email Address",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/profiles/{profile_id}/phone-numbers": {
+      "get": {
+        "operationId": "list_phone_numbers_api_v1_admin_profiles__profile_id__phone_numbers_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneSetupOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such profile or number"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Phone Numbers",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "operationId": "add_phone_number_api_v1_admin_profiles__profile_id__phone_numbers_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneNumberIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneNumberOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such profile or number"
+          },
+          "409": {
+            "description": "The number is connected to a profile already"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add Phone Number",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/profiles/{profile_id}/phone-numbers/{number_id}": {
+      "delete": {
+        "operationId": "remove_phone_number_api_v1_admin_profiles__profile_id__phone_numbers__number_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "number_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Number Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such profile or number"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Remove Phone Number",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "operationId": "login_api_v1_auth_login_post",
@@ -4348,6 +5478,57 @@
         ]
       }
     },
+    "/api/v1/profiles/{profile_id}/channels": {
+      "get": {
+        "operationId": "get_channels_api_v1_profiles__profile_id__channels_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileChannelsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such profile in your business"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Channels",
+        "tags": [
+          "channels"
+        ]
+      }
+    },
     "/api/v1/profiles/{profile_id}/documents": {
       "get": {
         "operationId": "list_documents_api_v1_profiles__profile_id__documents_get",
@@ -4578,173 +5759,6 @@
         "summary": "Get Document",
         "tags": [
           "knowledge"
-        ]
-      }
-    },
-    "/api/v1/profiles/{profile_id}/email-addresses": {
-      "get": {
-        "operationId": "list_email_addresses_api_v1_profiles__profile_id__email_addresses_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "profile_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Profile Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EmailSetupOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "description": "No such profile or address in your business"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "List Email Addresses",
-        "tags": [
-          "email addresses"
-        ]
-      },
-      "post": {
-        "operationId": "add_email_address_api_v1_profiles__profile_id__email_addresses_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "profile_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Profile Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EmailAddressIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EmailAddressOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "description": "No such profile or address in your business"
-          },
-          "409": {
-            "description": "The address is connected to a profile already"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Add Email Address",
-        "tags": [
-          "email addresses"
-        ]
-      }
-    },
-    "/api/v1/profiles/{profile_id}/email-addresses/{address_id}": {
-      "delete": {
-        "operationId": "remove_email_address_api_v1_profiles__profile_id__email_addresses__address_id__delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "address_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Address Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "profile_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Profile Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "404": {
-            "description": "No such profile or address in your business"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Remove Email Address",
-        "tags": [
-          "email addresses"
         ]
       }
     },
@@ -5336,173 +6350,6 @@
         "summary": "Ask",
         "tags": [
           "knowledge"
-        ]
-      }
-    },
-    "/api/v1/profiles/{profile_id}/phone-numbers": {
-      "get": {
-        "operationId": "list_phone_numbers_api_v1_profiles__profile_id__phone_numbers_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "profile_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Profile Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PhoneSetupOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "description": "No such profile or number in your business"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "List Phone Numbers",
-        "tags": [
-          "phone numbers"
-        ]
-      },
-      "post": {
-        "operationId": "add_phone_number_api_v1_profiles__profile_id__phone_numbers_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "profile_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Profile Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PhoneNumberIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PhoneNumberOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "description": "No such profile or number in your business"
-          },
-          "409": {
-            "description": "The number is connected to a profile already"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Add Phone Number",
-        "tags": [
-          "phone numbers"
-        ]
-      }
-    },
-    "/api/v1/profiles/{profile_id}/phone-numbers/{number_id}": {
-      "delete": {
-        "operationId": "remove_phone_number_api_v1_profiles__profile_id__phone_numbers__number_id__delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "number_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Number Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "profile_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Profile Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "404": {
-            "description": "No such profile or number in your business"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Remove Phone Number",
-        "tags": [
-          "phone numbers"
         ]
       }
     },

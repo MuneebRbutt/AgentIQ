@@ -20,7 +20,7 @@ function routes() {
 describe('getting around from the keyboard', () => {
   it('opens the command palette with Ctrl+K and jumps to the chosen page', async () => {
     routes()
-    const { user } = renderApp('/profiles/p1/escalations')
+    const { user } = renderApp('/app/profiles/p1/escalations')
     await screen.findByRole('heading', { name: 'Escalations' })
 
     await user.keyboard('{Control>}k{/Control}')
@@ -33,7 +33,7 @@ describe('getting around from the keyboard', () => {
 
   it('jumps with "g" then a page key, and lists the shortcuts on "?"', async () => {
     routes()
-    const { user } = renderApp('/profiles/p1/escalations')
+    const { user } = renderApp('/app/profiles/p1/escalations')
     await screen.findByRole('heading', { name: 'Escalations' })
 
     await user.keyboard('gc')

@@ -54,7 +54,7 @@ describe('conversation logs (TC-08 step 3)', () => {
         escalations: [],
       }),
     })
-    const { user } = renderApp('/profiles/p1/conversations')
+    const { user } = renderApp('/app/profiles/p1/conversations')
 
     const table = await screen.findByRole('table')
     expect(within(table).getByText('+92 300 1234567')).toBeInTheDocument()
@@ -71,7 +71,7 @@ describe('conversation logs (TC-08 step 3)', () => {
     expect(within(stages).getByText('410 ms')).toBeInTheDocument()
     expect(within(stages).getByText('Booking agent')).toBeInTheDocument()
     expect(within(stages).getByText(/Booked K7M2Q9 for 4/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'All conversations' })).toHaveAttribute('href', '/profiles/p1/conversations')
+    expect(screen.getByRole('link', { name: 'All conversations' })).toHaveAttribute('href', '/app/profiles/p1/conversations')
   })
 })
 
@@ -90,7 +90,7 @@ describe('test console (FR-08-02)', () => {
         timings: { total: 640 },
       }),
     })
-    const { user } = renderApp('/profiles/p1/console')
+    const { user } = renderApp('/app/profiles/p1/console')
 
     await user.type(await screen.findByLabelText(/Pretend to call from/), '+92 300 1234567')
     await user.click(screen.getByRole('button', { name: 'Start a conversation' }))
@@ -101,7 +101,7 @@ describe('test console (FR-08-02)', () => {
 
     expect(await screen.findByText('I am sorry. I have asked our manager to call you back.')).toBeInTheDocument()
     expect(screen.getByText(/Handed over to your team/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Open escalations' })).toHaveAttribute('href', '/profiles/p1/escalations')
+    expect(screen.getByRole('link', { name: 'Open escalations' })).toHaveAttribute('href', '/app/profiles/p1/escalations')
     expect(screen.queryByLabelText('Message')).not.toBeInTheDocument()
     expect(calls.find((call) => call.path === '/api/v1/profiles/p1/sessions')?.body).toEqual({ customer_phone: '+92 300 1234567' })
     expect(calls.find((call) => call.path.endsWith('/messages'))?.body).toEqual({ text: 'This is the worst service, I want a manager' })
@@ -140,7 +140,7 @@ describe('escalations (FR-06-04)', () => {
         return { id: 'e1', status }
       },
     })
-    const { user } = renderApp('/profiles/p1/escalations')
+    const { user } = renderApp('/app/profiles/p1/escalations')
 
     expect(await screen.findByText(/This is the worst service/)).toBeInTheDocument()
     await user.type(screen.getByLabelText('Note'), 'Called back and apologised')
@@ -168,7 +168,7 @@ describe('overview (FR-08-03)', () => {
         follow_ups: { sent: 6, failed: 0, total: 6 },
       }),
     })
-    const { user } = renderApp('/profiles/p1')
+    const { user } = renderApp('/app/profiles/p1')
 
     expect(await screen.findByText('25% of conversations')).toBeInTheDocument()
     expect(screen.getByText('21 customer messages')).toBeInTheDocument()

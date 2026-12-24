@@ -1,8 +1,10 @@
 import { ArrowRight, CalendarCheck, MessageSquareText, Pause, PhoneIncoming, Play, RotateCcw, Siren } from 'lucide-react'
+import { motion } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 
+import { HeroMesh } from '../../components/motion/HeroMesh'
 import { cx } from '../../components/ui'
 import { AGENTS, STEPS, type AgentKey, type Note, type Step, type TraceLane } from './callScript'
 
@@ -108,14 +110,32 @@ export function CallStage() {
   const done = reached >= STEPS.length && !playing
 
   return (
-    <section id="call" aria-labelledby="hero-title" style={STAGE_VARS} className="relative isolate overflow-x-clip bg-[#0a1f1c] text-[#e6f4f1]">
-      <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(rgb(255_255_255/0.035)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.035)_1px,transparent_1px)] bg-[size:32px_32px]" />
-      <div className="mx-auto grid max-w-[1320px] gap-10 px-5 pt-8 pb-20 sm:px-8 lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] lg:gap-16 lg:pt-16 lg:pb-28">
+    <section id="call" aria-labelledby="hero-title" style={STAGE_VARS} className="obsidian-stage stage-grid relative isolate overflow-x-clip border-b border-white/10">
+      <HeroMesh />
+      <div className="mx-auto grid max-w-[1320px] gap-10 px-5 pt-8 pb-20 sm:px-8 lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] lg:gap-16 lg:pt-14 lg:pb-28">
         {/* The switchboard: what the call has set in motion so far. */}
         <div>
-          <h1 id="hero-title" className="text-[clamp(2.1rem,4.6vw,3.6rem)] leading-[1.02] font-semibold tracking-[-0.035em] text-balance">
-            One call. Four agents. Every step on the record.
-          </h1>
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+            className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#3ac8b2]/30 bg-[#3ac8b2]/10 px-3 py-1 text-xs font-medium text-[#8ee8da]"
+          >
+            <span aria-hidden className="relative flex size-2">
+              <span className="animate-pulse-ring absolute inline-flex h-full w-full rounded-full bg-[#3ac8b2]" />
+              <span className="relative inline-flex size-2 rounded-full bg-[#3ac8b2]" />
+            </span>
+            Multi-Agent Customer Support · FYP 2026
+          </motion.div>
+          <motion.h1
+            id="hero-title"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
+            className="text-[clamp(2.1rem,4.6vw,3.6rem)] leading-[1.02] font-semibold tracking-[-0.035em] text-balance"
+          >
+            One call. Four agents. <span className="text-[#5ad8c4]">Every step on the record.</span>
+          </motion.h1>
           <p className="mt-4 max-w-[34ch] text-[15px] leading-6 text-[#a9c9c2] sm:mt-5 sm:text-[17px] sm:leading-7">
             AgentIQ answers the phone for hotels, clinics and restaurants. An orchestrator splits each request and hands it to specialist agents, and you can read exactly what each one did.
           </p>
@@ -145,7 +165,7 @@ export function CallStage() {
             </button>
           </div>
 
-          <SwitchboardPanel className="mt-10 hidden lg:sticky lg:top-24 lg:block" focusAgents={current.note.agents} reached={reached} events={events} used={used} />
+          <SwitchboardPanel className="mt-10 hidden lg:sticky lg:top-24 lg:block" focusAgents={current.note.agents} reached={reached} events={events} used={used} playing={playing} />
         </div>
 
         {/* The call itself. */}
@@ -225,7 +245,7 @@ export function CallStage() {
               The conversation and its turn trace are kept too. None of this was set up in code: it all comes from the hotel’s business profile.
             </p>
           </div>
-          <SwitchboardPanel className="mt-6 lg:hidden" focusAgents={current.note.agents} reached={reached} events={events} used={used} />
+          <SwitchboardPanel className="mt-6 lg:hidden" focusAgents={current.note.agents} reached={reached} events={events} used={used} playing={playing} />
         </div>
       </div>
     </section>
@@ -242,17 +262,26 @@ function SwitchboardPanel({
   reached,
   events,
   used,
+  playing,
 }: {
   className: string
   focusAgents: AgentKey[]
   reached: number
   events: Event[]
   used: (key: AgentKey) => number
+  playing: boolean
 }) {
   return (
-      <div className={cx('rounded-2xl border border-white/10 bg-[#0d2925]/80 p-4 backdrop-blur-sm', className)}>
-            <div className="flex items-center justify-between px-1 text-xs text-[#8fb5ae]">
-              <span>Switchboard</span>
+      <div className={cx('rounded-2xl border border-white/12 bg-[#0a211e]/85 p-4 backdrop-blur-md', className)}>
+            <div className="flex items-center justify-between px-1 text-xs text-[#91b6af]">
+              <span className="flex items-center gap-2">
+                <span className="font-semibold tracking-wide uppercase">Switchboard</span>
+                <span aria-hidden className="flex h-3 items-end gap-[2px]">
+                  <span className={cx('h-3 w-[2px] rounded-full bg-[#3ac8b2]', playing ? 'animate-eq-bar' : 'opacity-40')} />
+                  <span className={cx('h-2 w-[2px] rounded-full bg-[#3ac8b2]', playing ? 'animate-eq-bar' : 'opacity-40')} style={{ animationDelay: '180ms' }} />
+                  <span className={cx('h-3 w-[2px] rounded-full bg-[#3ac8b2]', playing ? 'animate-eq-bar' : 'opacity-40')} style={{ animationDelay: '320ms' }} />
+                </span>
+              </span>
               <span className="font-mono tabular-nums" aria-label={`Call time ${clock(reached * STEP_SECONDS)}`}>
                 {clock(reached * STEP_SECONDS)}
               </span>
@@ -266,13 +295,14 @@ function SwitchboardPanel({
                     key={agent.key}
                     className={cx(
                       'flex items-center gap-3 rounded-lg px-2.5 py-2 transition-[background-color] duration-300',
-                      lit ? 'bg-white/[0.07]' : 'bg-transparent',
+                      lit ? 'bg-white/[0.08]' : 'bg-transparent',
                     )}
                   >
                     <span className="relative grid size-3 place-items-center">
+                      {lit && <span aria-hidden className="animate-pulse-ring absolute inset-0 rounded-full" style={{ background: agent.color }} />}
                       <span
-                        className={cx('size-2.5 rounded-full transition-[opacity,box-shadow] duration-300', lit ? 'opacity-100' : 'opacity-30')}
-                        style={{ background: agent.color, boxShadow: lit ? `0 0 0 4px color-mix(in srgb, ${agent.color} 22%, transparent)` : 'none' }}
+                        className={cx('relative size-2.5 rounded-full transition-opacity duration-300', lit ? 'opacity-100' : 'opacity-30')}
+                        style={{ background: agent.color }}
                       />
                     </span>
                     <span className="min-w-0 flex-1">

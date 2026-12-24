@@ -31,7 +31,7 @@ function routes(validate: (call: Call) => unknown) {
 describe('creating a business profile (TC-08)', () => {
   it('step 1: creates a profile from a template and opens it', async () => {
     const calls = routes(() => ({ valid: true, errors: [] }))
-    const { user } = renderApp('/profiles/new')
+    const { user } = renderApp('/app/profiles/new')
 
     await user.click(await screen.findByRole('button', { name: 'Use this template' }))
     expect(await screen.findByLabelText('Business name')).toHaveValue('Spice Garden')
@@ -53,7 +53,7 @@ describe('creating a business profile (TC-08)', () => {
         { loc: ['services'], msg: 'List should have at least 1 item after validation, not 0', type: 'too_short' },
       ],
     }))
-    const { user } = renderApp('/profiles/new')
+    const { user } = renderApp('/app/profiles/new')
 
     await user.click(await screen.findByRole('button', { name: 'Start blank' }))
     await user.type(await screen.findByLabelText('Business name'), 'Grand Hotel')

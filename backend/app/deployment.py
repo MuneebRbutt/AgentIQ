@@ -6,7 +6,9 @@ The container runs `python -m app.cli prepare` before the API starts (backend/do
   as it is after every deploy on a host without a persistent disk;
 - with `DEMO_OPERATOR_EMAIL` and `DEMO_OPERATOR_PASSWORD` set, the demo business is created
   once: an operator and the three example profiles (hotel, restaurant, clinic), so a fresh
-  deployment can be logged into straight away (M12: three live demo profiles).
+  deployment can be logged into straight away (M12: three live demo profiles);
+- with `DEMO_ADMIN_EMAIL` and `DEMO_ADMIN_PASSWORD` set, a platform administrator is created
+  once, for the admin console (ADR-0015).
 
 `prefetch_models` downloads the embedding and sentiment models while the image is built, so
 a cold start never waits for a download.
@@ -17,6 +19,8 @@ from dataclasses import dataclass, field
 
 from sqlalchemy import func, select
 
+from app.admin.auth import AdminAuthService
+from app.admin.models import PlatformAdmin
 from app.auth.models import Operator
 from app.auth.service import AuthService
 from app.core.clock import SystemClock
@@ -111,3 +115,23 @@ async def setup_demo(settings: Settings, email: str, password: str, business: st
         created_profiles=len(setup.created_profiles),
     )
     return setup
+
+
+async def ensure_admin(settings: Settings, email: str, password: str) -> bool:
+    """Create the platform administrator if missing. True if it was created; an existing
+    administrator keeps their password."""
+    engine = create_engine(settings)
+    try:
+        async with create_session_factory(engine)() as db:
+            existing = await db.scalar(
+                select(PlatformAdmin.id).where(PlatformAdmin.email == email.strip().lower())
+            )
+            if existing is not None:
+                return False
+            await AdminAuthService(db, settings, SystemClock()).create_admin(
+                email=email, full_name="AgentIQ Administrator", password=password
+            )
+            log.info("demo_admin_created")
+            return True
+    finally:
+        await engine.dispose()

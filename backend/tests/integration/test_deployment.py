@@ -46,3 +46,26 @@ async def test_the_demo_business_is_created_once(
     async with httpx.AsyncClient(transport=transport, base_url="http://internal") as client:
         login = await client.post("/api/v1/auth/login", json={"email": EMAIL, "password": PASSWORD})
         assert login.status_code == 200  # the first password still works
+
+
+async def test_the_demo_administrator_is_created_once(
+    live_app: FastAPI,
+    live_client: httpx.AsyncClient,
+    integration_settings: Settings,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    settings = integration_settings.model_copy(
+        update={
+            "demo_admin_email": "Team@AgentIQ.test",
+            "demo_admin_password": SecretStr(PASSWORD),
+        }
+    )
+    await prepare(settings)
+    await prepare(settings)  # every container start; nothing changes the second time
+
+    out = capsys.readouterr().out
+    assert "created" in out and "already exists" in out
+    login = await live_client.post(
+        "/api/v1/admin/auth/login", json={"email": "team@agentiq.test", "password": PASSWORD}
+    )
+    assert login.status_code == 200

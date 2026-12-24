@@ -33,7 +33,7 @@ export function ConversationDetailPage() {
   })
 
   const back = (
-    <Link to={`/profiles/${profile.id}/conversations`} className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-2 hover:text-ink">
+    <Link to={`/app/profiles/${profile.id}/conversations`} className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-2 hover:text-ink">
       <ArrowLeft aria-hidden className="size-4" />
       All conversations
     </Link>
@@ -65,7 +65,7 @@ export function ConversationDetailPage() {
               key={escalation.id}
               title="Handed over to your team"
               action={
-                <Link to={`/profiles/${profile.id}/escalations`} className="text-[13px] font-medium text-ink underline underline-offset-2">
+                <Link to={`/app/profiles/${profile.id}/escalations`} className="text-[13px] font-medium text-ink underline underline-offset-2">
                   Open escalations
                 </Link>
               }

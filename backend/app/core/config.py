@@ -177,6 +177,10 @@ class Settings(BaseSettings):
     demo_operator_email: str | None = None
     demo_operator_password: SecretStr | None = None
     demo_business_name: str = "AgentIQ Demo"
+    # When both are set, `prepare` also creates this platform administrator once, so the
+    # admin console (/admin) can be logged into on a fresh deployment (ADR-0015).
+    demo_admin_email: str | None = None
+    demo_admin_password: SecretStr | None = None
 
     @field_validator(
         "public_base_url",
@@ -189,6 +193,7 @@ class Settings(BaseSettings):
         "imap_username",
         "frontend_dist",
         "demo_operator_email",
+        "demo_admin_email",
         mode="before",
     )
     @classmethod
@@ -203,6 +208,7 @@ class Settings(BaseSettings):
         "tts_api_key",
         "imap_password",
         "demo_operator_password",
+        "demo_admin_password",
         mode="before",
     )
     @classmethod

@@ -26,7 +26,7 @@ export function ProfilesPage() {
         title="Business profiles"
         description={`${operator ? `Welcome back, ${operator.full_name.split(' ')[0]}. ` : ''}Each profile is one business line your assistant answers for: its services, rules and knowledge.`}
         actions={
-          <ButtonLink to="/profiles/new" icon={<Plus aria-hidden className="size-4" />}>
+          <ButtonLink to="/app/profiles/new" icon={<Plus aria-hidden className="size-4" />}>
             New profile
           </ButtonLink>
         }
@@ -46,7 +46,7 @@ export function ProfilesPage() {
             icon={<Building2 />}
             title="Set up your first business"
             action={
-              <ButtonLink to="/profiles/new" icon={<Plus aria-hidden className="size-4" />}>
+              <ButtonLink to="/app/profiles/new" icon={<Plus aria-hidden className="size-4" />}>
                 New profile
               </ButtonLink>
             }
@@ -72,7 +72,7 @@ export function ProfilesPage() {
             ))}
             <li>
               <Link
-                to="/profiles/new"
+                to="/app/profiles/new"
                 className="flex h-full min-h-48 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong text-[13px] font-medium text-ink-3 transition-colors hover:border-brand hover:bg-brand-soft/40 hover:text-brand-ink dark:hover:text-brand"
               >
                 <Plus aria-hidden className="size-5" />
@@ -93,7 +93,7 @@ function ProfileCard({ profile }: { profile: ProfileSummary }) {
   const openEscalations = week.data?.escalations.open ?? 0
   return (
     <Link
-      to={`/profiles/${profile.id}`}
+      to={`/app/profiles/${profile.id}`}
       className="group flex h-full flex-col rounded-xl border border-line bg-surface p-5 shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-pop"
     >
       <div className="flex items-start gap-3">

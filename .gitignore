@@ -39,3 +39,8 @@ backend/data/
 
 # Evaluation runs: keep report.md and summary.csv, not the full transcripts
 eval/reports/**/results.json
+
+# Architecture film: rendered output and build tooling
+docs/video/node_modules/
+docs/video/.render-tmp/
+docs/video/*.mp4

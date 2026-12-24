@@ -67,7 +67,7 @@ function Palette({ onClose, profileId, onShowShortcuts }: { onClose: () => void;
       ...pages,
       ...switchTo,
       { id: 'all', group: 'Business profiles', label: 'All profiles', icon: <LayoutGrid aria-hidden />, keys: ['G', 'P'], run: go('/') },
-      { id: 'new', group: 'Business profiles', label: 'New profile', hint: 'Start from an example or a blank form', icon: <Plus aria-hidden />, run: go('/profiles/new') },
+      { id: 'new', group: 'Business profiles', label: 'New profile', hint: 'Start from an example or a blank form', icon: <Plus aria-hidden />, run: go('/app/profiles/new') },
       { id: 'light', group: 'Preferences', label: 'Light theme', icon: <Sun aria-hidden />, run: () => choose('light') },
       { id: 'dark', group: 'Preferences', label: 'Dark theme', icon: <Moon aria-hidden />, run: () => choose('dark') },
       { id: 'system', group: 'Preferences', label: 'Match system theme', icon: <Monitor aria-hidden />, run: () => choose('system') },

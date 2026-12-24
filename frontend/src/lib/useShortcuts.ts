@@ -27,7 +27,7 @@ export function useShortcuts({ profileId, openPalette, openShortcuts }: { profil
       if (pending.current > Date.now()) {
         pending.current = 0
         if (key === 'p') {
-          navigate('/')
+          navigate('/app')
           return
         }
         const page = PROFILE_PAGES.find((item) => item.key === key)

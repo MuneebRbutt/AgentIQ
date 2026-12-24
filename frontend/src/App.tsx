@@ -1,7 +1,9 @@
 import { lazy, Suspense } from 'react'
 import type { ComponentType } from 'react'
-import { Route, Routes } from 'react-router'
+import { Navigate, Outlet, Route, Routes, useParams } from 'react-router'
 
+import { AdminAuthProvider } from './api/admin-auth'
+import { AdminShell } from './components/admin/AdminShell'
 import { AppShell } from './components/shell/AppShell'
 import { Loading } from './components/ui'
 import { LoginPage } from './pages/LoginPage'
@@ -12,6 +14,11 @@ function page<K extends string>(load: () => Promise<Record<K, ComponentType>>, n
   return lazy(async () => ({ default: (await load())[name] }))
 }
 
+const LandingPage = page(() => import('./pages/LandingPage'), 'LandingPage')
+const AdminLoginPage = page(() => import('./pages/admin/AdminLoginPage'), 'AdminLoginPage')
+const AdminOverviewPage = page(() => import('./pages/admin/AdminOverviewPage'), 'AdminOverviewPage')
+const AdminBusinessesPage = page(() => import('./pages/admin/AdminBusinessesPage'), 'AdminBusinessesPage')
+const AdminBusinessPage = page(() => import('./pages/admin/AdminBusinessPage'), 'AdminBusinessPage')
 const ProfilesPage = page(() => import('./pages/ProfilesPage'), 'ProfilesPage')
 const NewProfilePage = page(() => import('./pages/NewProfilePage'), 'NewProfilePage')
 const ProfileLayout = page(() => import('./pages/profile/ProfileLayout'), 'ProfileLayout')
@@ -26,13 +33,18 @@ const EscalationsPage = page(() => import('./pages/profile/EscalationsPage'), 'E
 const BookingsPage = page(() => import('./pages/profile/BookingsPage'), 'BookingsPage')
 const FollowUpsPage = page(() => import('./pages/profile/FollowUpsPage'), 'FollowUpsPage')
 
-// The operator dashboard (FR-08). Everything but the login page needs a session.
+// Three separate surfaces (ADR-0015), each with its own entry point and login:
+//   /         the public landing page, for visitors
+//   /app      the operator dashboard, for business owners (login at /login)
+//   /admin    the admin console, for the AgentIQ team (login at /admin/login)
 export function AppRoutes() {
   return (
     <Suspense fallback={<Loading label="Loading the page…" className="p-6" />}>
       <Routes>
+        <Route index element={<LandingPage />} />
+
         <Route path="login" element={<LoginPage />} />
-        <Route element={<AppShell />}>
+        <Route path="app" element={<AppShell />}>
           <Route index element={<ProfilesPage />} />
           <Route path="profiles/new" element={<NewProfilePage />} />
           <Route path="profiles/:profileId" element={<ProfileLayout />}>
@@ -49,7 +61,35 @@ export function AppRoutes() {
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>
+
+        <Route path="admin" element={<AdminRoot />}>
+          <Route path="login" element={<AdminLoginPage />} />
+          <Route element={<AdminShell />}>
+            <Route index element={<AdminOverviewPage />} />
+            <Route path="businesses" element={<AdminBusinessesPage />} />
+            <Route path="businesses/:businessId" element={<AdminBusinessPage />} />
+            <Route path="*" element={<Navigate to="/admin" replace />} />
+          </Route>
+        </Route>
+
+        {/* Links to the dashboard from before the split (bookmarks, old docs). */}
+        <Route path="profiles/*" element={<LegacyProfileRedirect />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>
   )
+}
+
+/** The admin login lives only under /admin, so operator pages never check it. */
+function AdminRoot() {
+  return (
+    <AdminAuthProvider>
+      <Outlet />
+    </AdminAuthProvider>
+  )
+}
+
+function LegacyProfileRedirect() {
+  const rest = useParams()['*'] ?? ''
+  return <Navigate to={`/app/profiles/${rest}`} replace />
 }

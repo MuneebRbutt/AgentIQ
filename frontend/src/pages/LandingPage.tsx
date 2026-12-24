@@ -1,4 +1,6 @@
+import Lenis from 'lenis'
 import { ArrowRight, BookOpen, CalendarDays, LogIn, MessageCircleMore, Moon, PhoneCall, Siren, Sun } from 'lucide-react'
+import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
@@ -18,12 +20,28 @@ const NAV = [
 /** The public front door at `/` for visitors: one sample call explained step by step,
  *  then the architecture, the operator side, the evaluation method and the team. */
 export function LandingPage() {
+  // Smooth inertial scrolling on the public landing page only (disabled under reduced motion).
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const lenis = new Lenis({ duration: 1.05, smoothWheel: true })
+    let raf = 0
+    const loop = (time: number) => {
+      lenis.raf(time)
+      raf = window.requestAnimationFrame(loop)
+    }
+    raf = window.requestAnimationFrame(loop)
+    return () => {
+      window.cancelAnimationFrame(raf)
+      lenis.destroy()
+    }
+  }, [])
+
   return (
     <div className="min-h-screen bg-canvas">
       <a href="#call" className="sr-only z-[70] rounded-md bg-surface px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Skip to content
       </a>
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0a1f1c]/90 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#051311]/90 backdrop-blur-md">
         <nav aria-label="Main" className="mx-auto flex h-16 max-w-[1320px] items-center gap-6 px-5 sm:px-8">
           <a href="#call" className="flex items-center gap-2.5 rounded-lg" style={{ ['--brand' as string]: '#3cc4ae', ['--on-brand' as string]: '#06231e' }}>
             <LogoMark />
@@ -63,7 +81,7 @@ export function LandingPage() {
         <TeamSection />
       </main>
 
-      <footer className="bg-[#0a1f1c] text-[#e6f4f1]">
+      <footer className="obsidian-stage text-[#e9f6f3]">
         <div className="mx-auto flex max-w-[1320px] flex-col gap-8 px-5 py-16 sm:px-8 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="max-w-[22ch] text-[clamp(1.75rem,3vw,2.5rem)] leading-tight font-semibold tracking-[-0.03em] text-balance">

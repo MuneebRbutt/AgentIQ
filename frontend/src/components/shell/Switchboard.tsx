@@ -43,10 +43,10 @@ export function Switchboard() {
   ]
 
   return (
-    <div aria-hidden className="relative hidden overflow-hidden bg-[#0a1f1c] lg:flex lg:flex-col lg:justify-center">
-      <div className="absolute inset-0 bg-[linear-gradient(rgb(255_255_255/0.035)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.035)_1px,transparent_1px)] bg-[size:32px_32px]" />
+    <div aria-hidden className="obsidian-stage stage-grid relative hidden overflow-hidden lg:flex lg:flex-col lg:justify-center">
       <div className="relative mx-auto w-full max-w-2xl px-10">
-        <p className="max-w-md text-[26px] leading-tight font-semibold tracking-[-0.02em] text-[#e6f4f1]">
+        <p className="mb-3 text-xs font-semibold tracking-wider text-[#5ad8c4] uppercase">Live routing architecture</p>
+        <p className="max-w-md text-[26px] leading-tight font-semibold tracking-[-0.02em] text-[#eaf6f3]">
           Every customer message, understood and routed to the right specialist.
         </p>
         <p className="mt-3 max-w-md text-sm leading-6 text-[#8fb5ae]">

@@ -11,7 +11,7 @@ import { formatRelative, humanize } from '../../lib/format'
 export function ProfileLayout() {
   const { profileId = '' } = useParams()
   const profile = useProfileQuery(profileId)
-  const onConsole = useMatch('/profiles/:profileId/console')
+  const onConsole = useMatch('/app/profiles/:profileId/console')
 
   if (profile.isPending) {
     return (
@@ -38,7 +38,7 @@ export function ProfileLayout() {
           </p>
         </div>
         {!onConsole && (
-          <ButtonLink to={`/profiles/${profile.data.id}/console`} variant="secondary" icon={<MessageCircleMore aria-hidden className="size-4" />}>
+          <ButtonLink to={`/app/profiles/${profile.data.id}/console`} variant="secondary" icon={<MessageCircleMore aria-hidden className="size-4" />}>
             Try the assistant
           </ButtonLink>
         )}

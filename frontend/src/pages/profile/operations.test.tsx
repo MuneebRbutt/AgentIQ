@@ -53,7 +53,7 @@ describe('follow-ups (FR-07)', () => {
         return { ...REMINDER, status }
       },
     })
-    const { user } = renderApp('/profiles/p1/follow-ups')
+    const { user } = renderApp('/app/profiles/p1/follow-ups')
 
     const table = await screen.findByRole('table', { name: 'Follow-ups' })
     expect(within(table).getByText('Scheduled')).toBeInTheDocument()
@@ -84,7 +84,7 @@ describe('knowledge (FR-05)', () => {
         alternatives: [],
       }),
     })
-    const { user } = renderApp('/profiles/p1/knowledge')
+    const { user } = renderApp('/app/profiles/p1/knowledge')
 
     expect(await screen.findByText('No documents yet')).toBeInTheDocument()
     await user.type(screen.getByLabelText('Question'), 'Do you have vegetarian food?')
@@ -102,7 +102,7 @@ describe('the dashboard shell', () => {
       'GET /api/v1/profiles': () => [],
       'GET /api/v1/health': () => reply(503, { status: 'degraded', version: '0.1.0', checks: { database: 'unavailable', redis: 'ok' } }),
     })
-    const { user } = renderApp('/')
+    const { user } = renderApp('/app')
 
     await user.click(await screen.findByRole('button', { name: 'System status: Service degraded' }))
     const services = screen.getByRole('list', { name: 'Service status' })
@@ -115,7 +115,7 @@ describe('the dashboard shell', () => {
       'POST /api/v1/profiles/validate': () => ({ valid: true, errors: [] }),
       'GET /api/v1/profiles/p1/sessions': () => [],
     })
-    const { user } = renderApp('/profiles/p1/settings')
+    const { user } = renderApp('/app/profiles/p1/settings')
 
     const name = await screen.findByLabelText('Business name')
     await user.clear(name)

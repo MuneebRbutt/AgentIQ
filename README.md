@@ -43,7 +43,14 @@ npm ci
 cd ..
 ```
 
-Then create your first operator account (there is no public sign-up). This makes a new
+Create an administrator for the admin console at `/admin` (ADR-0015):
+
+```powershell
+python -m app.cli create-admin --email you@agentiq.test --name "Your Name"
+```
+
+Then create your first operator account (there is no public sign-up; you can also onboard
+a business from the admin console). This makes a new
 business and asks for a password:
 
 ```powershell

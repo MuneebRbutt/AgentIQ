@@ -91,7 +91,7 @@ function Figures({ data, profileId }: { data: Analytics; profileId: string }) {
         <Notice tone="warn" title="Some conversations need a person">
           {openEscalations > 0 && (
             <>
-              <Link to={`/profiles/${profileId}/escalations`} className="font-medium text-ink underline underline-offset-2">
+              <Link to={`/app/profiles/${profileId}/escalations`} className="font-medium text-ink underline underline-offset-2">
                 {openEscalations} escalation{openEscalations === 1 ? ' is' : 's are'} waiting for a call-back.
               </Link>{' '}
             </>
@@ -101,18 +101,18 @@ function Figures({ data, profileId }: { data: Analytics; profileId: string }) {
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi to={`/profiles/${profileId}/conversations`} index={0} icon={<MessagesSquare />} label="Conversations" value={conversations} note={`${formatNumber(data.customer_messages)} customer messages`} />
+        <Kpi to={`/app/profiles/${profileId}/conversations`} index={0} icon={<MessagesSquare />} label="Conversations" value={conversations} note={`${formatNumber(data.customer_messages)} customer messages`} />
         <Kpi
-          to={`/profiles/${profileId}/escalations`}
+          to={`/app/profiles/${profileId}/escalations`}
           index={1}
           icon={<Siren />}
           label="Handed to your team"
           value={handedOff}
           note={conversations ? `${formatPercent(handedOff, conversations)} of conversations` : 'None yet'}
         />
-        <Kpi to={`/profiles/${profileId}/bookings`} index={2} icon={<CalendarCheck />} label="Bookings" value={data.bookings.confirmed ?? 0} note={`${formatNumber(data.bookings.cancelled ?? 0)} cancelled`} />
+        <Kpi to={`/app/profiles/${profileId}/bookings`} index={2} icon={<CalendarCheck />} label="Bookings" value={data.bookings.confirmed ?? 0} note={`${formatNumber(data.bookings.cancelled ?? 0)} cancelled`} />
         <Kpi
-          to={`/profiles/${profileId}/conversations`}
+          to={`/app/profiles/${profileId}/conversations`}
           index={3}
           icon={<Clock3 />}
           label="Reply time"
@@ -219,7 +219,10 @@ function Freshness({ updatedAt, fetching, onRefresh }: { updatedAt: number; fetc
   const seconds = Math.max(0, Math.round((now - updatedAt) / 1000))
   return (
     <span className="flex items-center gap-1 text-xs text-ink-3">
-      <span aria-hidden className={cx('size-1.5 rounded-full bg-good', fetching && 'animate-shimmer')} />
+      <span aria-hidden className="relative flex size-2">
+        <span className={cx('absolute inset-0 rounded-full bg-good', fetching ? 'animate-shimmer' : 'animate-pulse-ring')} />
+        <span className="relative size-2 rounded-full bg-good" />
+      </span>
       <span aria-live="polite">{fetching ? 'Updating…' : seconds < 30 ? 'Live · just updated' : `Live · updated ${formatRelative(new Date(updatedAt).toISOString(), now)}`}</span>
       <IconButton label="Refresh the figures" size="sm" onClick={onRefresh} disabled={fetching}>
         <RefreshCw aria-hidden className={cx('size-3.5', fetching && 'animate-spin')} />
@@ -240,7 +243,7 @@ function QuickActions({ profileId }: { profileId: string }) {
       {ACTIONS.map((action) => (
         <Link
           key={action.segment}
-          to={`/profiles/${profileId}/${action.segment}`}
+          to={`/app/profiles/${profileId}/${action.segment}`}
           className="group flex items-center gap-3 rounded-xl border border-line bg-surface px-3.5 py-3 shadow-card transition-[border-color,background-color] hover:border-brand hover:bg-brand-soft/50"
         >
           <span className="text-ink-3 transition-colors group-hover:text-brand [&>svg]:size-4">{action.icon}</span>

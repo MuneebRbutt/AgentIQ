@@ -37,7 +37,13 @@ from app.profiles.schema import Domain
 from app.profiles.service import ProfileService
 from app.providers.speech import SpeechError
 from tests.fakes import FakeLLM
-from tests.integration.conftest import DEFAULT_PASSWORD, FakeClock, OperatorFactory, next_tuesday
+from tests.integration.conftest import (
+    DEFAULT_PASSWORD,
+    FakeClock,
+    OperatorFactory,
+    admin_headers,
+    next_tuesday,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -90,16 +96,27 @@ def factory(db: AsyncSession, voice_settings: Settings, clock: FakeClock) -> Ope
 
 
 class Operator:
-    def __init__(self, client: httpx.AsyncClient, headers: dict[str, str], profile_id: str):
+    """An operator's session, plus the admin session that assigns their profile's numbers
+    (ADR-0015: owners never touch phone numbers themselves)."""
+
+    def __init__(
+        self,
+        client: httpx.AsyncClient,
+        headers: dict[str, str],
+        profile_id: str,
+        admin: dict[str, str] | None = None,
+    ):
         self.client = client
         self.headers = headers
-        self.base = f"/api/v1/profiles/{profile_id}/phone-numbers"
+        self.admin = admin or headers
+        self.base = f"/api/v1/admin/profiles/{profile_id}/phone-numbers"
+        self.channels = f"/api/v1/profiles/{profile_id}/channels"
 
     async def add(self, number: str) -> httpx.Response:
-        return await self.client.post(self.base, json={"number": number}, headers=self.headers)
+        return await self.client.post(self.base, json={"number": number}, headers=self.admin)
 
     async def setup(self) -> dict[str, Any]:
-        response = await self.client.get(self.base, headers=self.headers)
+        response = await self.client.get(self.base, headers=self.admin)
         assert response.status_code == 200, response.text
         body: dict[str, Any] = response.json()
         return body
@@ -117,7 +134,8 @@ async def _operator(
     profile = await ProfileService(db, factory.clock).create(
         tenant.id, load_example(Domain.RESTAURANT)
     )
-    return Operator(client, headers, str(profile.id)), profile
+    admin = await admin_headers(client, factory, f"team@{email.split('@')[1]}")
+    return Operator(client, headers, str(profile.id), admin), profile
 
 
 @pytest.fixture
@@ -395,7 +413,7 @@ async def test_twilio_retrying_the_first_webhook_reuses_the_call(
     assert len(list(await db.scalars(select(VoiceCall)))) == 1
 
 
-async def test_operators_manage_their_numbers(
+async def test_admins_assign_numbers_and_operators_only_see_them(
     client: httpx.AsyncClient, factory: OperatorFactory, db: AsyncSession
 ) -> None:
     operator, profile = await _operator(client, factory, db, "owner@spice.example.com")
@@ -412,13 +430,21 @@ async def test_operators_manage_their_numbers(
     assert setup["status_callback_url"] == f"{BASE}/api/v1/voice/status"
     assert setup["signatures_checked"] is True
 
-    number_id = added.json()["id"]
-    other_tenant = await client.delete(
-        f"{rival.base.rsplit('/', 2)[0]}/{profile.id}/phone-numbers/{number_id}",
-        headers=rival.headers,
+    # ADR-0015: the owner sees the number, read-only, and can't reach the admin routes.
+    channels = await client.get(operator.channels, headers=operator.headers)
+    assert [n["number"] for n in channels.json()["phone_numbers"]] == [NUMBER]
+    assert channels.json()["calls_enabled"] is True
+    as_owner = await client.post(operator.base, json={"number": NUMBER}, headers=operator.headers)
+    assert as_owner.status_code == 401
+    old_route = f"/api/v1/profiles/{profile.id}/phone-numbers"
+    assert (await client.get(old_route, headers=operator.headers)).status_code == 404
+    other_tenant = await client.get(
+        f"/api/v1/profiles/{profile.id}/channels", headers=rival.headers
     )
     assert other_tenant.status_code == 404  # NFR03-02: another business's profile
-    removed = await client.delete(f"{operator.base}/{number_id}", headers=operator.headers)
+
+    number_id = added.json()["id"]
+    removed = await client.delete(f"{operator.base}/{number_id}", headers=operator.admin)
     assert removed.status_code == 204
     assert (
         await db.scalar(select(PhoneNumber).where(PhoneNumber.id == uuid.UUID(number_id))) is None

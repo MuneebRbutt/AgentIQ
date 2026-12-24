@@ -154,7 +154,7 @@ export function ConsolePage() {
                   tone={ended.tone}
                   action={
                     ended.tone === 'warn' ? (
-                      <Link to={`/profiles/${profile.id}/escalations`} className="text-[13px] font-medium text-ink underline underline-offset-2">
+                      <Link to={`/app/profiles/${profile.id}/escalations`} className="text-[13px] font-medium text-ink underline underline-offset-2">
                         Open escalations
                       </Link>
                     ) : undefined
@@ -307,7 +307,7 @@ function SessionPanel({ profileId, sessionId, phone, replies }: { profileId: str
           <Row label="Fastest / slowest">{times.length ? `${formatMs(Math.min(...times))} / ${formatMs(Math.max(...times))}` : '—'}</Row>
           <Row label="Escalated">{escalated ? <span className="inline-flex items-center gap-1 text-bad"><Siren aria-hidden className="size-3.5" />Yes</span> : 'No'}</Row>
         </dl>
-        <Link to={`/profiles/${profileId}/conversations/${sessionId}`} className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-brand-ink hover:underline dark:text-brand">
+        <Link to={`/app/profiles/${profileId}/conversations/${sessionId}`} className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-brand-ink hover:underline dark:text-brand">
           Open in logs
           <ExternalLink aria-hidden className="size-3.5" />
         </Link>

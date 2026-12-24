@@ -3,6 +3,7 @@
 // ran and what each did, then the reply (FR-08-03, FR-10-02). It is the dashboard's
 // window into the multi-agent pipeline.
 import { BookOpen, BrainCircuit, CalendarCheck, ChevronDown, Ear, HeartPulse, MessageSquareText, Save, Send, Timer } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useId, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 
@@ -71,12 +72,23 @@ export function TurnTrace({ data, defaultOpen = false }: { data: TurnData; defau
           </span>
         )}
       </button>
-      {open && (
-        <div id={panel} className="mt-2 animate-fade-in rounded-xl border border-line bg-surface p-4 text-ink">
-          <TraceHeader trace={trace} />
-          {trace.lanes.length > 0 ? <Waterfall lanes={trace.lanes} total={trace.total} /> : <p className="text-xs text-ink-3">No timings were stored for this reply.</p>}
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            id={panel}
+            initial={{ opacity: 0, height: 0, y: -4 }}
+            animate={{ opacity: 1, height: 'auto', y: 0 }}
+            exit={{ opacity: 0, height: 0, y: -4 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="mt-2 rounded-xl border border-line bg-surface p-4 text-ink shadow-card">
+              <TraceHeader trace={trace} />
+              {trace.lanes.length > 0 ? <Waterfall lanes={trace.lanes} total={trace.total} /> : <p className="text-xs text-ink-3">No timings were stored for this reply.</p>}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

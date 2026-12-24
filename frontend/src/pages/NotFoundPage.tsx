@@ -8,7 +8,7 @@ export function NotFoundPage() {
       icon={<Compass />}
       title="This page doesn't exist"
       action={
-        <ButtonLink to="/" variant="secondary">
+        <ButtonLink to="/app" variant="secondary">
           Go to your profiles
         </ButtonLink>
       }

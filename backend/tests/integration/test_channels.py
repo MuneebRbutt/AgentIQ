@@ -33,7 +33,7 @@ from app.profiles.schema import Domain
 from app.profiles.service import ProfileService
 from app.providers.notifications import NotificationError
 from tests.fakes import FakeLLM
-from tests.integration.conftest import DEFAULT_PASSWORD, FakeClock, OperatorFactory
+from tests.integration.conftest import DEFAULT_PASSWORD, FakeClock, OperatorFactory, admin_headers
 
 pytestmark = pytest.mark.integration
 
@@ -90,19 +90,30 @@ def factory(db: AsyncSession, channel_settings: Settings, clock: FakeClock) -> O
 
 
 class Operator:
-    def __init__(self, client: httpx.AsyncClient, headers: dict[str, str], profile_id: str):
+    """A business's profile seen from the admin console, which assigns its phone numbers
+    and email addresses (ADR-0015), plus the owner's own read-only session."""
+
+    def __init__(
+        self,
+        client: httpx.AsyncClient,
+        headers: dict[str, str],
+        profile_id: str,
+        admin: dict[str, str],
+    ):
         self.client = client
         self.headers = headers
-        self.profile = f"/api/v1/profiles/{profile_id}"
+        self.admin = admin
+        self.profile = f"/api/v1/admin/profiles/{profile_id}"
+        self.channels = f"/api/v1/profiles/{profile_id}/channels"
 
     async def post(self, path: str, body: dict[str, str]) -> httpx.Response:
-        return await self.client.post(f"{self.profile}/{path}", json=body, headers=self.headers)
+        return await self.client.post(f"{self.profile}/{path}", json=body, headers=self.admin)
 
     async def get(self, path: str) -> httpx.Response:
-        return await self.client.get(f"{self.profile}/{path}", headers=self.headers)
+        return await self.client.get(f"{self.profile}/{path}", headers=self.admin)
 
     async def delete(self, path: str) -> httpx.Response:
-        return await self.client.delete(f"{self.profile}/{path}", headers=self.headers)
+        return await self.client.delete(f"{self.profile}/{path}", headers=self.admin)
 
 
 async def _operator(
@@ -117,7 +128,8 @@ async def _operator(
     profile = await ProfileService(db, factory.clock).create(
         tenant.id, load_example(Domain.RESTAURANT)
     )
-    return Operator(client, headers, str(profile.id)), profile
+    admin = await admin_headers(client, factory, f"team@{email.split('@')[1]}")
+    return Operator(client, headers, str(profile.id), admin), profile
 
 
 @pytest.fixture
@@ -410,7 +422,7 @@ async def test_the_poller_reads_the_mailbox_and_marks_messages_read(
     assert dict(await down.run_once()) == {}  # retried on the next pass
 
 
-async def test_operators_manage_their_email_addresses(
+async def test_admins_assign_email_addresses(
     client: httpx.AsyncClient,
     factory: OperatorFactory,
     db: AsyncSession,
@@ -430,7 +442,12 @@ async def test_operators_manage_their_email_addresses(
     assert invalid.status_code == 422
     assert invalid.json()["field"] == "address"
 
+    channels = (await operator.client.get(operator.channels, headers=operator.headers)).json()
+    assert [a["address"] for a in channels["email_addresses"]] == [ADDRESS]  # owner: read-only
+    assert channels["email_enabled"] is False
+
     address_id = setup["addresses"][0]["id"]
-    assert (await other.delete(f"email-addresses/{address_id}")).status_code == 404
+    wrong_profile = f"{other.profile}/email-addresses/{address_id}"
+    assert (await other.client.delete(wrong_profile, headers=other.admin)).status_code == 404
     assert (await operator.delete(f"email-addresses/{address_id}")).status_code == 204
     assert (await operator.get("email-addresses")).json()["addresses"] == []

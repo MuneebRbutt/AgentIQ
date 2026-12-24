@@ -1,6 +1,7 @@
 // Small hand-built charts for the overview (ADR-0013: no chart library). Every chart names
 // its values in text beside the marks, so nothing is read from colour alone, and marks
 // grow in once when they first appear.
+import { motion } from 'motion/react'
 import { useState } from 'react'
 
 import { formatMs, formatNumber } from '../../lib/format'
@@ -92,7 +93,7 @@ export function Donut({ data, label, centerLabel, empty = 'Nothing yet.' }: { da
           const length = (item.value / sum) * circumference
           const dash = `${Math.max(length - gap, 0.5)} ${circumference}`
           const circle = (
-            <circle
+            <motion.circle
               key={item.key}
               cx="50"
               cy="50"
@@ -101,14 +102,16 @@ export function Donut({ data, label, centerLabel, empty = 'Nothing yet.' }: { da
               stroke={item.color}
               strokeWidth={active === item.key ? 13 : 11}
               strokeDasharray={dash}
-              strokeDashoffset={-starts[index]}
+              initial={{ opacity: 0.35, strokeDashoffset: -starts[index] + circumference * 0.14 }}
+              animate={{ opacity: 1, strokeDashoffset: -starts[index] }}
+              transition={{ duration: 0.62, delay: index * 0.08, ease: [0.16, 1, 0.3, 1] }}
               strokeLinecap="butt"
               className={cx('transition-[stroke-width,opacity] duration-150', active && active !== item.key && 'opacity-35')}
               onPointerEnter={() => setActive(item.key)}
               onPointerLeave={() => setActive(null)}
             >
               <title>{`${item.label}: ${item.value}`}</title>
-            </circle>
+            </motion.circle>
           )
           return circle
         })}

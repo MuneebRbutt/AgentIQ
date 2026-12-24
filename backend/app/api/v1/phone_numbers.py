@@ -1,9 +1,12 @@
-"""Phone numbers that reach one of the caller's business profiles by call or text message
-(analysis M-5, FR-02-01/02; ADR-0010, ADR-0011).
+"""Phone numbers that reach a business profile by call or text message
+(analysis M-5, FR-02-01/02; ADR-0010, ADR-0011, ADR-0015).
 
-    GET    /profiles/{id}/phone-numbers          numbers and the Twilio webhook URLs
-    POST   /profiles/{id}/phone-numbers          connect a number
-    DELETE /profiles/{id}/phone-numbers/{nid}    disconnect it
+Administrators assign numbers; business owners never touch Twilio (ADR-0015). Operators
+see their numbers read-only through GET /profiles/{id}/channels.
+
+    GET    /admin/profiles/{id}/phone-numbers          numbers and the Twilio webhook URLs
+    POST   /admin/profiles/{id}/phone-numbers          connect a number
+    DELETE /admin/profiles/{id}/phone-numbers/{nid}    disconnect it
 """
 
 import uuid
@@ -11,7 +14,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request, Response, status
 
-from app.api.v1.profiles import CurrentProfile
+from app.admin.dependencies import AdminProfile
 from app.channels.twilio import public_base_url
 from app.channels.voice.api_schemas import PhoneNumberIn, PhoneNumberOut, PhoneSetupOut
 from app.channels.voice.dependencies import get_phone_number_service
@@ -20,18 +23,18 @@ from app.channels.voice.numbers import PhoneNumberService
 from app.channels.voice.service import VoiceUrls
 from app.core.config import Settings, get_settings
 
-router = APIRouter(prefix="/profiles/{profile_id}/phone-numbers", tags=["phone numbers"])
+router = APIRouter(prefix="/admin/profiles/{profile_id}/phone-numbers", tags=["admin"])
 
 Service = Annotated[PhoneNumberService, Depends(get_phone_number_service)]
 
 _NOT_FOUND: dict[int | str, dict[str, Any]] = {
-    status.HTTP_404_NOT_FOUND: {"description": "No such profile or number in your business"}
+    status.HTTP_404_NOT_FOUND: {"description": "No such profile or number"}
 }
 
 
 @router.get("", response_model=PhoneSetupOut, responses=_NOT_FOUND)
 async def list_phone_numbers(
-    profile: CurrentProfile,
+    profile: AdminProfile,
     service: Service,
     request: Request,
     settings: Annotated[Settings, Depends(get_settings)],
@@ -58,14 +61,14 @@ async def list_phone_numbers(
     },
 )
 async def add_phone_number(
-    profile: CurrentProfile, body: PhoneNumberIn, service: Service
+    profile: AdminProfile, body: PhoneNumberIn, service: Service
 ) -> PhoneNumber:
     return await service.add(profile, body.number)
 
 
 @router.delete("/{number_id}", status_code=status.HTTP_204_NO_CONTENT, responses=_NOT_FOUND)
 async def remove_phone_number(
-    profile: CurrentProfile, number_id: uuid.UUID, service: Service
+    profile: AdminProfile, number_id: uuid.UUID, service: Service
 ) -> Response:
     await service.remove(profile, number_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

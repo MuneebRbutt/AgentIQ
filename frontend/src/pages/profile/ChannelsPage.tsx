@@ -1,271 +1,104 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AtSign, Mail, Phone, Plus, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { Mail, Phone } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { api, unwrap } from '../../api/client'
-import { Badge, Button, Card, ConfirmDialog, CopyField, EmptyState, ErrorState, Field, IconButton, Loading, Notice, PageHeader, useToast } from '../../components/ui'
+import { Badge, Card, CopyField, EmptyState, ErrorState, Loading, PageHeader } from '../../components/ui'
 import { formatRelative } from '../../lib/format'
-import { errorText } from '../../lib/status'
 import { useProfile } from './useProfile'
 
-/** How customers reach this profile's assistant: phone calls and text messages to Twilio
- * numbers, and emails to connected addresses (FR-02-01/02/03, ADR-0010, ADR-0011). */
+/** How customers reach this profile's assistant, read-only (FR-02, ADR-0015). The AgentIQ
+ * team assigns numbers and addresses in the admin console; owners never see Twilio,
+ * webhooks or mailbox settings. */
 export function ChannelsPage() {
+  const profile = useProfile()
+  const channels = useQuery({
+    queryKey: ['channels', profile.id],
+    queryFn: () => unwrap(api.GET('/api/v1/profiles/{profile_id}/channels', { params: { path: { profile_id: profile.id } } })),
+  })
+
   return (
     <>
-      <PageHeader title="Calls, SMS & email" description="Connect the phone numbers and email addresses your customers already use. The assistant answers on each." />
-      <div className="grid gap-5 xl:grid-cols-2">
-        <PhoneSection />
-        <EmailSection />
-      </div>
+      <PageHeader
+        title="Calls, SMS & email"
+        description="Share these with your customers. The assistant answers every call, text message and email sent to them."
+      />
+      {channels.isPending && <Loading rows={2} />}
+      {channels.error != null && <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />}
+      {channels.data && (
+        <div className="grid gap-5 xl:grid-cols-2">
+          <ChannelCard
+            title="Phone number"
+            description="For calls and text messages."
+            icon={<Phone />}
+            live={channels.data.calls_enabled}
+            empty="No number yet. The AgentIQ team assigns one when your business is set up."
+            items={channels.data.phone_numbers.map((n) => ({ id: n.id, value: n.number, created_at: n.created_at }))}
+          />
+          <ChannelCard
+            title="Email address"
+            description="Customers' emails are answered in the same thread."
+            icon={<Mail />}
+            live={channels.data.email_enabled}
+            empty="No email address yet. Ask the AgentIQ team if you want customers to email the assistant."
+            items={channels.data.email_addresses.map((a) => ({ id: a.id, value: a.address, created_at: a.created_at }))}
+          />
+        </div>
+      )}
+      <p className="mt-5 text-[13px] text-ink-3">Need another number or address, or want one removed? Contact the AgentIQ team.</p>
     </>
   )
 }
 
-type Connected = { id: string; created_at: string; label: string }
+type Item = { id: string; value: string; created_at: string }
 
-/** Adds and removes the numbers or addresses that reach the profile. */
-function ConnectedList({
+function ChannelCard({
   title,
   description,
   icon,
-  fieldLabel,
-  fieldHint,
-  inputType,
-  placeholder,
-  addLabel,
-  emptyText,
+  live,
+  empty,
   items,
-  loading,
-  error,
-  onRetry,
-  onAdd,
-  onRemove,
-  children,
 }: {
   title: string
   description: string
   icon: ReactNode
-  fieldLabel: string
-  fieldHint: string
-  inputType: 'tel' | 'email'
-  placeholder: string
-  addLabel: string
-  emptyText: string
-  items: Connected[] | undefined
-  loading: boolean
-  error: unknown
-  onRetry: () => void
-  onAdd: (value: string) => Promise<unknown>
-  onRemove: (id: string) => Promise<unknown>
-  children?: ReactNode
+  live: boolean
+  empty: string
+  items: Item[]
 }) {
-  const toast = useToast()
-  const [value, setValue] = useState('')
-  const [removing, setRemoving] = useState<Connected | null>(null)
-  const add = useMutation({
-    mutationFn: onAdd,
-    onSuccess: () => {
-      toast.success(`${value.trim()} connected`, 'The assistant answers it from now on.')
-      setValue('')
-    },
-  })
-  const remove = useMutation({
-    mutationFn: onRemove,
-    onSuccess: () => {
-      toast.success(`${removing?.label ?? 'It'} removed`)
-      setRemoving(null)
-    },
-  })
-
   return (
     <Card title={title} description={description}>
-      <form
-        className="flex flex-wrap items-start gap-2"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (value.trim()) add.mutate(value.trim())
-        }}
-      >
-        <Field label={fieldLabel} hint={fieldHint} className="min-w-56 flex-1">
-          {(props) => <input {...props} type={inputType} value={value} placeholder={placeholder} onChange={(e) => setValue(e.target.value)} />}
-        </Field>
-        <Button type="submit" className="mt-[1.6rem]" loading={add.isPending} disabled={!value.trim()} icon={<Plus aria-hidden className="size-4" />}>
-          {add.isPending ? 'Adding…' : addLabel}
-        </Button>
-      </form>
-      {add.isError && <Notice className="mt-3">{errorText(add.error)}</Notice>}
-      {remove.isError && <Notice className="mt-3">{errorText(remove.error)}</Notice>}
+      {items.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-line-strong">
+          <EmptyState compact icon={icon} title={empty} />
+        </div>
+      ) : (
+        <ul className="space-y-3">
+          {items.map((item) => (
+            <li key={item.id}>
+              <CopyField label={`Connected ${formatRelative(item.created_at)}`} value={item.value} />
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="mt-4">
-        {loading && <Loading rows={1} />}
-        {error != null && <ErrorState error={error} onRetry={onRetry} />}
-        {items?.length === 0 && (
-          <div className="rounded-lg border border-dashed border-line-strong">
-            <EmptyState compact icon={icon} title={emptyText} />
-          </div>
-        )}
-        {items && items.length > 0 && (
-          <ul className="divide-y divide-line rounded-lg border border-line">
-            {items.map((item) => (
-              <li key={item.id} className="flex items-center gap-3 px-3 py-2.5">
-                <span aria-hidden className="grid size-8 place-items-center rounded-lg bg-brand-soft text-brand-ink dark:text-brand [&>svg]:size-4">
-                  {icon}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-medium text-ink">{item.label}</span>
-                  <span className="text-xs text-ink-3">Added {formatRelative(item.created_at)}</span>
-                </span>
-                <Badge tone="good">Live</Badge>
-                <IconButton size="sm" label={`Remove ${item.label}`} onClick={() => setRemoving(item)}>
-                  <Trash2 aria-hidden className="size-4" />
-                </IconButton>
-              </li>
-            ))}
-          </ul>
+        {live ? (
+          <Badge
+            tone="good"
+            icon={
+              <span aria-hidden className="relative flex size-2">
+                <span className="animate-pulse-ring absolute inset-0 rounded-full bg-good" />
+                <span className="relative size-2 rounded-full bg-good" />
+              </span>
+            }
+          >
+            Answering now
+          </Badge>
+        ) : (
+          <Badge tone="warn">Being set up by the AgentIQ team</Badge>
         )}
       </div>
-      {children}
-      <ConfirmDialog
-        open={removing !== null}
-        title={`Remove ${removing?.label ?? ''}?`}
-        description="Customers who use it stop reaching this profile's assistant. You can add it again later."
-        confirmLabel="Remove"
-        busy={remove.isPending}
-        onConfirm={() => removing && remove.mutate(removing.id)}
-        onCancel={() => setRemoving(null)}
-      />
     </Card>
-  )
-}
-
-function PhoneSection() {
-  const profile = useProfile()
-  const queryClient = useQueryClient()
-  const key = ['phone-numbers', profile.id]
-  const path = { params: { path: { profile_id: profile.id } } }
-  const refresh = () => queryClient.invalidateQueries({ queryKey: key })
-
-  const setup = useQuery({
-    queryKey: key,
-    queryFn: () => unwrap(api.GET('/api/v1/profiles/{profile_id}/phone-numbers', path)),
-  })
-
-  return (
-    <ConnectedList
-      title="Phone numbers"
-      description="Calls and text messages to these numbers are answered by this profile's assistant."
-      icon={<Phone />}
-      fieldLabel="Twilio number"
-      fieldHint="Buy a number with voice and SMS in the Twilio console. Include the country code, e.g. +14155550123."
-      inputType="tel"
-      placeholder="+14155550123"
-      addLabel="Add number"
-      emptyText="No numbers yet."
-      items={setup.data?.numbers.map((n) => ({ id: n.id, created_at: n.created_at, label: n.number }))}
-      loading={setup.isPending}
-      error={setup.error}
-      onRetry={() => void setup.refetch()}
-      onAdd={async (number) => {
-        await unwrap(api.POST('/api/v1/profiles/{profile_id}/phone-numbers', { ...path, body: { number } }))
-        await refresh()
-      }}
-      onRemove={async (numberId) => {
-        await unwrap(
-          api.DELETE('/api/v1/profiles/{profile_id}/phone-numbers/{number_id}', {
-            params: { path: { profile_id: profile.id, number_id: numberId } },
-          }),
-        )
-        await refresh()
-      }}
-    >
-      {setup.data && (
-        <div className="mt-6 border-t border-line pt-5">
-          <div className="mb-3 flex items-center gap-2">
-            <h3 className="text-[13px] font-semibold text-ink">Twilio settings for each number</h3>
-            {setup.data.signatures_checked ? (
-              <Badge tone="good" icon={<ShieldCheck aria-hidden className="size-3" />}>
-                Requests verified
-              </Badge>
-            ) : (
-              <Badge tone="warn" icon={<ShieldAlert aria-hidden className="size-3" />}>
-                Not verified
-              </Badge>
-            )}
-          </div>
-          {!setup.data.signatures_checked && (
-            <Notice tone="warn" className="mb-4" title="Calls and messages are refused for now">
-              Set TWILIO_AUTH_TOKEN in the server&apos;s .env so it can check that requests really come from Twilio.
-            </Notice>
-          )}
-          <p className="mb-4 text-[13px] text-ink-2">In the Twilio console, open each number and paste these into its voice and messaging settings (HTTP POST).</p>
-          <div className="space-y-3">
-            <CopyField label="A call comes in" value={setup.data.incoming_webhook_url} />
-            <CopyField label="Call status changes" value={setup.data.status_callback_url} />
-            <CopyField label="A message comes in" value={setup.data.sms_webhook_url} />
-          </div>
-        </div>
-      )}
-    </ConnectedList>
-  )
-}
-
-function EmailSection() {
-  const profile = useProfile()
-  const queryClient = useQueryClient()
-  const key = ['email-addresses', profile.id]
-  const path = { params: { path: { profile_id: profile.id } } }
-  const refresh = () => queryClient.invalidateQueries({ queryKey: key })
-
-  const setup = useQuery({
-    queryKey: key,
-    queryFn: () => unwrap(api.GET('/api/v1/profiles/{profile_id}/email-addresses', path)),
-  })
-  const mailbox = setup.data?.mailbox_address
-  const [name, domain] = mailbox ? mailbox.split('@') : ['name', 'gmail.com']
-
-  return (
-    <ConnectedList
-      title="Email addresses"
-      description="Emails to these addresses are answered by this profile's assistant, from the same address and in the same thread."
-      icon={<Mail />}
-      fieldLabel="Email address"
-      fieldHint={`An address that arrives in the server's mailbox, e.g. ${name}+${profile.domain}@${domain}`}
-      inputType="email"
-      placeholder={`${name}+${profile.domain}@${domain}`}
-      addLabel="Add address"
-      emptyText="No addresses yet."
-      items={setup.data?.addresses.map((a) => ({ id: a.id, created_at: a.created_at, label: a.address }))}
-      loading={setup.isPending}
-      error={setup.error}
-      onRetry={() => void setup.refetch()}
-      onAdd={async (address) => {
-        await unwrap(api.POST('/api/v1/profiles/{profile_id}/email-addresses', { ...path, body: { address } }))
-        await refresh()
-      }}
-      onRemove={async (addressId) => {
-        await unwrap(
-          api.DELETE('/api/v1/profiles/{profile_id}/email-addresses/{address_id}', {
-            params: { path: { profile_id: profile.id, address_id: addressId } },
-          }),
-        )
-        await refresh()
-      }}
-    >
-      {setup.data && (
-        <div className="mt-6 border-t border-line pt-5">
-          {setup.data.inbound_enabled ? (
-            <p className="flex items-center gap-2 text-[13px] text-ink-2">
-              <AtSign aria-hidden className="size-4 text-good" />
-              Reading the mailbox {mailbox ?? ''} and replying from it.
-            </p>
-          ) : (
-            <Notice title="Emails aren't read yet" tone="info">
-              Set IMAP_HOST, IMAP_USERNAME, IMAP_PASSWORD and SMTP_HOST in the server&apos;s .env so it can read the mailbox and send replies.
-            </Notice>
-          )}
-        </div>
-      )}
-    </ConnectedList>
   )
 }

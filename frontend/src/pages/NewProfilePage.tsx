@@ -51,7 +51,7 @@ export function NewProfilePage() {
     onSuccess: async (profile) => {
       await queryClient.invalidateQueries({ queryKey: ['profiles'] })
       toast.success('Profile created', `${profile.name} is ready. Try it in the test console.`)
-      navigate(`/profiles/${profile.id}/settings`)
+      navigate(`/app/profiles/${profile.id}/settings`)
     },
   })
 

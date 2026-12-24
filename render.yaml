@@ -35,6 +35,11 @@ services:
         sync: false
       - key: DEMO_OPERATOR_PASSWORD
         sync: false
+      # The AgentIQ team's admin console login (ADR-0015), created on the first start.
+      - key: DEMO_ADMIN_EMAIL
+        sync: false
+      - key: DEMO_ADMIN_PASSWORD
+        sync: false
       # Language model (any OpenAI-compatible API).
       - key: LLM_API_KEY
         sync: false
