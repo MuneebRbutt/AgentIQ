@@ -1,0 +1,33 @@
+sequenceDiagram
+  title SD-06: Sentiment Detection and Escalation
+  actor C as Customer
+  participant G as Turn graph
+  participant SA as Sentiment Agent (DistilBERT)
+  participant OR as Orchestrator
+  participant DB as PostgreSQL
+  participant ES as Escalation Service + Notifier
+  actor Op as Operator
+  C->>G: "Third time my booking is wrong, I want a refund"
+  G->>SA: run(text, negative streak, escalation rules)
+  SA->>SA: classify: negative, confidence 0.94
+  SA->>SA: assess: threshold, keywords, negative turns in a row
+  alt confidence below minimum
+    SA-->>G: low confidence, no escalation
+    OR->>DB: needs_review = true, normal reply
+  else a rule fired
+    SA-->>G: reasons [negative_sentiment, keyword:refund]
+    G->>G: escalate with the profile's hand-off message
+    G-->>OR: outcome handoff
+    OR->>DB: sentiment_record, escalation(open), status handed_off
+    OR-->>C: "A member of our team will call you back"
+    OR->>ES: notify(escalation)
+    alt delivered
+      ES-->>Op: SMS / email alert
+    else delivery failed
+      ES->>DB: follow_up_task(escalation) retried once
+    end
+    Op->>DB: Dashboard: acknowledge, then resolve
+  else no rule fired
+    SA-->>G: sentiment only
+    OR->>DB: sentiment_record for the turn
+  end

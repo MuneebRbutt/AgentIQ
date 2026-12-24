@@ -1,0 +1,47 @@
+sequenceDiagram
+  title SD-03: Orchestrator - One Conversation Turn
+  participant CH as Channel
+  participant OR as Orchestrator (handle)
+  participant DB as PostgreSQL
+  participant G as LangGraph turn graph
+  participant LLM as LLM Provider
+  participant SA as Sentiment Agent
+  participant AG as Booking / Knowledge Agent
+  CH->>OR: handle(NormalizedRequest)
+  activate OR
+  OR->>DB: Load profile (tenant-scoped) and interaction FOR UPDATE
+  OR->>DB: Load memory and last N turns
+  OR->>G: ainvoke(text, memory, turn context)
+  activate G
+  par understand
+    G->>LLM: understand prompt (intents, subtasks, depends_on, confidence) as JSON
+    LLM-->>G: Understanding
+  and sentiment side branch
+    G->>SA: run(SentimentSubtask)
+    SA-->>G: AgentResult(label, confidence, reasons)
+  end
+  G->>G: decide()
+  alt escalation rules fired
+    G->>G: escalate: hand-off message, memory.handed_off = true
+  else low confidence or unclear
+    G->>G: clarify: ask a question (hand off after max attempts)
+  else clear request
+    loop until no task is ready
+      G->>G: dispatch: tasks whose depends_on completed
+      par one branch per ready task
+        G->>AG: run(Task, AgentContext)
+        AG-->>G: AgentResult(status, message, data)
+      end
+    end
+    G->>LLM: reply prompt with all AgentResults
+    LLM-->>G: One combined reply (template if no model)
+  end
+  G-->>OR: state(reply, memory, results, timings)
+  deactivate G
+  OR->>DB: INSERT turns, sentiment_record, escalation (if any)
+  OR->>DB: UPDATE interaction.memory and status, COMMIT
+  opt escalated
+    OR->>OR: EscalationService.notify(operator)
+  end
+  OR-->>CH: TurnOutcome(reply, outcome, timings)
+  deactivate OR

@@ -1,0 +1,30 @@
+digraph G {
+  graph [rankdir=TB, bgcolor="white", pad="0.25", nodesep="0.4", ranksep="0.28", splines=true,
+         fontname="Inter"];
+  node  [fontname="Inter", fontsize=16, fontcolor="#1E293B"];
+  edge  [fontname="Inter", fontsize=14, fontcolor="#475569", color="#64748B", arrowsize=0.7,
+         penwidth=1.2];
+  start [shape=circle, style=filled, fillcolor="#1E293B", color="#1E293B", width=0.28, fixedsize=true, label=""];
+  load [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Load 30 scenarios and validate\nagainst example profiles"];
+  env [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Create throwaway tenant and\nupload knowledge documents"];
+  run [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Run all scenarios on the next system\n(AgentIQ, single-agent, IVR)"];
+  more [shape=diamond, style=filled, fillcolor="#FFF6DB", color="#D99A1B", penwidth=1.3, width=0.42, height=0.42, fixedsize=true, label=""];
+  score [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Score task completion, accuracy\nand response time"];
+  amb [shape=diamond, style=filled, fillcolor="#FFF6DB", color="#D99A1B", penwidth=1.3, width=0.42, height=0.42, fixedsize=true, label=""];
+  adj [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Adjudicate unclear\noutcomes manually"];
+  m [shape=diamond, style=filled, fillcolor="#FFF6DB", color="#D99A1B", penwidth=1.3, width=0.42, height=0.42, fixedsize=true, label=""];
+  report [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Generate comparison report"];
+  end [shape=doublecircle, style=filled, fillcolor="#1E293B", color="#1E293B", width=0.24, fixedsize=true, label="", penwidth=1.5];
+  start -> load;
+  load -> env;
+  env -> run;
+  run -> more;
+  more -> run [label="  [systems left]  ", constraint="false"];
+  more -> score [label="  [all systems run]  "];
+  score -> amb;
+  amb -> adj [label="  [unclear outcomes]  "];
+  amb -> m [label="  [none]  "];
+  adj -> m;
+  m -> report;
+  report -> end;
+}

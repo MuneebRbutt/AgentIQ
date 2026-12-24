@@ -1,0 +1,34 @@
+digraph G {
+  graph [rankdir=TB, bgcolor="white", pad="0.25", nodesep="0.4", ranksep="0.28", splines=true,
+         fontname="Inter"];
+  node  [fontname="Inter", fontsize=16, fontcolor="#1E293B"];
+  edge  [fontname="Inter", fontsize=14, fontcolor="#475569", color="#64748B", arrowsize=0.7,
+         penwidth=1.2];
+  start [shape=circle, style=filled, fillcolor="#1E293B", color="#1E293B", width=0.28, fixedsize=true, label=""];
+  enter [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Enter email and password"];
+  verify [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Check account status\nand password hash"];
+  ok [shape=diamond, style=filled, fillcolor="#FFF6DB", color="#D99A1B", penwidth=1.3, width=0.42, height=0.42, fixedsize=true, label=""];
+  reset [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Reset failed-attempt count"];
+  session [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Create session and\nissue access token"];
+  dash [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Open the dashboard"];
+  fail [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Record failed attempt"];
+  five [shape=diamond, style=filled, fillcolor="#FFF6DB", color="#D99A1B", penwidth=1.3, width=0.42, height=0.42, fixedsize=true, label=""];
+  lock [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Lock account for 15 minutes"];
+  m1 [shape=diamond, style=filled, fillcolor="#FFF6DB", color="#D99A1B", penwidth=1.3, width=0.42, height=0.42, fixedsize=true, label=""];
+  msg [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Show generic\n“invalid email or password”"];
+  end [shape=doublecircle, style=filled, fillcolor="#1E293B", color="#1E293B", width=0.24, fixedsize=true, label="", penwidth=1.5];
+  start -> enter;
+  enter -> verify;
+  verify -> ok;
+  ok -> reset [label="  [valid]  "];
+  reset -> session;
+  session -> dash;
+  dash -> end;
+  ok -> fail [label="  [invalid]  "];
+  fail -> five;
+  five -> lock [label="  [5th failure]  "];
+  five -> m1 [label="  [else]  "];
+  lock -> m1;
+  m1 -> msg;
+  msg -> enter [constraint="false"];
+}

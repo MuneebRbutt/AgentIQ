@@ -1,0 +1,36 @@
+digraph G {
+  graph [rankdir=TB, bgcolor="white", pad="0.25", nodesep="0.4", ranksep="0.28", splines=true,
+         fontname="Inter"];
+  node  [fontname="Inter", fontsize=16, fontcolor="#1E293B"];
+  edge  [fontname="Inter", fontsize=14, fontcolor="#475569", color="#64748B", arrowsize=0.7,
+         penwidth=1.2];
+  start [shape=circle, style=filled, fillcolor="#1E293B", color="#1E293B", width=0.28, fixedsize=true, label=""];
+  pick [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Claim next booking event or\nended conversation (SKIP LOCKED)"];
+  type [shape=diamond, style=filled, fillcolor="#FFF6DB", color="#D99A1B", penwidth=1.3, width=0.42, height=0.42, fixedsize=true, label=""];
+  plan [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Schedule confirmation and\n24-hour reminder"];
+  cancel [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Cancel pending\nfollow-ups"];
+  fb [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Schedule feedback request"];
+  m1 [shape=diamond, style=filled, fillcolor="#FFF6DB", color="#D99A1B", penwidth=1.3, width=0.42, height=0.42, fixedsize=true, label=""];
+  send [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Send due messages\nby SMS or email"];
+  ok [shape=diamond, style=filled, fillcolor="#FFF6DB", color="#D99A1B", penwidth=1.3, width=0.42, height=0.42, fixedsize=true, label=""];
+  retry [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Retry once, then\nmark as failed"];
+  sent [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Mark as sent"];
+  m2 [shape=diamond, style=filled, fillcolor="#FFF6DB", color="#D99A1B", penwidth=1.3, width=0.42, height=0.42, fixedsize=true, label=""];
+  end [shape=doublecircle, style=filled, fillcolor="#1E293B", color="#1E293B", width=0.24, fixedsize=true, label="", penwidth=1.5];
+  start -> pick;
+  pick -> type;
+  type -> plan [label="  [booking made / changed]  "];
+  type -> cancel [label="  [booking cancelled]  "];
+  type -> fb [label="  [conversation closed,\nfeedback on]  "];
+  type -> m1 [label="  [nothing to send]  "];
+  plan -> m1;
+  cancel -> m1;
+  fb -> m1;
+  m1 -> send;
+  send -> ok;
+  ok -> sent [label="  [delivered]  "];
+  ok -> retry [label="  [failed]  "];
+  sent -> m2;
+  retry -> m2;
+  m2 -> end;
+}

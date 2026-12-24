@@ -1,0 +1,33 @@
+sequenceDiagram
+  title SD-07: Follow-Up Worker
+  participant W as Follow-Up Worker (background loop)
+  participant DB as PostgreSQL
+  participant FA as Follow-Up Agent
+  participant N as Notifier
+  actor C as Customer
+  loop every FOLLOWUP_POLL_SECONDS (run_once)
+    W->>DB: close conversations idle for CONVERSATION_IDLE_MINUTES
+    W->>DB: next booking_event with followed_up_at null (FOR UPDATE SKIP LOCKED)
+    opt booking event found
+      W->>FA: for_booking(event, BookingFacts, profile follow_up rules)
+      FA-->>W: FollowUpPlan(confirmation now, reminder 24h before)
+      W->>DB: cancel pending reminders if the booking changed or was cancelled
+      W->>DB: INSERT follow_up_tasks(pending), set followed_up_at
+    end
+    W->>DB: next ended interaction not yet followed up
+    opt feedback enabled
+      W->>FA: for_conversation(ConversationFacts)
+      FA-->>W: feedback request after feedback_delay_minutes
+      W->>DB: INSERT follow_up_task(feedback)
+    end
+    W->>DB: next due follow_up_task (due_at <= now, FOR UPDATE SKIP LOCKED)
+    opt message due
+      W->>N: send(Notice from the profile template)
+      alt delivered
+        N->>C: SMS or email
+        W->>DB: status sent (or logged without a provider)
+      else failure
+        W->>DB: attempts + 1, retry after FOLLOWUP_RETRY_MINUTES, then failed
+      end
+    end
+  end

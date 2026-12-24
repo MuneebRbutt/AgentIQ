@@ -1,0 +1,28 @@
+sequenceDiagram
+  title SD-13: Text Message and Email Channels
+  actor C as Customer
+  participant GW as Twilio SMS / Email poller
+  participant IH as Inbound Handler
+  participant DB as PostgreSQL
+  participant OR as Orchestrator
+  alt SMS
+    C->>GW: Text message
+    GW->>GW: POST /sms/incoming, check signature
+  else Email
+    C->>GW: Email to business+clinic@...
+    GW->>GW: IMAP fetch, skip auto-mail, strip quotes
+  end
+  GW->>DB: route by phone_numbers / email_addresses
+  GW->>IH: handle(Inbound tenant, profile, sender, id, text)
+  IH->>DB: INSERT inbound_message (unique channel + id)
+  alt duplicate delivery
+    IH-->>GW: duplicate: no second reply
+  else over hourly limit for the sender
+    IH-->>GW: limited
+  else new message
+    IH->>DB: open conversation of this sender, or a new one
+    IH->>OR: handle(request, channel sms / email)
+    OR-->>IH: reply
+    IH-->>GW: reply
+    GW-->>C: TwiML Message, or threaded SMTP reply
+  end

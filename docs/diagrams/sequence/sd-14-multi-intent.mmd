@@ -1,0 +1,31 @@
+sequenceDiagram
+  title SD-14: End-to-End Multi-Intent Conversation
+  actor C as Customer
+  participant OR as Orchestrator
+  participant KA as Knowledge Agent
+  participant BA as Booking Agent
+  participant DB as PostgreSQL
+  participant FW as Follow-Up Worker
+  C->>OR: "When do you close Friday, and book a table for 4 at 8pm?"
+  OR->>OR: understand (LLM) + sentiment in parallel
+  Note over OR,BA: t1 knowledge(closing time), t2 booking(create, 4, Fri 20:00)
+  par t1 and t2 are independent
+    OR->>KA: run(t1)
+    KA-->>OR: COMPLETED "Fridays until 11pm"
+  and
+    OR->>BA: run(t2)
+    BA-->>OR: NEEDS_INFO(name, phone)
+  end
+  OR->>DB: save turns + booking draft in memory
+  OR-->>C: "We close at 11pm Friday. Your name and number?"
+  C->>OR: "Ali, 0300 1234567"
+  OR->>BA: run(draft + details)
+  BA-->>OR: NEEDS_CONFIRMATION
+  OR-->>C: Read-back of the booking
+  C->>OR: "Yes, book it"
+  OR->>BA: run(confirmed true)
+  BA->>DB: booking + booking_event(created)
+  BA-->>OR: COMPLETED(reference)
+  OR-->>C: "Booked, your reference is AB12CD"
+  FW->>DB: picks up booking_event
+  FW-->>C: SMS confirmation, reminder 24h before

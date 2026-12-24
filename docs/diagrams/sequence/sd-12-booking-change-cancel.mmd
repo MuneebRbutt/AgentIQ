@@ -1,0 +1,29 @@
+sequenceDiagram
+  title SD-12: Booking Agent - Change or Cancel a Booking
+  actor C as Customer
+  participant OR as Orchestrator
+  participant BA as Booking Agent
+  participant BS as Booking Service
+  participant DB as PostgreSQL
+  C->>OR: "Cancel booking AB12CD"
+  OR->>BA: run(BookingSubtask action cancel, reference)
+  BA->>BS: find_for_customer(reference, caller phone)
+  BS->>DB: booking WHERE tenant, reference, customer phone matches
+  alt not found or phone does not match
+    BA-->>OR: REJECTED("could not find that booking")
+  else found
+    BA-->>OR: NEEDS_CONFIRMATION(read back the booking)
+    OR-->>C: "Cancel table for 4 on Friday 8pm?"
+    C->>OR: "Yes"
+    OR->>BA: run(cancel, confirmed true)
+    BA->>BS: cancel(booking, actor customer)
+    alt inside cancellation_notice_hours
+      BS-->>BA: ChangeWindowClosedError
+      BA-->>OR: REJECTED(state the profile's policy)
+    else allowed
+      BS->>DB: status cancelled, booking_event(cancelled)
+      BA-->>OR: COMPLETED("Cancelled")
+    end
+  end
+  OR-->>C: Reply
+  Note over BS,DB: Modify works the same way: re-check availability under the lock, then booking_event(modified)

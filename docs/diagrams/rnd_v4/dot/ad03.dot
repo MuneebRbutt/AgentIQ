@@ -1,0 +1,40 @@
+digraph G {
+  graph [rankdir=TB, bgcolor="white", pad="0.25", nodesep="0.4", ranksep="0.28", splines=true,
+         fontname="Inter"];
+  node  [fontname="Inter", fontsize=16, fontcolor="#1E293B"];
+  edge  [fontname="Inter", fontsize=14, fontcolor="#475569", color="#64748B", arrowsize=0.7,
+         penwidth=1.2];
+  start [shape=circle, style=filled, fillcolor="#1E293B", color="#1E293B", width=0.28, fixedsize=true, label=""];
+  load [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Load profile and\nconversation memory"];
+  fork [shape=box, style=filled, fillcolor="#1E293B", color="#1E293B", width=2.2, height=0.06, fixedsize=true, label=""];
+  und [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Understand request and\ndecompose into subtasks"];
+  sent [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Assess sentiment\nof the message"];
+  join [shape=box, style=filled, fillcolor="#1E293B", color="#1E293B", width=2.2, height=0.06, fixedsize=true, label=""];
+  dec [shape=diamond, style=filled, fillcolor="#FFF6DB", color="#D99A1B", penwidth=1.3, width=0.42, height=0.42, fixedsize=true, label=""];
+  esc [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Hand off to a person"];
+  clar [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Ask a clarifying question"];
+  run [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Run ready subtasks in parallel\n(Booking / Knowledge Agent)"];
+  left [shape=diamond, style=filled, fillcolor="#FFF6DB", color="#D99A1B", penwidth=1.3, width=0.42, height=0.42, fixedsize=true, label=""];
+  m [shape=diamond, style=filled, fillcolor="#FFF6DB", color="#D99A1B", penwidth=1.3, width=0.42, height=0.42, fixedsize=true, label=""];
+  reply [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Compose one reply\nfrom agent results"];
+  save [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Save turn, memory and\nsentiment; return reply"];
+  end [shape=doublecircle, style=filled, fillcolor="#1E293B", color="#1E293B", width=0.24, fixedsize=true, label="", penwidth=1.5];
+  start -> load;
+  load -> fork;
+  fork -> und;
+  fork -> sent;
+  und -> join;
+  sent -> join;
+  join -> dec;
+  dec -> esc [label="  [escalation rule met]  "];
+  dec -> clar [label="  [unclear request]  "];
+  dec -> run [label="  [subtasks ready]  "];
+  run -> left;
+  left -> run [label="  [dependent subtasks left]  ", constraint="false"];
+  left -> reply [label="  [all done]  "];
+  reply -> m;
+  esc -> m;
+  clar -> m;
+  m -> save;
+  save -> end;
+}

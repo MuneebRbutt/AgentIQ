@@ -1,0 +1,40 @@
+sequenceDiagram
+  title SD-01: Operator Authentication
+  actor Op as Operator
+  participant UI as Dashboard (React)
+  participant API as Auth API (FastAPI)
+  participant AS as Auth Service
+  participant DB as PostgreSQL
+  Op->>UI: Enter email and password
+  UI->>API: POST /api/v1/auth/login
+  API->>AS: login(email, password)
+  activate AS
+  AS->>DB: SELECT operator WHERE email
+  DB-->>AS: operator row (or none)
+  AS->>AS: bcrypt verify (always runs, even for unknown email)
+  alt unknown email / inactive / locked / wrong password
+    opt wrong password
+      AS->>DB: failed_login_attempts + 1, lock 15 min after 5 failures
+    end
+    AS-->>API: AuthenticationError
+    API-->>UI: 401 "Invalid email or password."
+    UI-->>Op: Show the same generic error
+  else credentials valid
+    AS->>DB: reset attempts, INSERT operator_sessions row
+    AS->>AS: sign JWT (sub = operator, sid = session)
+    AS-->>API: LoginResult(access_token, expires_at)
+    deactivate AS
+    API-->>UI: 200 access_token
+    UI-->>Op: Open the profiles page
+  end
+  Note over UI,DB: Every later request
+  UI->>API: GET /api/v1/... (Authorization: Bearer JWT)
+  API->>AS: authenticate(token)
+  AS->>DB: load session, check not revoked or expired, operator active
+  AS-->>API: AuthContext(operator, tenant_id)
+  API-->>UI: Data scoped to the operator's tenant
+  Op->>UI: Log out
+  UI->>API: POST /api/v1/auth/logout
+  API->>AS: logout(context)
+  AS->>DB: set revoked_at on the session
+  API-->>UI: 204 No Content

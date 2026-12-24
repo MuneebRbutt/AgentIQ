@@ -1,0 +1,32 @@
+sequenceDiagram
+  title SD-11: Knowledge Document Upload and Indexing
+  actor Op as Operator
+  participant UI as Knowledge tab
+  participant API as Documents API
+  participant KS as Knowledge Service
+  participant EX as Text extraction + chunking
+  participant EM as MiniLM Embedder
+  participant VS as ChromaDB
+  participant DB as PostgreSQL
+  Op->>UI: Upload policies.pdf
+  UI->>API: POST /profiles/{id}/documents (multipart)
+  API->>KS: upload(profile, file)
+  alt larger than MAX_DOCUMENT_BYTES or unsupported type
+    KS-->>API: error
+    API-->>UI: 413 / 422 with a plain message
+  else accepted
+    KS->>EX: extract_text (.pdf .docx .txt .md), chunk_text
+    EX-->>KS: chunks
+    KS->>EM: embed(chunks) in a worker thread
+    EM-->>KS: vectors
+    KS->>DB: find document with the same filename
+    KS->>VS: add chunks to tenant collection (profile_id, document_id)
+    alt same filename existed
+      KS->>DB: delete old document row
+      KS->>VS: delete old document chunks
+    end
+    KS->>DB: INSERT knowledge_document(text, sha256, chunk_count), COMMIT
+    KS-->>API: UploadResult(document, replaced)
+    API-->>UI: 201 Created (200 if a same-name file was replaced)
+    UI-->>Op: Listed with chunk count
+  end

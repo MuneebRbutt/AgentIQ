@@ -1,0 +1,16 @@
+digraph S {
+ graph [label=<<B>State Machine: Escalation (escalations.status)</B>>, labelloc=t, fontsize=20, fontname="DejaVu Sans", rankdir=TB, nodesep=0.5, ranksep=0.5, pad=0.3, bgcolor=white];
+ node [fontname="DejaVu Sans", fontsize=11, color="#1565C0", fillcolor="#E3F2FD", style="rounded,filled", shape=box, margin="0.15,0.07"];
+ edge [color="#1565C0", fontname="DejaVu Sans", fontsize=10, arrowsize=0.8, arrowhead=vee];
+ init [shape=circle, style=filled, fillcolor=black, color=black, label="", width=0.22, fixedsize=true];
+ final [shape=doublecircle, style=filled, fillcolor=black, color=black, label="", width=0.16, fixedsize=true];
+ open [label="open\nentry / notify operator by SMS or email\n(notification: sent | logged | failed | none)"];
+ ack [label="acknowledged\n(operator is calling the customer back)"];
+ res [label="resolved\nentry / operator note saved"];
+ init -> open [label="sentiment rule fired, or clarification\nattempts exhausted / conversation handed_off"];
+ open -> open [label="notification failed\n/ retry once via follow_up_tasks"];
+ open -> ack [label="operator: Acknowledge"];
+ ack -> res [label="operator: Resolve"];
+ open -> res [label="operator: Resolve"];
+ res -> final;
+}

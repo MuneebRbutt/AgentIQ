@@ -1,0 +1,27 @@
+sequenceDiagram
+  title SD-10: System Integration - Comparative Evaluation
+  actor Dev as Evaluator
+  participant CLI as app.cli evaluate
+  participant RUN as Evaluation runner
+  participant DB as PostgreSQL
+  participant SYS as System under test
+  participant CU as Scripted customer
+  participant SC as Scoring and metrics
+  participant REP as Report writer
+  Dev->>CLI: evaluate [--domain] [--repeat 3]
+  CLI->>RUN: run_evaluation(scenarios from eval/scenarios/*.yaml)
+  loop each scenario x system (AgentIQ, single-agent, IVR)
+    RUN->>DB: create throwaway tenant + copy of the example profile
+    RUN->>RUN: upload eval documents to its knowledge base
+    loop scenario turns
+      CU->>SYS: customer message
+      SYS-->>CU: reply + timings
+    end
+    RUN->>DB: collect bookings and hand-offs as evidence
+    RUN->>SC: score(transcript, evidence, expected outcome)
+    SC-->>RUN: completed?, answer correct?, latency
+    RUN->>DB: delete the throwaway tenant
+  end
+  RUN->>SC: task completion, response time p50/p95, retrieval and response accuracy
+  RUN->>REP: write eval/reports/timestamp/report.md + summary.csv
+  REP-->>Dev: Comparative report (AgentIQ vs baselines)

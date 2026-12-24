@@ -1,0 +1,39 @@
+digraph G {
+  graph [rankdir=TB, bgcolor="white", pad="0.25", nodesep="0.4", ranksep="0.28", splines=true,
+         fontname="Inter"];
+  node  [fontname="Inter", fontsize=16, fontcolor="#1E293B"];
+  edge  [fontname="Inter", fontsize=14, fontcolor="#475569", color="#64748B", arrowsize=0.7,
+         penwidth=1.2];
+  start [shape=circle, style=filled, fillcolor="#1E293B", color="#1E293B", width=0.28, fixedsize=true, label=""];
+  kind [shape=diamond, style=filled, fillcolor="#FFF6DB", color="#D99A1B", penwidth=1.3, width=0.42, height=0.42, fixedsize=true, label=""];
+  extract [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Extract text from the file"];
+  chunk [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Split into chunks and\nembed (MiniLM)"];
+  same [shape=diamond, style=filled, fillcolor="#FFF6DB", color="#D99A1B", penwidth=1.3, width=0.42, height=0.42, fixedsize=true, label=""];
+  replace [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Replace the old document\nand its chunks"];
+  m1 [shape=diamond, style=filled, fillcolor="#FFF6DB", color="#D99A1B", penwidth=1.3, width=0.42, height=0.42, fixedsize=true, label=""];
+  store [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Store vectors in the\ntenant’s collection"];
+  retr [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Retrieve top 4 passages\n(similarity ≥ 0.30)"];
+  found [shape=diamond, style=filled, fillcolor="#FFF6DB", color="#D99A1B", penwidth=1.3, width=0.42, height=0.42, fixedsize=true, label=""];
+  ans [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Generate answer from\nthe passages only"];
+  na [shape=box, style="rounded,filled", fillcolor="#EEF4FF", color="#3B6FD8", penwidth=1.4, margin="0.20,0.09", label="Reply that the information\nis not available"];
+  m2 [shape=diamond, style=filled, fillcolor="#FFF6DB", color="#D99A1B", penwidth=1.3, width=0.42, height=0.42, fixedsize=true, label=""];
+  m3 [shape=diamond, style=filled, fillcolor="#FFF6DB", color="#D99A1B", penwidth=1.3, width=0.42, height=0.42, fixedsize=true, label=""];
+  end [shape=doublecircle, style=filled, fillcolor="#1E293B", color="#1E293B", width=0.24, fixedsize=true, label="", penwidth=1.5];
+  start -> kind;
+  kind -> extract [label="  [document uploaded]  "];
+  kind -> retr [label="  [question asked]  "];
+  extract -> chunk;
+  chunk -> same;
+  same -> replace [label="  [same file name]  "];
+  same -> m1 [label="  [new file]  "];
+  replace -> m1;
+  m1 -> store;
+  store -> m3;
+  retr -> found;
+  found -> ans [label="  [passages found]  "];
+  found -> na [label="  [none]  "];
+  ans -> m2;
+  na -> m2;
+  m2 -> m3;
+  m3 -> end;
+}

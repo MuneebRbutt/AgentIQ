@@ -1,0 +1,36 @@
+sequenceDiagram
+  title SD-08: Operator Dashboard - Configure a Business Profile
+  actor Op as Operator
+  participant UI as Profile editor
+  participant API as Profiles API
+  participant SC as Business Profile Config (Pydantic)
+  participant PS as Profile Service
+  participant DB as PostgreSQL
+  Op->>UI: New profile from hotel / restaurant / clinic template
+  UI->>API: GET example profile
+  API-->>UI: template config
+  loop while editing
+    Op->>UI: Edit services, resources, hours, rules, escalation, follow-up
+    UI->>API: POST /profiles/validate (draft)
+    API->>SC: model_validate(draft)
+    SC-->>API: errors per field (or valid)
+    API-->>UI: 422 field errors
+    UI-->>Op: Plain-language error under each field
+  end
+  Op->>UI: Save
+  alt new profile
+    UI->>API: POST /profiles
+    API->>PS: create(tenant_id, config)
+    PS->>DB: INSERT business_profile(version 1) + version snapshot
+  else existing profile
+    UI->>API: PUT /profiles/{id} (config, version edited)
+    API->>PS: update(tenant_id, id, config, version)
+    alt version changed meanwhile
+      PS-->>API: ConflictError
+      API-->>UI: 409 "Edited by someone else, reload"
+    else version matches
+      PS->>DB: UPDATE config, version + 1, INSERT business_profile_versions
+    end
+  end
+  API-->>UI: saved profile
+  UI-->>Op: Live at once for every channel

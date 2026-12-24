@@ -1,0 +1,30 @@
+sequenceDiagram
+  title SD-09: Backend and Data - Tenant-Scoped State and Recovery
+  participant CH as Channel / REST client
+  participant DEP as Auth dependency
+  participant OR as Orchestrator
+  participant DB as PostgreSQL
+  participant VS as ChromaDB
+  participant R as Redis
+  CH->>DEP: request with JWT (dashboard) or routed number (phone)
+  DEP-->>CH: tenant_id from token / phone_numbers, never from model output
+  CH->>OR: handle(tenant_id, profile_id, session_id, text)
+  OR->>DB: SELECT profile WHERE tenant_id AND id (scoped)
+  alt other tenant's or missing row
+    DB-->>OR: none
+    OR-->>CH: 404 Not found (same as missing)
+  else found
+    OR->>DB: SELECT interaction FOR UPDATE (one turn at a time per conversation)
+    alt status handed_off or closed
+      OR-->>CH: 409 Conversation ended
+    else open
+      OR->>DB: memory (JSONB) + recent turns
+      OR->>VS: knowledge search in tenant collection, filtered by profile_id
+      OR->>DB: one transaction: turns, sentiment, bookings, escalation, memory
+      OR-->>CH: reply
+    end
+  end
+  Note over OR,DB: API restarts between turns lose nothing: the next turn reloads memory from PostgreSQL
+  opt voice with OpenAI TTS
+    OR->>R: cache synthesized audio for Twilio to fetch
+  end

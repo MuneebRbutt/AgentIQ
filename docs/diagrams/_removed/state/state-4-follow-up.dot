@@ -1,0 +1,17 @@
+digraph S {
+ graph [label=<<B>State Machine: Follow-Up Message (follow_up_tasks.status)</B>>, labelloc=t, fontsize=20, fontname="DejaVu Sans", rankdir=TB, nodesep=0.5, ranksep=0.5, pad=0.3, bgcolor=white];
+ node [fontname="DejaVu Sans", fontsize=11, color="#1565C0", fillcolor="#E3F2FD", style="rounded,filled", shape=box, margin="0.15,0.07"];
+ edge [color="#1565C0", fontname="DejaVu Sans", fontsize=10, arrowsize=0.8, arrowhead=vee];
+ init [shape=circle, style=filled, fillcolor=black, color=black, label="", width=0.22, fixedsize=true];
+ final [shape=doublecircle, style=filled, fillcolor=black, color=black, label="", width=0.16, fixedsize=true];
+ pend [label="pending\n[wait until due_at]"];
+ sent [label="sent"]; logged [label="logged\n(no SMS / email provider)"]; failed [label="failed"]; canc [label="cancelled"];
+ init -> pend [label="FollowUpAgent plans a confirmation,\nreminder, feedback or escalation notice"];
+ pend -> sent [label="due / delivered by\nTwilio SMS or SMTP"];
+ pend -> logged [label="due / LogNotifier"];
+ pend -> pend [label="delivery error [attempts = 1]\n/ due_at += FOLLOWUP_RETRY_MINUTES"];
+ pend -> failed [label="delivery error\n[attempts = 2]"];
+ pend -> canc [label="operator cancels, or\nbooking changed / cancelled"];
+ sent -> final; logged -> final; failed -> final; canc -> final;
+ {rank=same; sent; logged; failed; canc;}
+}

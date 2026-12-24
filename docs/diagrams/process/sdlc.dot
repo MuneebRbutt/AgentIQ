@@ -1,0 +1,15 @@
+digraph L {
+ graph [label=<<B>Software Development Lifecycle: Iterative and Incremental Model</B>>, labelloc=t, fontsize=20, fontname="DejaVu Sans", layout=neato, splines=curved, pad=0.3, bgcolor=white];
+ node [fontname="DejaVu Sans", fontsize=12, color="#1565C0", fillcolor="#E3F2FD", style="rounded,filled", shape=box, width=2.6, height=0.9, margin="0.15,0.08"];
+ edge [color="#1565C0", arrowsize=0.9, penwidth=1.6, fontname="DejaVu Sans", fontsize=10];
+ p1 [label="1. Requirement analysis &\nbusiness-profile schema design", pos="0,3.2!"];
+ p2 [label="2. Agent design & development\n(text first: Booking, Knowledge,\nSentiment, Follow-Up)", pos="3.6,1.6!"];
+ p3 [label="3. Orchestrator integration\n(LangGraph, parallel subtasks)", pos="3.6,-1.6!"];
+ p4 [label="4. Voice-layer integration\n(Twilio, Whisper, TTS)", pos="0,-3.2!"];
+ p5 [label="5. Cross-domain configuration\n& testing (hotel, restaurant,\nclinic)", pos="-3.6,-1.6!"];
+ p6 [label="6. Evaluation against baselines\n(single-agent, IVR, human)\n& usability study", pos="-3.6,1.6!"];
+ c [label="Increment\n(one milestone, M0 ... M12)\ndesign -> build -> test -> review", shape=ellipse, fillcolor="#FFF8E1", color="#F9A825", width=2.9, height=1.3, pos="0,0!"];
+ p1 -> p2 -> p3 -> p4 -> p5 -> p6;
+ p6 -> p1 [label="feedback refines\nearlier phases", style=dashed];
+ c -> p2 [style=dotted, arrowhead=none, color="#F9A825"]; c -> p3 [style=dotted, arrowhead=none, color="#F9A825"];
+}

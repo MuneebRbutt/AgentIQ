@@ -1,0 +1,20 @@
+digraph S {
+ graph [label=<<B>State Machine: Conversation (interactions.status)</B>>, labelloc=t, fontsize=20, fontname="DejaVu Sans", rankdir=TB, nodesep=0.5, ranksep=0.5, pad=0.3, bgcolor=white];
+ node [fontname="DejaVu Sans", fontsize=11, color="#1565C0", fillcolor="#E3F2FD", style="rounded,filled", shape=box, margin="0.15,0.07"];
+ edge [color="#1565C0", fontname="DejaVu Sans", fontsize=10, arrowsize=0.8, arrowhead=vee];
+ init [shape=circle, style=filled, fillcolor=black, color=black, label="", width=0.22, fixedsize=true];
+ final [shape=doublecircle, style=filled, fillcolor=black, color=black, label="", width=0.16, fixedsize=true];
+ open [label="open\ndo / handle each customer turn"];
+ handed [label="handed_off\nentry / hand-off message,\nescalation record, notify operator"];
+ closed [label="closed"];
+ fu [label="followed up\n(feedback request queued if enabled;\nnever after a hand-off)", style="rounded,dashed,filled", fillcolor="#FFF8E1", color="#F9A825"];
+ init -> open [label="first message / call / SMS / email\n/ create interaction"];
+ open -> open [label="customer message\n[no escalation, request clear\nor clarification count < max]"];
+ open -> handed [label="escalation rule fired\n[negative sentiment, keyword,\nor N negative turns in a row]"];
+ open -> handed [label="clarification attempts\n= max_clarification_attempts"];
+ open -> closed [label="operator closes / caller hangs up /\nidle > CONVERSATION_IDLE_MINUTES"];
+ handed -> fu [label="Follow-Up Worker pass\n/ no feedback request"];
+ closed -> fu [label="Follow-Up Worker pass"];
+ fu -> final;
+ {rank=same; handed; closed;}
+}

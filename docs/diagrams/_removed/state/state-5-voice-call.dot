@@ -1,0 +1,22 @@
+digraph S {
+ graph [label=<<B>State Machine: Phone Call (voice_calls)</B>>, labelloc=t, fontsize=20, fontname="DejaVu Sans", rankdir=TB, nodesep=0.5, ranksep=0.5, pad=0.3, bgcolor=white];
+ node [fontname="DejaVu Sans", fontsize=11, color="#1565C0", fillcolor="#E3F2FD", style="rounded,filled", shape=box, margin="0.15,0.07"];
+ edge [color="#1565C0", fontname="DejaVu Sans", fontsize=10, arrowsize=0.8, arrowhead=vee];
+ init [shape=circle, style=filled, fillcolor=black, color=black, label="", width=0.22, fixedsize=true];
+ final [shape=doublecircle, style=filled, fillcolor=black, color=black, label="", width=0.16, fixedsize=true];
+ greet [label="Greeting\nentry / Say profile greeting"];
+ listen [label="Listening\n(Twilio Gather speech)"];
+ proc [label="Processing\ndo / STT, Orchestrator.handle, TTS\n(per-stage timings recorded)"];
+ speak [label="Speaking reply"];
+ ended [label="ended\nentry / interaction closed"];
+ init -> greet [label="incoming call\n[number connected to a profile]"];
+ greet -> listen;
+ listen -> proc [label="speech received"];
+ listen -> listen [label="silence [silences < VOICE_MAX_SILENCES]\n/ prompt again"];
+ listen -> ended [label="silence [max reached]\n/ goodbye, hang up"];
+ proc -> speak;
+ speak -> listen [label="[not handed off]"];
+ speak -> ended [label="[handed off] / hang up"];
+ listen -> ended [label="caller hangs up\n(status webhook)"];
+ ended -> final;
+}

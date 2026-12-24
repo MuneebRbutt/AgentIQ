@@ -1,0 +1,43 @@
+sequenceDiagram
+  title SD-02: Voice Call Processing
+  actor C as Caller
+  participant TW as Twilio Voice
+  participant VS as Voice webhooks + Voice Service
+  participant DB as PostgreSQL
+  participant SP as Speech providers (Whisper / TTS)
+  participant OR as Orchestrator
+  C->>TW: Dial the business number
+  TW->>VS: POST /voice/incoming
+  VS->>VS: Verify X-Twilio-Signature
+  VS->>DB: Route dialled number to profile (phone_numbers)
+  alt number not connected
+    VS-->>TW: Say "not connected", Hangup
+  else connected
+    VS->>DB: INSERT interaction (voice) + voice_call
+    VS-->>TW: Say greeting + Gather speech
+  end
+  TW-->>C: Greeting
+  loop each customer utterance
+    C->>TW: Speaks
+    TW->>VS: POST /voice/turn (transcript or recording)
+    opt Whisper configured
+      VS->>SP: transcribe(audio)
+      SP-->>VS: text (Twilio transcript if it fails)
+    end
+    alt nothing heard
+      VS-->>TW: "Sorry, could you repeat that?"
+    else text received
+      VS->>OR: handle(request, channel voice)
+      OR-->>VS: TurnOutcome(reply, handed_off)
+      opt OpenAI TTS configured
+        VS->>SP: synthesize(speakable reply)
+        SP-->>VS: audio (cached in Redis)
+      end
+      VS->>DB: per-stage timings (stt, orchestrator, tts)
+      VS-->>TW: Play/Say reply + Gather (Hangup if handed off)
+    end
+    TW-->>C: Spoken reply
+  end
+  C->>TW: Hang up
+  TW->>VS: POST /voice/status (completed)
+  VS->>DB: voice_call ended, interaction closed

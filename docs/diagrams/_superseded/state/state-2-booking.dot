@@ -1,0 +1,29 @@
+digraph S {
+ graph [label=<<B>State Machine: Booking Dialogue and Booking Record</B>>, labelloc=t, fontsize=20, fontname="DejaVu Sans", rankdir=TB, nodesep=0.5, ranksep=0.5, pad=0.3, bgcolor=white];
+ node [fontname="DejaVu Sans", fontsize=11, color="#1565C0", fillcolor="#E3F2FD", style="rounded,filled", shape=box, margin="0.15,0.07"];
+ edge [color="#1565C0", fontname="DejaVu Sans", fontsize=10, arrowsize=0.8, arrowhead=vee];
+ init [shape=circle, style=filled, fillcolor=black, color=black, label="", width=0.22, fixedsize=true];
+ final [shape=doublecircle, style=filled, fillcolor=black, color=black, label="", width=0.16, fixedsize=true];
+ subgraph cluster_d { label=<<B>Booking draft in session memory</B>>; fontname="DejaVu Sans"; fontsize=13; color="#90A4AE"; style=rounded;
+  idle [label="No draft"];
+  collect [label="Collecting details\ndo / merge each answer into the draft"];
+  alt [label="Offering alternatives\n(up to 3 nearest free slots)"];
+  await [label="Awaiting confirmation\nentry / read the details back"];
+ }
+ subgraph cluster_b { label=<<B>Booking record (bookings.status)</B>>; fontname="DejaVu Sans"; fontsize=13; color="#90A4AE"; style=rounded;
+  conf [label="confirmed\nentry / booking_event(created)"];
+  canc [label="cancelled\nentry / booking_event(cancelled)"];
+ }
+ init -> idle;
+ idle -> collect [label="booking intent"];
+ collect -> collect [label="NEEDS_INFO\n/ ask for missing fields"];
+ collect -> alt [label="UNAVAILABLE"];
+ alt -> collect [label="customer picks\nanother time"];
+ collect -> await [label="NEEDS_CONFIRMATION"];
+ await -> collect [label="customer changes\na detail"];
+ await -> idle [label="customer says no\n/ draft cleared"];
+ await -> conf [label="yes [draft unchanged]\n/ confirmed = true, create()"];
+ conf -> conf [label="modify [availability re-checked]\n/ booking_event(modified)"];
+ conf -> canc [label="cancel [reference + phone match,\noutside cancellation window]"];
+ canc -> final;
+}

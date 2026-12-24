@@ -1,0 +1,35 @@
+sequenceDiagram
+  title SD-05: Knowledge Agent - Answering a Question (RAG)
+  participant OR as Orchestrator
+  participant KA as Knowledge Agent
+  participant PF as Profile facts
+  participant KS as Knowledge Service
+  participant EM as MiniLM Embedder
+  participant VS as ChromaDB (tenant collection)
+  participant LLM as LLM Provider
+  OR->>KA: run(KnowledgeSubtask question)
+  KA->>KA: check profile belongs to context tenant
+  KA->>KS: search(profile, question)
+  KS->>PF: passages from the profile (hours, services, policies, FAQs)
+  KS->>EM: embed(question)
+  EM-->>KS: vector
+  KS->>VS: query(collection of tenant, where profile_id, top_k)
+  VS-->>KS: nearest chunks + cosine scores
+  KS->>KS: keep passages with score above KNOWLEDGE_MIN_SCORE
+  KS-->>KA: passages
+  alt no passages
+    KA-->>OR: NO_ANSWER("insufficient information")
+  else passages found
+    alt LLM configured
+      KA->>LLM: answer only from these passages
+      LLM-->>KA: answer or INSUFFICIENT_INFORMATION
+      alt INSUFFICIENT_INFORMATION
+        KA-->>OR: NO_ANSWER
+      else grounded answer
+        KA-->>OR: COMPLETED(answer, sources)
+      end
+    else no LLM or LLM error
+      KA->>KA: extract the best matching sentences
+      KA-->>OR: COMPLETED(quote, sources) or NO_ANSWER
+    end
+  end

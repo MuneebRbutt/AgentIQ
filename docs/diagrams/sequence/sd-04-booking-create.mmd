@@ -1,0 +1,42 @@
+sequenceDiagram
+  title SD-04: Booking Agent - Create a Booking
+  actor C as Customer
+  participant OR as Orchestrator
+  participant M as Session memory
+  participant BA as Booking Agent
+  participant BS as Booking Service
+  participant AV as Availability Checker
+  participant DB as PostgreSQL
+  C->>OR: "Table for 4 tomorrow at 8pm"
+  OR->>M: merge into booking draft
+  OR->>BA: run(BookingSubtask action create, confirmed false)
+  BA->>BA: required fields from the profile present?
+  alt fields missing
+    BA-->>OR: NEEDS_INFO(missing: name, phone)
+    OR-->>C: Ask for the missing details
+  else complete
+    BA->>BS: check(profile, BookingRequest)
+    BS->>DB: existing bookings for the resources
+    BS->>AV: check(request) using profile resources and rules
+    AV-->>BS: Check (available or reason) + alternatives
+    alt not available
+      BA-->>OR: UNAVAILABLE + up to 3 nearest alternatives
+      OR-->>C: Offer the alternatives
+    else available
+      BA-->>OR: NEEDS_CONFIRMATION("Please confirm: ...")
+      OR->>M: awaiting_confirmation = true
+      OR-->>C: Read the details back
+    end
+  end
+  C->>OR: "Yes"
+  OR->>OR: unchanged draft + yes, so confirmed = true (never set by the LLM)
+  OR->>BA: run(BookingSubtask confirmed true)
+  BA->>BS: create(profile, NewBooking)
+  activate BS
+  BS->>DB: advisory lock per profile
+  BS->>AV: re-check availability
+  BS->>DB: upsert customer by phone, INSERT booking + booking_event(created)
+  BS-->>BA: Booking(reference)
+  deactivate BS
+  BA-->>OR: COMPLETED("Booked ... reference AB12CD")
+  OR-->>C: Confirmation with the reference

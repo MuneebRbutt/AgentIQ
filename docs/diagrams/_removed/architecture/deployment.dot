@@ -1,0 +1,23 @@
+digraph D {
+ graph [label=<<B>Deployment Diagram: AgentIQ on Render</B>>, labelloc=t, fontsize=20, fontname="DejaVu Sans", rankdir=TB, nodesep=0.45, ranksep=0.8, pad=0.3, bgcolor=white];
+ node [fontname="DejaVu Sans", fontsize=11, color="#1565C0", fillcolor="#E3F2FD", style=filled, shape=box3d, margin="0.15,0.08"];
+ edge [color="#1565C0", arrowsize=0.7, arrowhead=none, fontname="DejaVu Sans", fontsize=9];
+ phone [label="«device»\nCustomer phone"];
+ pc [label="«device»\nOperator PC\n\n«execution env» Web browser\n[artifact] dashboard (index.html, JS)"];
+ twilio [label="«cloud service»\nTwilio\nProgrammable Voice + SMS"];
+ subgraph cluster_r { label=<<B>«cloud» Render (region: Singapore)</B>>; fontname="DejaVu Sans"; style="rounded"; color="#546E7A";
+   web [label="«node» Web Service (Docker, starter)\n\n«container» agentiq image, non-root\n  start.sh: alembic upgrade -> app.cli prepare -> uvicorn\n  [artifact] FastAPI app + built dashboard (FRONTEND_DIST)\n  [artifact] ChromaDB index (embedded)\n  [artifact] MiniLM + DistilBERT ONNX models (baked in)\n  background tasks: Follow-Up Worker, Email Poller", fillcolor="#C5CAE9"];
+   pg [label="«node» Render PostgreSQL\n\n«database» agentiq-db"];
+   rd [label="«node» Render Key Value\n\n«database» agentiq-redis (Redis)"];
+ }
+ openai [label="«cloud service»\nLLM provider (OpenAI-compatible)\nchat, Whisper STT, TTS"];
+ mail [label="«cloud service»\nMail server\n(IMAP / SMTP, e.g. Gmail)"];
+ phone -> twilio [label="PSTN call / SMS"];
+ twilio -> web [label="HTTPS webhooks (signed)\nTwiML responses"];
+ pc -> web [label="HTTPS\nREST + JWT"];
+ web -> pg [label="TCP 5432\nasyncpg"];
+ web -> rd [label="Redis protocol"];
+ web -> openai [label="HTTPS"];
+ web -> mail [label="IMAPS / SMTP STARTTLS"];
+ web -> twilio [label="HTTPS REST\n(outbound SMS)"];
+}
