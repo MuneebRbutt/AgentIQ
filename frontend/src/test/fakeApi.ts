@@ -33,7 +33,9 @@ export function fakeApi(routes: Record<string, Handler>) {
 
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (request: Request) => {
+    // Called like the real one: with a request, or with an address and the rest (uploads).
+    vi.fn(async (input: Request | string, init?: RequestInit) => {
+      const request = input instanceof Request ? input : new Request(input, init)
       const url = new URL(request.url)
       const text = request.headers.get('content-type')?.includes('json') ? await request.text() : ''
       const call: Call = { method: request.method, path: url.pathname, query: url.search.slice(1), body: text ? JSON.parse(text) : undefined, headers: request.headers }

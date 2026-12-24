@@ -10,8 +10,6 @@ export const common = {
   justNow: 'just now',
   today: 'Today',
   tomorrow: 'Tomorrow',
-  yesterday: 'Yesterday',
-  none: '—',
   close: 'Close',
   cancel: 'Cancel',
   keepIt: 'Keep it',
@@ -22,11 +20,8 @@ export const common = {
   removeItem: 'Remove {name}',
   optional: 'Optional',
   open: 'Open',
-  view: 'View',
   viewAll: 'View all',
   all: 'All',
-  on: 'On',
-  off: 'Off',
   copy: 'Copy',
   copied: 'Copied',
   copyLabel: 'Copy {label}',
@@ -66,7 +61,6 @@ export const nav = {
   followUps: 'Follow-ups',
   assistant: 'Assistant',
   search: 'Search',
-  searchHint: 'Search customers, bookings and conversations',
   darkMode: 'Dark mode',
   lightMode: 'Light mode',
   waiting: '{count} waiting for you',
@@ -75,7 +69,6 @@ export const nav = {
   notAnswering: 'Not taking calls yet',
   yourBusinesses: 'Your businesses',
   chooseBusiness: 'Choose a business',
-  back: 'Back',
 }
 
 export const mood = { happy: 'Happy', calm: 'Calm', upset: 'Upset' }

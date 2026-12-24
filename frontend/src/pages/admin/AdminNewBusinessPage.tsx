@@ -51,7 +51,7 @@ export function AdminNewBusinessPage() {
   const problems = {
     name: form.name.trim() ? [] : [t('admin.add.missingBusiness')],
     owner: form.owner.trim() ? [] : [t('admin.add.missingOwner')],
-    email: isEmail(form.email) ? [] : [form.email.trim() ? t('account.emailInvalid') : t('account.emailMissing')],
+    email: isEmail(form.email) ? [] : [form.email.trim() ? t('account.emailInvalid') : t('admin.add.missingEmail')],
     password: form.password.length >= MIN_PASSWORD ? [] : [t('admin.add.shortPassword')],
   }
   const shown = (field: keyof typeof problems) => (tried ? problems[field] : [])

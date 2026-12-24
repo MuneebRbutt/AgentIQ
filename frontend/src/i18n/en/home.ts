@@ -9,7 +9,6 @@ export const home = {
   week: '7 days',
   month: '30 days',
   needsYou: 'Needs you',
-  open: 'Open',
   callBack: 'Call back',
   handle: 'See why',
   live: 'Call in progress',

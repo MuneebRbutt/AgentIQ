@@ -33,7 +33,6 @@ export const followUps = {
   helpFailed: 'Check if {recipient} is right, or call the customer.',
   helpLogged: 'Sending is not switched on for your business yet. Ask the AgentIQ team.',
   helpCancelled: 'This message will not be sent.',
-  subject: 'Subject',
   openBooking: 'Open the booking',
   openConversation: 'Open the conversation',
   cancelIt: 'Cancel this message',

@@ -100,6 +100,7 @@ export const admin = {
     suggest: 'Suggest one',
     missingBusiness: 'Enter the name of the business.',
     missingOwner: 'Enter the owner’s name.',
+    missingEmail: 'Enter their email.',
     emailTaken: 'This email already has an account. Use another one.',
     shortPassword: 'Use at least 8 characters.',
     next: 'Continue',

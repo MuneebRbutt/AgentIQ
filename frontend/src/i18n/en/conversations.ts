@@ -47,8 +47,6 @@ export const conversations = {
   review: 'AgentIQ was not sure how this customer felt',
   reviewDetail: 'Read what they said and decide for yourself.',
   noReply: 'No reply was stored for this message.',
-  testChat: 'This is one of your own test chats.',
-  ended: 'Finished',
   afterwards: 'Messages sent afterwards',
   // How a reply was made
   made: 'How this reply was made',

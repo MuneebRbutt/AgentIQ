@@ -2,6 +2,7 @@ import { ChevronLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
+import { usePageTitle } from '../../lib/page-title'
 import { LINK, cx } from './styles'
 
 type CardProps = {
@@ -74,7 +75,8 @@ export function BackLink({ to, children }: { to: string; children: ReactNode }) 
 }
 
 /** The title of a page, with its main actions at the end of the line. */
-export function PageHeader({ title, description, actions, back }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; back?: ReactNode }) {
+export function PageHeader({ title, description, actions, back }: { title: string; description?: ReactNode; actions?: ReactNode; back?: ReactNode }) {
+  usePageTitle(title)
   return (
     <header className="mb-7">
       {back}

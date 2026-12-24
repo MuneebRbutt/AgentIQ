@@ -12,7 +12,6 @@ export type Booking = Schemas['BookingOut']
 export type BookingEvent = Schemas['BookingEventOut']
 export type DayOption = Schemas['DayOptionOut']
 export type FollowUp = Schemas['FollowUpOut']
-export type FoundItems = Schemas['SearchOut']
 
 const LIVE_MS = 4_000
 

@@ -14,6 +14,7 @@ export function LoginPage() {
 
   return (
     <Split
+      name={t('landing.logIn')}
       picture={
         <>
           <Glass depth={36} className="top-[12%] inset-s-[8%]">

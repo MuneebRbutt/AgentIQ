@@ -2,10 +2,12 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { Logo } from '../../components/shell/Logo'
+import { usePageTitle } from '../../lib/page-title'
 import { WaveField } from './WaveField'
 
-/** A short form beside the moving picture: both logins and the demo request. */
-export function Split({ children, picture }: { children: ReactNode; picture: ReactNode }) {
+/** A short form beside the moving picture: both logins and the demo request. `name` is for the browser tab. */
+export function Split({ name, children, picture }: { name: string; children: ReactNode; picture: ReactNode }) {
+  usePageTitle(name)
   return (
     <main className="grid min-h-screen lg:grid-cols-[minmax(27rem,1fr)_1.3fr]">
       <div className="flex flex-col p-6 sm:p-8">

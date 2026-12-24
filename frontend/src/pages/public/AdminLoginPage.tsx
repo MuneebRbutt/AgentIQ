@@ -14,6 +14,7 @@ export function AdminLoginPage() {
 
   return (
     <Split
+      name={t('admin.console')}
       picture={
         <>
           <Glass depth={40} className="top-[16%] inset-s-[10%]">

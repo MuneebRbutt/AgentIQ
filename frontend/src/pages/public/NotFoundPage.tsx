@@ -4,11 +4,13 @@ import { Link } from 'react-router'
 import { tokenStore } from '../../api/client'
 import { Logo } from '../../components/shell/Logo'
 import { t } from '../../i18n'
+import { usePageTitle } from '../../lib/page-title'
 
 const EASE = 'transition-transform duration-500 ease-out'
 
 /** A cable that came apart, and joins again when you reach for the way home. */
 export function NotFoundPage() {
+  usePageTitle(`${t('notFound.title')} ${t('notFound.titleEm')}`)
   const [near, setNear] = useState(false)
   const gap = near ? 0 : 46
   const wire = near ? 'var(--link)' : 'var(--mood-calm)'

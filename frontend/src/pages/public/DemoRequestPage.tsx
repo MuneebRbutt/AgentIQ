@@ -39,6 +39,7 @@ export function DemoRequestPage() {
 
   return (
     <Split
+      name={t('landing.requestDemo')}
       picture={
         <>
           <Glass depth={40} className="top-[20%] inset-s-[10%]">

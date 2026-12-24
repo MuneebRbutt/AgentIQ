@@ -202,7 +202,7 @@ function AddPerson({ businessId, onAdded }: { businessId: string; onAdded: (pers
           <Field label={t('admin.staff.name')} errors={tried && !form.full_name.trim() ? [t('admin.staff.nameMissing')] : []}>
             {(props) => <input {...props} maxLength={200} autoComplete="off" value={form.full_name} onChange={(event) => set({ full_name: event.target.value })} />}
           </Field>
-          <Field label={t('account.email')} errors={taken ? [t('admin.add.emailTaken')] : tried && !isEmail(form.email) ? [form.email.trim() ? t('account.emailInvalid') : t('account.emailMissing')] : []}>
+          <Field label={t('account.email')} errors={taken ? [t('admin.add.emailTaken')] : tried && !isEmail(form.email) ? [form.email.trim() ? t('account.emailInvalid') : t('admin.add.missingEmail')] : []}>
             {(props) => <input {...props} type="email" maxLength={320} autoComplete="off" value={form.email} onChange={(event) => changeEmail(event.target.value)} />}
           </Field>
         </div>

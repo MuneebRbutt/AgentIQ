@@ -1,5 +1,4 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MotionConfig } from 'motion/react'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
@@ -15,17 +14,15 @@ const queryClient = new QueryClient({
 export function start(root: HTMLElement) {
   createRoot(root).render(
     <StrictMode>
-      <MotionConfig reducedMotion="user">
-        <QueryClientProvider client={queryClient}>
-          <BrowserRouter>
-            <ToastProvider>
-              <AuthProvider>
-                <AppRoutes />
-              </AuthProvider>
-            </ToastProvider>
-          </BrowserRouter>
-        </QueryClientProvider>
-      </MotionConfig>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <ToastProvider>
+            <AuthProvider>
+              <AppRoutes />
+            </AuthProvider>
+          </ToastProvider>
+        </BrowserRouter>
+      </QueryClientProvider>
     </StrictMode>,
   )
 }
